@@ -52,14 +52,17 @@ echo
 "$JAVAC" -nowarn -cp "$JAVA_DIR/projectzomboid.jar" -d "$OUT" "$HERE/WorkshopTxtProbe.java"
 
 # ---- 每份 workshop.txt 复制进白名单 staging（保留可读的目录名）-----------------
+# staging 里放的是**整个物品目录的软链**，不是只抄一份 workshop.txt：
+# 探针要跑 validateContents() 才能拿到 Contents/mods/*/mod.info 的 id，
+# 游戏提交时给每个 id 追加一行 "Mod ID: …"（每个约 25–32 字节）—— 只抄 workshop.txt 会少算。
 STAGED=()
 i=0
 while IFS= read -r f; do
   i=$((i + 1))
   rel="${f#"$ROOT"/}"
+  src="$(cd "$(dirname "$f")" && pwd)"
   stage="$STAGE_ROOT/$(printf '%02d' "$i")_$(echo "${rel%/workshop.txt}" | tr '/' '_')"
-  mkdir -p "$stage"
-  cp "$f" "$stage/workshop.txt"
+  ln -s "$src" "$stage"
   STAGED+=("$stage")
 done < <(cd "$ROOT" && find . -name workshop.txt -not -path './.git/*' | sed 's|^\./||' | sort | sed "s|^|$ROOT/|")
 

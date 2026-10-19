@@ -4263,3 +4263,79 @@ mock 里补了 `Events.OnFillWorldObjectContextMenu`、`ISContextMenu.getNew`、
 
 第一份玩家反馈最有价值的信息不是"好不好用"，而是**这两条里哪一条的观感与预期不符** ——
 那正是离线测试覆盖不到的那一层。
+
+## 2026-10-19 · 工坊上传 `result=8`：简介超了 8000 字节（探针少算了 Mod ID 行）
+
+**症状**：`bin2_npc_extension`（工坊 3813914438）今天 16:48 / 16:59 / 17:01 / 18:57 四次上传全部失败，
+用户在游戏里看到的就是 `result=8`。游戏 `console.txt` 里**没有任何**上传失败细节
+（PZ 只打印 `success requesting Steam to update the item`），真正的读数在 Steam 侧：
+
+```
+~/Library/Application Support/Steam/logs/workshop_log.txt
+[2026-10-19 18:57:31] [AppID 108600] Upload starting for workshop item 3813914438 by AppID 108600
+[2026-10-19 18:57:36] [AppID 108600] Upload finished for workshop item 3813914438 : Invalid Parameter
+```
+
+`Invalid Parameter` = Steamworks `EResult 8`（`k_EResultInvalidParam`）。确认框那一步是好的：
+`[ZBWorkshopUploadFix] … SubmitWorkshopItem(item id=3813914438) = true`，预览图也确实传上去了，
+**说明失败发生在最后的 `SubmitItemUpdate` 提交**，不是 macOS 的确认框 bug，也不是网络
+（10-18 14:06 那次失败是 `Timeout uploading manifest (size 20307)`，与今天不同）。
+
+### 真因：提交串 8015 字节 > Steam 上限 8000
+
+`SteamWorkshopItem.getSubmitDescription()` = `description` + `\n\nWorkshop ID: <id>` +
+**每个模组一行 `\nMod ID: <mod 的 id>`**（后者来自 `validateContents()`，由
+`WorkshopSubmitScreen.lua` 的 `Page5:onButtonPublish` 在提交前调用）。
+本物品 `Contents/mods` 下有 4 个模组（`Bin2NPCExtensionYese` / `…Vanilla` / `Bin2NPCExtension` /
+`…Base`），这 4 行合计 **140 字节**：
+
+| 组成 | 字节 |
+| --- | --- |
+| `description`（108 行 `description=` 用单个 `\n` 拼起来） | 7875 |
+| 空行 + `Workshop ID: 3813914438` | 25 |
+| 4 × `\nMod ID: …` | 140 |
+| **提交串合计** | **8015** |
+
+Steamworks `k_cchPublishedDocumentDescriptionMax = 8000`，单位是 **UTF-8 字节**
+（官方表：*"The maximum size in bytes that a Workshop item description can be"*，
+<https://partner.steamgames.com/doc/api/ISteamRemoteStorage>）；Steam 只在提交时校验，
+超了就是 `Invalid Parameter`，不告诉你超了多少 —— 于是现场看起来像"上传又失败了"。
+
+**为什么之前没发现**：仓库探针 `check_all.sh` 的 staging 只 `cp` 一份 `workshop.txt` 进去，
+没有 `Contents` → `validateContents()` 没跑过 → `modIds` 为空 → 它报 **7900**（= 7875 + 25）。
+团队一直盯着这个数字（README 写的也是"提交 7900 字节，上限 8000"），实际差 115 字节。
+`bin2_npc_extension` 的历史也能对上：10-09 最后一次成功上传时简介才 4.2 KB；之后一路涨到 7875，
+10-18 那次又恰好撞上网络超时，所以今天才第一次真正摸到 8000 的天花板。
+
+### 修了三处
+
+1. **文案**：删掉两段可推断/可查的历史细节，正文不动（`v0.5.0` 的两行压成一行；
+   `v0.3.0` + `v0.2.x` 合成一行并指向 `changelog.txt`）。简介 7875 → **7649**，
+   提交串 **7789** 字节，留 211 字节余量（再加一行更新记录约 120 字节仍安全）。
+2. **探针** `bin2_workshop_upload_fix/tools/pz_workshop_probe/WorkshopTxtProbe.java`：
+   `Contents` 存在时先跑 `item.validateContents()` 再取 `getSubmitDescription()`，check 模式
+   顺带报"追加的 ID 行占多少字节"；> 8000 判失败（带 `EResult 8` 提示），7900–8000 只警告。
+   `validateContents` 本身失败（`MissingModDotInfo` / `PreviewDimensions` 等）降级为 `~` 警告 ——
+   它会让游戏在发布那一步直接拒绝，但不在 `workshop.txt` 的职责里。
+3. **`check_all.sh`**：staging 从"只 `cp` workshop.txt"改成**软链整个物品目录**，
+   `Contents` 跟着进白名单，`validateContents()` 才有东西可扫。
+
+### 验证（本机实测）
+
+* 探针（游戏自己的 `SteamWorkshopItem` + 真实目录）：`description=7649 / submitDescription=7789`，
+  `validateContents=null`，4 行 `Mod ID` 全在 → `ALL CHECKS PASSED`。
+* 仓库级 `check_all.sh`：`ALL CHECKS PASSED (18 item(s))`；两处 `~` 警告是**真问题**、与本次无关：
+  `bin2_viewpoint` 的 `preview.png` 是 1024×1024（游戏判 `PreviewDimensions`，发布前须改成 512），
+  `bin2`（B41 时代的集合物品）是 `Contents/mods/<Mod>/media/` 布局、B42 的 `validateContents`
+  判 `MissingModDotInfo`。
+* **未验证**：Steam 端到底收不收 7789 字节 —— 需要人在游戏里点一次发布。
+  验收读数是 `workshop_log.txt` 出现 `Upload finished for workshop item 3813914438 : OK`
+  且工坊页面简介变成 v0.5.2。
+
+### 教训
+
+**"自己数出来的字节"不是口径，游戏真正提交的那个字符串才是。** 探针以前把
+`getSubmitDescription()` 当成"提交串"，却漏掉了游戏在发布前才补的 `Mod ID` 行 ——
+和 2026-10-18 那条教训（用符号链接自己跟自己 diff）是同一类错误：
+**测量对象少了生产路径上的一步**。现在 `check_all.sh` 的 staging 与游戏发布走同一条路
+（整目录 + `validateContents`），数字才对得上。

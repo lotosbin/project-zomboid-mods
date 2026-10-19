@@ -66,7 +66,11 @@ whenToUse: The task is about workshop.txt, changelog.txt, preview.png / poster.p
   游戏内上传向导的输入框是纯文本，**看不到 BBCode 渲染结果**。
 - **未闭合的 BBCode 会吞掉追加的 `Workshop ID:` / `Mod ID:` 行**（它们被接在描述末尾）。
 - 上限 **8000 字节**（Steamworks `k_cchPublishedDocumentDescriptionMax`，UTF-8 字节；汉字 3 字节/字），
-  额度含 BBCode 标记与追加的 ID 行。
+  额度含 BBCode 标记与追加的 ID 行（`Workshop ID: …` 一行 + 每个模组一行 `Mod ID: …`，每行约 25–32 字节）。
+  超了草稿阶段不报错，**只在提交时回 `EResult 8 Invalid Parameter`**
+  （Steam `~/Library/Application Support/Steam/logs/workshop_log.txt`：
+  `Upload finished for workshop item <id> : Invalid Parameter`；游戏里只表现为上传失败、物品停在旧版）。
+  2026-10-19 就是这么栽的：仓库探针报 7900，Steam 实收 8015。
 
 清单与探针命令见仓库 `workshop_create.sop.md` §3.5 / §10（`WorkshopTxtProbe` 不需要 Steam）。
 
@@ -104,7 +108,8 @@ visibility=public
 
 `[b]` / `[h2]` / `[list]` 必须成对闭合（漏闭合会吞掉追加的 ID 行）；Markdown 无效（`#` 开头整行会被当注释丢掉）。
 改完一次校验仓库里所有物品：`bin2_workshop_upload_fix/tools/pz_workshop_probe/check_all.sh`
-（检查标签白名单 / 非法键 / 字面量 `description=` / BBCode 配平 / 8000 字节，全通过打印 `ALL CHECKS PASSED`）。
+（把**整个物品目录**软链进 staging、跑 `validateContents` 后再算字节，检查标签白名单 / 非法键 /
+字面量 `description=` / BBCode 配平 / 8000 字节，全通过打印 `ALL CHECKS PASSED`）。
 
 实测（探针打印，说明格式被游戏接受）：
 
@@ -235,6 +240,11 @@ n_SetItemContent / n_SetItemPreview`（**唯独不调 `n_SubmitItemUpdate`**）�
 `WorkshopTxtProbe.java`：**不需要 Steam、不加载 native 库**，逐行用 `|…|` 打印 `getDescription()` 与
 `getSubmitDescription()`；编译运行命令见 `workshop_create.sop.md` §10。
 
+⚠️ **字节数要按"点发布那一步"算**：`WorkshopSubmitScreen.lua` 的 `Page5:onButtonPublish` 会先调
+`item:validateContents()`，它扫 `Contents/mods/*/mod.info` 把每个 id 填进 `modIds`，
+`getSubmitDescription()` 再为每个 id 追加一行 `Mod ID: …`。探针 2026-10-19 起会自己跑这一步
+（staging 里要有 `Contents`）；**只抄一份 `workshop.txt` 的老 staging 方式会少算几十到几百字节**。
+
 ## 8. 踩坑清单（每条都真实踩过）
 
 - **绝不能把仓库路径直接喂给 `SteamWorkshopItem`**：`validatePrefix()` 只认白名单前缀
@@ -250,6 +260,10 @@ n_SetItemContent / n_SetItemPreview`（**唯独不调 `n_SubmitItemUpdate`**）�
   忘了闭合会连游戏追加的 `Workshop ID:` / `Mod ID:` 行一起吞进列表。游戏内渲染的是 mod.info 那套
   `<LINE>` / `<RGB:…>`，两套别混。
 - `tags` 乱写不在白名单里不会报错，但会被 Steam 忽略 → 从 `media/WorkshopTags.txt` 里挑。
+- **上传报 `result=8` / `EResult 8`**：先看 Steam `logs/workshop_log.txt` 的
+  `Upload finished … : Invalid Parameter`。最常见原因是简介（含游戏追加的 ID 行）超过 8000 字节 ——
+  先用 `check_all.sh` 看 `desc/submit` 两列，别在游戏里反复试；`Timeout uploading manifest` 才是网络，
+  与简介无关。
 - **依赖键是不存在的**：`required=` / `dependencies=` 写在 `workshop.txt` 里会被整行丢弃（实测 `description` 字节数不变）；Steam 的「必需物品」只能网页/客户端手填（§2.2）。
 - 物品内**只打包 `Contents/`**：想让某个文件进工坊就必须放在 `Contents` 下；
   物品根的 `preview.png`/`changelog.txt` 是工坊元数据，不是模组内容。

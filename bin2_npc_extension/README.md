@@ -185,7 +185,7 @@ bin2_npc_extension/
 | 侧边栏图标资产 | `图标齐全且尺寸正确（2 套 x 5 档 x 2 态 = 20 张）`（48x36 … 128x96 RGBA） |
 | mod.info（游戏自己的解析器） | **四个模组** `ALL MOD.INFO PARSED`，三条 `require=Bin2NPCExtensionBase[ok]` |
 | 贴图路径（游戏自己的解析器） | `ALL PATHS RESOLVED`：**20 张**侧边栏图（Vanilla 的 `NPC_*` + YeseMarket 的 `Trade_*`）全部由 `media.version`（`<mod>/42.21/media`）解析 |
-| 工坊探针（游戏自己的解析器） | `readWorkshopTxt=true`、tags 全在白名单、`validatePreviewImage=OK`、简介 7875 字节 / 提交 7900 字节（上限 8000；v0.5.0 加交易站说明后曾涨到 8608 超限，几轮精简后回到限内） |
+| 工坊探针（游戏自己的解析器，含 `validateContents`） | `readWorkshopTxt=true`、tags 全在白名单、`validatePreviewImage=OK`、简介 **7649** 字节 / 提交 **7789** 字节（Steam 上限 8000；提交串还要加游戏追加的 `Workshop ID` + 4 行 `Mod ID`，共 140 字节。2026-10-19 曾按 7900 看着没超、实收 8015 被 Steam 回 `result=8`，已精简，见 `docs/rolling_log.md`） |
 | 仓库级 `check_all.sh` | `ALL CHECKS PASSED (18 item(s))` |
 
 > **本表只写实测过的数字。** 原版钞票口味的游戏内行为（`docs/test-plan.md` V1~V12）

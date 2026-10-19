@@ -273,9 +273,16 @@ submitDesc      = 145 chars / 217 bytes   (Steam 上限 8000 字节，这里已�
 
 **长度上限**：Steamworks 定义 `k_cchPublishedDocumentDescriptionMax = 8000`，单位是**字节**（UTF-8），
 不是字符 —— 一个汉字占 3 字节，所以纯中文简介约 2600 字封顶，而且这个额度要和 BBCode 标记、
-游戏追加的 ID 行一起算。本仓库 18 份 `workshop.txt` 在 2026-10-05 全量实测，最大 `submit` 约 **5.5 KB**
-（`bin2_npc_extension`，且该物品仍在迭代、数值会变 —— 以 `check_all.sh` 打印的 `desc/submit` 两列**字节**数为准），
-余量充足；用 §10 的探针可以看到自己的 `submitDesc = … chars / … bytes`。
+游戏追加的 ID 行一起算（`Workshop ID: …` 一行 + 每个模组一行 `Mod ID: …`，每行约 25–32 字节）。
+本仓库 18 份 `workshop.txt` 在 2026-10-19 全量实测，最大 `submit` **7789 字节**（`bin2_npc_extension`，
+物品里 4 个模组 = 追加 140 字节）—— 以 `check_all.sh` 打印的 `desc/submit` 两列**字节**数为准；
+用 §10 的探针可以看到自己的 `submitDesc = … chars / … bytes`。
+
+> **尾巴上那 140 字节是会变的部分。** 游戏在 `Page5:onButtonPublish` 里先跑 `item:validateContents()`，
+> 它按 `Contents/mods/*/mod.info` 给每个模组追加一行 `Mod ID: …`；**物品里多一个模组就多 25–32 字节**。
+> 2026-10-19 `bin2_npc_extension` 上传失败、Steam 回 `EResult 8 Invalid Parameter`：简介 7875 字节
+> 看着没超，加上 140 字节后实收 **8015 > 8000**（当时的探针 staging 只抄了 `workshop.txt`，算成 7900）。
+> 现在 §10 的探针在 `Contents` 存在时会自己跑 `validateContents()`，`check_all.sh` 也改成软链**整个物品目录**。
 
 > 这一节里"Steam 侧渲染"的结论来自 Steam 平台文档（见文末"参考资料"），**本次未做真实上传验证**；
 > 而"游戏侧不转义、原样透传"是上面探针的实测结果。上传后打开工坊页面看一眼渲染结果是最稳的收尾。
@@ -493,6 +500,8 @@ link3 = 爱发电 = https://steamcommunity.com/linkfilter/?u=https://afdian.com/
 | 页面上的快捷键 / 版本号 / 条目数已经过时 | 改了 `mod.info` 与代码，没同步 `workshop.txt` | 一起改；本次巡检发现 viewpoint 写着 F9/F10、A-Life 写着 v0.1.0、tikitown 写着 214 / 84 条，实际都已变（§10 的 check 只查格式，内容要靠人核） |
 | `Workshop ID:` / `Mod ID:` 两行被折进列表或引用块 | BBCode 未闭合，游戏追加的 ID 行被裹进去了 | 补上 `[/list]` / `[/quote]` 等（§3.5.2 规则 6） |
 | 工坊页面简介被截断 | 超过 8000 **字节**（汉字 3 字节/字） | 控到 8000 字节内，用探针看 `submitDesc = … bytes` |
+| **上传失败、`result=8`**（Steam `workshop_log.txt` 写 `Upload finished … : Invalid Parameter`） | 简介（**含**游戏追加的 `Workshop ID` / `Mod ID` 行）超过 8000 字节；Steam 只在提交时回 `EResultInvalidParam`，游戏里没有更细的提示 | `check_all.sh` 看 `desc/submit` 两列；探针现在会先跑 `validateContents()` 把 `Mod ID` 行算进去（§3.5.3） |
+| 游戏内上传向导点「发布」直接弹校验错误 | `validateContents()` 没过：`MissingModDotInfo`（模组目录不是 `common/` 或版本目录布局）、`PreviewDimensions`（preview 不是 256/512 正方形）等 | 按错误码改内容结构；`check_all.sh` 现在会把这类错误打成 `~` 警告 |
 | 在 `workshop.txt` 里写了 `required=` / `dependencies=`，但工坊页面上的「必需物品」还是空的 | 这两个键**不被解析**（只有 6 个合法键），整行静默丢弃 —— 实测 `description` 字节数与不写时逐字节相同 | 只能在工坊页面/客户端手填，见 §3.6 |
 | 标签在工坊页面上没生效 | 用了逗号分隔，或标签不在白名单 | 用 `;` 分隔，且照抄 `media/WorkshopTags.txt` |
 | 明明写了 `visibility=private` 却是公开 | 值写错（如 `friends`、拼错）⇒ 静默返回 0 = public | 只能是 `public` / `friendsOnly` / `private` / `unlisted` |
@@ -541,7 +550,7 @@ cd "$JAVA_DIR" && "$JAVA" -Djava.awt.headless=true -cp /tmp/bbprobe:projectzombo
 ⚠️ 参数只能传 `~/Zomboid/Workshop/<item>` 这类白名单路径（软链即可）；传仓库路径会抛
 `IllegalArgumentException: Invalid prefix found for: …`（§9）。
 
-**一次校验仓库里所有 `workshop.txt`**（编译一次 → 每份复制进白名单 staging → 跑完自动清理）：
+**一次校验仓库里所有 `workshop.txt`**（编译一次 → **整个物品目录**软链进白名单 staging → 跑完自动清理）：
 
 ```bash
 bin2_workshop_upload_fix/tools/pz_workshop_probe/check_all.sh              # 扫仓库根
@@ -556,9 +565,12 @@ bin2_workshop_upload_fix/tools/pz_workshop_probe/check_all.sh <仓库根>     # 
 | 只有那 6 个合法键 | 其余键（含写错的、或**忘了写 `description=` 前缀**的续行）会被整行忽略 |
 | `description` 值里没有字面量 `description=` | `replace("description=","")` 会把正文删掉 |
 | BBCode 成对闭合 | 未闭合会吞掉游戏追加的 `Workshop ID:` / `Mod ID:` 行 |
-| `submitDescription` ≤ 8000 字节 | Steam 上限，汉字 3 字节/字 |
+| `submitDescription` ≤ 8000 字节 | Steam 上限，汉字 3 字节/字；**含游戏追加的 `Workshop ID` / `Mod ID` 行** |
+| `validateContents` 通过（警告级） | 不通过 = 游戏在发布那一步会直接拒绝（`MissingModDotInfo` / `PreviewDimensions` 等），也让 Mod ID 行数不准 |
 
 全通过时最后一行是 `ALL CHECKS PASSED (N item(s))`；有问题时退出码为 1，可直接接进 CI。
+`~` 开头的是警告（不影响退出码）：`validateContents` 失败、内容结构不合法、
+或 `submit` 离 8000 只剩不到 100 字节。
 
 自检清单：
 

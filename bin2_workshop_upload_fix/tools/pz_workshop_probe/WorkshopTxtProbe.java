@@ -24,9 +24,12 @@
 //
 // check 模式检查项（全部来自游戏自己的解析器 + 原始文本对照）：
 //   1 readWorkshopTxt 是否成功
+//   1.5 有 Contents 时跑 validateContents()（= 真正发布前那一步）：
+//      它把每个 mod.info 的 id 填进 modIds，getSubmitDescription() 才会追加 Mod ID 行。
+//      **只读 workshop.txt 的探针会少算这部分字节** —— 2026-10-19 的 result=8 就是栽在这。
 //   2 tags 是否全部命中游戏 media/WorkshopTags.txt 白名单（getAllowedTags()）
 //   3 visibility 解析出的整数
-//   4 description / submitDescription 的 UTF-8 字节数是否 ≤ 8000
+//   4 description / submitDescription 的 UTF-8 字节数是否 ≤ 8000（含追加的 ID 行）
 //   5 是否出现 6 个合法键之外的键（会被静默忽略）
 //   6 description 值里是否出现字面量 "description="（会被 replace 删掉）
 //   7 BBCode 成对标签是否闭合（未闭合会把游戏追加的 ID 行吞进列表/引用块）
@@ -68,6 +71,12 @@ public class WorkshopTxtProbe {
     /** 游戏只认这 6 个键（readWorkshopTxt 字节码），其余一律忽略。 */
     private static final List<String> KNOWN_KEYS = Arrays.asList(
             "version", "id", "title", "description", "tags", "visibility");
+
+    /** Steam 工坊简介上限：Steamworks k_cchPublishedDocumentDescriptionMax = 8000，单位是 UTF-8 字节。 */
+    private static final int MAX_SUBMIT_BYTES = 8000;
+
+    /** 留给自己改文案的余量：超这条只警告不判失败（离硬上限太近，下次加一行就爆）。 */
+    private static final int WARN_SUBMIT_BYTES = 7900;
 
     /** BBCode 里需要成对闭合的标签（其余标签不参与配平检查，避免误报）。 */
     private static final List<String> PAIRED_TAGS = Arrays.asList(
@@ -118,6 +127,8 @@ public class WorkshopTxtProbe {
         SteamWorkshopItem item = new SteamWorkshopItem(folder);
         System.out.println("=== " + folder);
         System.out.println("readWorkshopTxt = " + item.readWorkshopTxt());
+        System.out.println("validateContents = " + validateContentsIfPresent(item, folder)
+                + "   (只有跑过它，submitDesc 才会带 Mod ID 行)");
         System.out.println("title           = " + item.getTitle());
         System.out.println("tags            = " + item.getTags());
         System.out.println("visibility      = " + item.getVisibilityInteger()
@@ -129,7 +140,7 @@ public class WorkshopTxtProbe {
                 + desc.getBytes(StandardCharsets.UTF_8).length + " bytes (UTF-8)");
         System.out.println("submitDesc      = " + submit.length() + " chars / "
                 + submit.getBytes(StandardCharsets.UTF_8).length + " bytes"
-                + "   (Steam 上限 8000 字节，这里已含游戏自动追加的 Workshop ID / Mod ID 行)");
+                + "   (Steam 上限 " + MAX_SUBMIT_BYTES + " 字节，这里已含游戏自动追加的 Workshop ID / Mod ID 行)");
 
         dump("getDescription()", desc);
         dump("getSubmitDescription()", submit);
@@ -141,6 +152,23 @@ public class WorkshopTxtProbe {
         boolean read = item.readWorkshopTxt();
         String name = new File(folder).getName();
         List<String> issues = new ArrayList<>();
+        List<String> warnings = new ArrayList<>();
+
+        // 1.5 真正发布时游戏会先跑 validateContents()（WorkshopSubmitScreen.lua 的
+        //     Page1:onButtonNext / Page5:onButtonPublish），它把 Contents/mods 里每个
+        //     mod.info 的 id 填进 item.modIds，getSubmitDescription() 再为每个 id 追加一行
+        //     "Mod ID: …"。少了这一步，探针算出来的字节数会比 Steam 实际收到的少几十到几百字节。
+        if (new File(folder, "Contents").isDirectory()) {
+            String contentsErr = item.validateContents();
+            if (contentsErr != null) {
+                // 内容结构问题（preview 尺寸 / 旧 B41 布局…）不归 workshop.txt 校验管，
+                // 但它会让游戏在"发布"那一步直接拒绝，而且 modIds 收集不全 → 字节数偏小。
+                warnings.add("validateContents = " + contentsErr + "（游戏会拒绝发布；字节数可能算少）");
+            }
+            if (!item.getSubmitDescription().contains("Mod ID: ")) {
+                warnings.add("Contents 存在但 submitDescription 里没有 Mod ID 行 —— 字节数会算少");
+            }
+        }
 
         // 2 tags 白名单
         Set<String> allowed = new LinkedHashSet<>(SteamWorkshopItem.getAllowedTags());
@@ -162,8 +190,13 @@ public class WorkshopTxtProbe {
         String submit = item.getSubmitDescription();
         int descBytes = desc.getBytes(StandardCharsets.UTF_8).length;
         int submitBytes = submit.getBytes(StandardCharsets.UTF_8).length;
-        if (submitBytes > 8000) {
-            issues.add("submitDescription " + submitBytes + " 字节 > 8000（Steam 上限）");
+        if (submitBytes > MAX_SUBMIT_BYTES) {
+            issues.add("submitDescription " + submitBytes + " 字节 > " + MAX_SUBMIT_BYTES
+                    + "（Steam 上限，提交时 Steam 回 EResult 8 Invalid Parameter）"
+                    + "；其中游戏追加的 ID 行占 " + (submitBytes - descBytes) + " 字节");
+        } else if (submitBytes > WARN_SUBMIT_BYTES) {
+            warnings.add("submitDescription " + submitBytes + " 字节，离 " + MAX_SUBMIT_BYTES
+                    + " 只剩 " + (MAX_SUBMIT_BYTES - submitBytes) + " 字节（加一段文案就会爆）");
         }
 
         // 5/6 原始文本对照
@@ -209,11 +242,34 @@ public class WorkshopTxtProbe {
                 shorten(name, 46), read ? "ok" : "FAIL",
                 badTags.isEmpty() ? "ok" : "BAD",
                 item.getVisibilityInteger(), descBytes, submitBytes,
-                issues.isEmpty() ? "-" : issues.size() + " issue(s)");
+                issues.isEmpty()
+                        ? (warnings.isEmpty() ? "-" : warnings.size() + " warning(s)")
+                        : issues.size() + " issue(s)");
         for (String s : issues) {
             System.out.println("      ! " + s);
         }
+        for (String s : warnings) {
+            System.out.println("      ~ " + s);
+        }
         return issues.size() + (read ? 0 : 1);
+    }
+
+    /**
+     * 模拟游戏真正点「发布」前的那一步：只有 Contents 存在时才跑 validateContents()。
+     * 它会按 Contents/mods/&#42;/mod.info 把每个模组的 id 填进 item.modIds，
+     * getSubmitDescription() 随后为每个 id 追加一行 "Mod ID: …"（每个约 25–32 字节）。
+     * 返回值只用于 dump 模式打印。
+     */
+    static String validateContentsIfPresent(SteamWorkshopItem item, String folder) {
+        if (!new File(folder, "Contents").isDirectory()) {
+            return "(skip: 没有 Contents，Mod ID 行按 0 字节算)";
+        }
+        String err = item.validateContents();
+        if (err != null) {
+            return err;
+        }
+        int modIdLines = item.getSubmitDescription().split("Mod ID: ", -1).length - 1;
+        return "ok（追加 " + modIdLines + " 行 Mod ID）";
     }
 
     /** 找出未闭合 / 多余的 BBCode 标签（只查 PAIRED_TAGS）。 */

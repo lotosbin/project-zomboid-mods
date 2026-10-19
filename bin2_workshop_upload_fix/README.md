@@ -112,7 +112,10 @@ tools/pz_workshop_probe/run.sh "" ~/Zomboid/Workshop/MyMod
 
 * **校验 `workshop.txt`**：它用游戏自己的 `SteamWorkshopItem.readWorkshopTxt()` 解析，打印
   id / title / visibility / tags / description 长度，以及 `Contents`、`preview.png` 是否存在
-  （改完工坊文案后跑一下，比上传失败再回查快得多）；
+  （改完工坊文案后跑一下，比上传失败再回查快得多）。同目录的 `WorkshopTxtProbe`（`check_all.sh` 用它）
+  会先跑 `validateContents()` 再算 `submitDescription` 的字节数 —— **游戏提交时给每个模组追加一行
+  `Mod ID: …`，只读 `workshop.txt` 会少算几十到几百字节**；2026-10-19 的 `result=8` 就是这么漏的
+  （探针算 7900，Steam 实收 8015 > 8000，回 `EResult 8 Invalid Parameter`）；
 * **区分失败原因**：起 Steam 后逐个调用 `StartItemUpdate/SetItemTitle/SetItemDescription/
   SetItemVisibility/SetItemTags/SetItemContent/SetItemPreview`，唯独不调 `SubmitItemUpdate`
   （所以不会真的上传）。本机实测这些全部 `true` —— 说明失败的不是 Steam 侧，而是那个确认框。
