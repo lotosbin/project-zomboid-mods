@@ -1022,7 +1022,11 @@ defaults = { SignPrice = 50, SpawnPrice = 200, DailyWage = 5 },
 
 * **位置**：插在 Project A-Life 自己的 `[A-LIFE] …` 条目**之后**（`insertOptionAfter`，没有就
   `addOption`）。右键菜单在我们之前已经有一长串原版条目，追加在最下面等于每次都要滚到底。
-  做法与 Jeem 的 `Menu.addPersonOption` 相同。
+  做法与 Jeem 的 `Menu.addPersonOption` 相同。**已对原版源码核过签名与返回值**（B42 `ISContextMenu.lua:931`）：
+  `insertOptionAfter(prevOptionName, name, target, onSelect, param1..param10)` 与 `addOption` 同形、**都返回 option**；
+  它自己就带"找不到前一个条目就 `addOption`"的兜底，所以在原版里不怕 `[A-LIFE]` 那一组不存在。
+  两个函数在 `getCore():getGameMode() == "Tutorial"` 时会因重名**返回 nil** —— 我们的 `type(option)=="table"`
+  判空已经覆盖，不会因为拿不到 option 而报错。
 * **一人一条 vs 子菜单**：只有一个人时直接一条 `收编 <名字>`；人多了收进 `[bin2] NPC 招募` 子菜单
   （每人一条、带**整数米**距离、最多 `Context.maxRows = 4` 条）。点在人堆里时菜单不会铺满一屏。
 * **只填一次**：`context.bin2ContextFilled`。两边 UI 宿主都包过 `createMenu`，一旦有人在**同一张**
