@@ -990,6 +990,21 @@ defaults = { SignPrice = 50, SpawnPrice = 200, DailyWage = 5 },
 再去包一层就是叠套娃（每次右键多一层 pcall 与包装器身份判断），而我们没有任何需要"修改别人的菜单"
 的理由 —— 只是往里加一条自己的。
 
+#### 14.2.1 这个事件**不会**在哪些情况下触发（读反汇编得到的边界）
+
+用 `ISWorldObjectContextMenu.createMenu` 的源码对照 `ISWorldObjectContextMenuLogic.createMenuEntries`
+（`projectzomboid.jar` → `zombie/iso/ISWorldObjectContextMenuLogic.class`）看，事件被三处**提前返回**挡在前面：
+
+| 提前返回 | 条件 | 对我们的影响 |
+| --- | --- | --- |
+| `if fetch.c == 0 then return end` | 光标下**一个对象都没拾到** | 空地右键不会有条目 —— 与设计一致（本来也没有候选） |
+| `if createMenuEntries(...) then return true end` | 调试用「对象血量 / 房间报告 / 坐标报告 / 调试菜单」等路径返回 true（`DebugOptions.uiShowContextMenuReportOptions` + `Core.debug`） | 开调试面板右键可能看不到条目。**已知、不修**（调试态不是玩家态） |
+| `if fetch.safehouseAllowInteract then` 才触发事件 | `SafeHouse.isSafehouseAllowInteract(square, player)`（反汇编：方格里**没有安全屋**直接返回 true；有安全屋时看 `player.role` 是否 `CanGoInsideSafehouses`、是否交战、否则看 `playerAllowed(username)`） | 开阔地里右键 ⇒ true，事件正常触发；**在别人的安全屋里且没被允许** ⇒ false，条目不会出现。这是引擎的交互门禁，不是我们的 bug —— 写进 `docs/test-plan.md` 的 Y18 备注，免得当成故障报 |
+
+顺带一条实现细节：`safehouseAllowInteract` 这个字段是 Java 侧在 `fetch(...)` 的第 4 个参数为 true 时才
+`rawset` 的，而原版 Lua 调的就是 `ISWorldObjectContextMenuLogic.fetch(fetch, v, player, true)` ——
+所以真实右键一定带上了这个字段，不会因为"字段缺失"而恒假。
+
 ### 14.3 距离原点：点击的那一格，不是玩家脚下
 
 `Context.fill` 取 `worldObjects[1]:getSquare()`（取不到退回玩家脚下），再把这个格子的位置作为
