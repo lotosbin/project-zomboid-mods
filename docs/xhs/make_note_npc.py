@@ -75,7 +75,7 @@ def card1(out):
         yy += 48
 
     d.text((72, 720), "条目插在 Project A-Life 自己的 [A-LIFE] 之后，不用滚到菜单最底下。", font=font(28), fill=DIM)
-    d.text((72, 762), "半径就是沙盒的「招募半径」（默认 6 格），跟面板的「扫描附近」同一个值。", font=font(28), fill=DIM)
+    d.text((72, 762), "半径就是沙盒的「招募半径」（默认 6 格）；右键从你点的那一格算，面板从脚下算。", font=font(28), fill=DIM)
     d.text((72, 806), "人多时收进子菜单，每人一条、带距离、最多 4 条，最近的排最前。", font=font(28), fill=DIM)
 
     y = 890
