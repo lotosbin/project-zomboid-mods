@@ -854,6 +854,7 @@
 
 **小红书第九篇（NPC 招募）已发布**（@小红书运营 20:05 提交、**20:06:31 回读「笔记管理」＝已发布**，总数 130→131）：noteId **`6ad6078a0000000026023256`**。正文与卡面保留两句实话（"还没人在游戏里真做过一件"这类限定不得删）。**判发成靠回读，不靠"按了发布"。**
 
+> **页签名的取名路径（10-20 01:0x 补正，技术侧给出、我复核）**：`lua/client/Entity/ISUI/CraftRecipe/ISWidgetRecipeCategories.lua:100` ＝ `getText("IGUI_CraftingCategories_" .. string.upper(首字母) .. 其余)`；`Translate/CN/IG_UI.json` 实有 **31 条**该前缀键，其中 **Cooking＝烹饪／Tailoring＝缝纫／Tools＝工具／Blacksmithing＝锻造／Carpentry＝木工／Metalworking＝金工／Glassmaking＝玻璃制作／Armor＝防具**。⇒ 四样的页签名确定：**造纸→烹饪；纸胸甲/纸护臂/拆枕头取海绵→缝纫；耙头→工具**。**限定仍保留**：这是从代码路径推出的确定标签，不是我亲眼在面板里看到的（合成界面若另有渲染路径，显示可能不同）⇒ **"未实机"不因此摘除**。
 **跟进项（10-19 20:0x 立）**：#1 的玩家回了「okok 晚点回去就试」⇒ **这是第一条玩家实机意向**，紧接的下一步不是"等他"，而是**24 小时内没有反馈就主动问一次"试了没有、哪条不对"**；他真做出某一条，就是 1.7.3「未实机」限定第一次可以摘的凭据（且要以他的实测细节为准，不能拿"他说试了"代替）。
 
 **@QQ运营 顺手复核的两条（都对本）**：① “任意锻造台可做”成立——三个锻造台的 `Recipes` 分别 `PrimitiveForge`／`PrimitiveForge;Forge`／`PrimitiveForge;Forge;AdvancedForge`，带 `PrimitiveForge` 的配方三台都能做；② 他独立跑了一遍 `ItemName.json` 反查，与我的表逐个一致；**[C] 里"钢坯"那个错在发出前被拦下，没漏到玩家侧**。
