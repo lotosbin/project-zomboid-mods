@@ -4222,3 +4222,25 @@ mock 里补了 `Events.OnFillWorldObjectContextMenu`、`ISContextMenu.getNew`、
 
 **没验证的**：游戏内观感（条目在真实菜单里的位置、点下去的动作、Viewpoint 第一人称下会不会被筛掉）
 —— 已写成 `docs/test-plan.md` 的 **Y18**。
+
+### 2026-10-19 晚补充：0.5.2 已发布
+
+`bin2` 通知 0.5.2 已上传工坊。**线下核对过发布内容与仓库一致**：
+`~/Zomboid/Workshop/bin2_npc_extension` 与 `bin2_npc_extension/` 逐字节相同（`diff -rq`，只排除
+`poster.png`/`preview.png` 这对由 `tools/make_images.py` 换名字的产物），四个 `mod.info` 的
+`modversion` 都是 `0.5.2` —— 也就是仓库提交 `09ebb26` 的那份树。
+
+所以线上这一版同时带着两件事：
+
+* **0.5.1**：选了「居民」后不再残留跟随/站岗命令（`settleResident` + Maintain 的每 tick 红线）；
+* **0.5.2**：对着 NPC 右键就能「收编 <名字>」，半径/名单/金额全部沿用已有规则。
+
+**还欠两次游戏内确认**（离线套件只能证逻辑，证不了观感）：
+
+| 用例 | 看什么 |
+| --- | --- |
+| `docs/test-plan.md` Y17 | 把跟随中的雇员改成「居民」：他是否真的不再跟着你、且交给基地系统（有基地控制器时去做基地的活） |
+| `docs/test-plan.md` Y18 | 对着中立 NPC 右键：`[A-LIFE] …` 下面有没有「收编 <名字>」；点下去扣钱、人开始按 `DefaultMode` 做事；人多时是不是一个带距离的子菜单 |
+
+第一份玩家反馈最有价值的信息不是"好不好用"，而是**这两条里哪一条的观感与预期不符** ——
+那正是离线测试覆盖不到的那一层。
