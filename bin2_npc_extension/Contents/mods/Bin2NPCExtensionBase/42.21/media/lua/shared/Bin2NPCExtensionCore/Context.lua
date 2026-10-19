@@ -16,7 +16,8 @@ Bin2NPCExtensionCore = Bin2NPCExtensionCore or {}
     能力：**站在 A-Life NPC 旁边右键**就有「收编 <名字>」，点一下直接走 HireExisting。
 
     为什么要有它（玩家原话）：「招募中立 NPC 放到右键菜单中，现在 NPC 跑太快来不及招募」。
-    在此之前收编只有一条路：按 Ctrl+Alt+N 开面板 → 切到「收编」页签 → 点「扫描附近」→ 在列表里
+    在此之前收编只有一条路：按 Ctrl+Alt+N 开面板 → 切到「收编（附近）」页签（切过去会自动扫一遍）
+    → 在左侧列表里
     找到那个人 → 选中 → 点收编。NPC 在走，等这一串动作做完他可能已经出了服务端的
     `RecruitRadius`，于是「太远了」。（面板那条路保留：它还能看名额、日薪、改岗位。）
 
@@ -83,7 +84,7 @@ local function factory(NS)
     --[[
         已经有契约的人不进菜单（别人雇走的、自己雇着的都不进）。
 
-        `Alife.candidates` 的 isTaken 回调就是干这个的：面板扫描附近时传的是同一个判断
+        `Alife.candidates` 的 isTaken 回调就是干这个的：面板扫描时传的是同一个判断
         （见 Service 的 ScanCandidates），所以两条入口看到的名单一致。
     ]]
     local function taken()
