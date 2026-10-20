@@ -26,6 +26,11 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CSV="${CSV:-$REPO/docs/server-ops/activity-samples.csv}"
 PY="${PYTHON:-python3}"
 ALERT_MIN="${ALERT_MIN:-1}"
+# ALERT_IGNORE：这些**角色名**不算"有人"（典型用法是填主人自己的角色，如 '-bin2'）。
+# 仍照原样写进 CSV 与 raw log，只影响"要不要叫醒我"这个判断。
+# 为什么需要它：昨天白天抓到的那个人是**独自在线**（count=1），
+# 而主人在线也是 count=1 ⇒ 阈值 1 会被主人反复触发、又不该为此漏掉陌生人。
+ALERT_IGNORE="${ALERT_IGNORE:-}"
 
 echo "[采样] 开始 $(date '+%F %T %Z')  次数=$TIMES  间隔=${INTERVAL}s  目标表=$CSV"
 
@@ -41,6 +46,17 @@ for i in $(seq 1 "$TIMES"); do
     # 告警阈值放在这一层判断，而不是让小 pz_rcon 一有人就退 3：
     # 「人还在、要量他待多久」和「出现第二个人」是两件事，前者不该每 10 分钟打断循环一次。
     n=$(printf '%s' "$out" | sed -n 's/.*在线 \([0-9][0-9]*\)\/.*/\1/p' | head -1)
+    # 先把被忽略的角色从"人数"里扣掉，再和阈值比。名单在输出里是 ['-bin2', '-SW'] 这种引号形式。
+    if [ -n "$ALERT_IGNORE" ] && [ -n "$n" ]; then
+      names=$(printf '%s' "$out" | sed -n 's/.*\[\(.*\)\].*/\1/p' | head -1)
+      ign_n=0
+      IFS=',' read -ra ign <<< "$ALERT_IGNORE"
+      for x in "${ign[@]}"; do
+        case "$names" in *"'$x'"*) ign_n=$((ign_n + 1)) ;; esac
+      done
+      n=$((n - ign_n))
+      [ "$n" -lt 0 ] && n=0
+    fi
     if [ -n "$n" ] && [ "$n" -ge "$ALERT_MIN" ]; then
       echo "[$i/$TIMES] *** 在线 ${n} 人 >= 告警阈值 ${ALERT_MIN} —— 这轮提前结束，去报名字 ***"
       echo "[采样] 因『有人在线』提前结束于 $(date '+%F %T %Z')（第 $i/$TIMES 次之后）"
