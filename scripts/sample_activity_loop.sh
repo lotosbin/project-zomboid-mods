@@ -24,6 +24,8 @@ TIMES="${1:-13}"
 INTERVAL="${2:-600}"
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CSV="${CSV:-$REPO/docs/server-ops/activity-samples.csv}"
+# 失败也要落盘：否则"服务器挂了"与"没人来"在表里长得一模一样（都是没有行）。
+FAILLOG="${FAILLOG:-$REPO/docs/server-ops/activity-failures.log}"
 PY="${PYTHON:-python3}"
 ALERT_MIN="${ALERT_MIN:-1}"
 # ALERT_IGNORE：这些**角色名**不算"有人"（典型用法是填主人自己的角色，如 '-bin2'）。
@@ -64,8 +66,13 @@ for i in $(seq 1 "$TIMES"); do
       exit 3
     fi
   else
-    # 采样失败不中止整轮：记下来继续，缺的点就是缺的点
+    # 采样失败不中止整轮：记下来继续，缺的点就是缺的点。
+    # 但**失败必须留痕**：只留在作业输出里，作业一结束就没了 ⇒ 表里既没有"0"也没有"失败"，
+    # 读表的人只会看到"这段时间没有行"，而"没有行"会被误读成"没异常"。
+    # 2026-10-22 那次全服失联就是这么被埋掉的（0/36 成功，磁盘上却没留下任何痕迹）。
     FAIL=$((FAIL + 1))
+    printf '%s\tcode=%s\t%s\n' "$(date '+%F %T')" "$code" \
+      "$(printf '%s' "$out" | tr '\n' ' ' | tr '\t' ' ' | cut -c1-240)" >> "$FAILLOG"
     echo "[$i/$TIMES] 采样失败（code=${code}）：$out" >&2
   fi
   if [ "$i" -lt "$TIMES" ]; then
