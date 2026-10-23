@@ -62,6 +62,22 @@ public class RecipeProbe {
                             + " itemCount=" + in.isItemCount() + " notEmpty=" + in.notEmpty()
                             + " isEmpty=" + in.isEmpty() + " fluidMode=" + in.getFluidMatchMode()
                             + " amount=" + in.getAmount());
+                    // `-fluid` / `+item` 这类以 - / + 开头的行不是独立的资源行:
+                    // 解析器把它们挂到紧挨着的上一条 item 行上(作为该行的嵌套
+                    // consumeFromItemScript / createToItemScript),并把 parentScript
+                    // 指回那条 item 行。这里把它打出来,才能看出"流体到底绑在哪一行"。
+                    System.out.println("         hasParentScript=" + in.hasParentScript()
+                            + " hasConsumeFromItem=" + in.hasConsumeFromItem());
+                    if (in.hasParentScript()) {
+                        InputScript parent = in.getParentScript();
+                        System.out.println("         parentScript=[" + parent.getResourceType() + "] "
+                                + parent.getOriginalLine());
+                    }
+                    if (in.hasConsumeFromItem()) {
+                        InputScript nested = in.getConsumeFromItemScript();
+                        System.out.println("         consumeFromItemScript=[" + nested.getResourceType() + "] "
+                                + nested.getOriginalLine());
+                    }
                     unknownFullTypes += checkFullTypes(in.getOriginalLine());
                 } else if (line instanceof OutputScript) {
                     OutputScript out = (OutputScript) line;
