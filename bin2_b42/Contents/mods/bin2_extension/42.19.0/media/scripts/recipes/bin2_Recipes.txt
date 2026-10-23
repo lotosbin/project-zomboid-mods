@@ -399,6 +399,13 @@ module Bin2Recipe
        形状 (常识 + 游戏内已有的东西, 不新增任何物品/图标): 枕芯就是海绵/纤维填充,
        把枕头裁开取海绵。
        - 门槛: 要剪刀或锋利刀 (原版拆布/裁剪同款 tags[base:scissors;base:sharpknife], 保留 + 会磨损)。
+         ★★ 2026-10-24 订正: 刀位补 flags[IsNotDull] —— 原版同族 (CraftRope / RipDenimClothing /
+         CutTarp) 的刀位都带 IsNotDull (要锋利的刀), 本条原先漏了 ⇒ 与本体「剪开织物」那族不对齐。
+         ★★ 影响面实测: base:sharpknife 29 件 ∩ base:dullknife 7 件 = 0 件 (面包刀/黄油刀/
+         塑料刀/钝骨刀等 7 件根本不在 sharpknife 集合里) => 集合内 29 件全是能割的,
+         IsNotDull 只在「用旧了磨损到钝」时才会拦 ⇒ 与本体剪布同款, 且不吃掉任何一类可用工具。
+         ★★ 顺带说明: 本模组的 Bin2MakePaperArmorForearm / Bin2MakePaperArmorBody 没有刀位
+         (只有纸张 + 管道胶带), 所以这条是全模组唯一一处用刀的配方。
        - 类目: Tailoring(缝纫)。原版用 base:scissors / base:sharpknife 的配方统计 (2026-10-19 扫
          generated/recipes/ 全树): Tailoring 126 条 (剪布/拆衣/缝补)、Carving 42 条 (削骨)、
          Cooking 29 条但全是开罐开缸开袋、Miscellaneous 4 条。拆枕头是剪开织物, 按多数派挂
@@ -417,7 +424,7 @@ module Bin2Recipe
         inputs
         {
             item 1 [Base.Pillow],
-            item 1 tags[base:scissors;base:sharpknife] mode:keep flags[MayDegradeLight],
+            item 1 tags[base:scissors;base:sharpknife] mode:keep flags[MayDegradeLight;IsNotDull],
         }
         outputs
         {
