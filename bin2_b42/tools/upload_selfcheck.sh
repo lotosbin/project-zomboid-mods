@@ -94,7 +94,11 @@ python3 docs/xhs/check_archive_integrity.py >/dev/null 2>&1 && ok "留档未被�
 #     "The maximum size in bytes that a Workshop item description can be"）⇒ 汉字 3 字节/字。
 #     ★★ 别按字符算余量：2026-10-19 橙子社区经济模组就是按字符看着够、实收 8015 字节被回 EResult 8。
 #   ★ 提交串 = description + "\n\nWorkshop ID: <id>" + 每个模组一行 "\nMod ID: <id>"
-#     （Mod ID 行来自 validateContents()、行数 = Contents/mods 下的模组数、每行约 25-32 字节）
+#     （Mod ID 行来自 validateContents()）
+#   ★★ ★ Mod ID 行数 ≠ 模组目录数！★ 引擎的 validateModFolder 会遍历每个模组目录下的
+#     **每个版本子目录**，凡是版本号落在 [minRequiredVersion, 当前游戏版本] 区间内的
+#     就读它的 mod.info 取 id=、并**累加**（contains 去重）⇒ ★★ 一个模组目录可以出多行。
+#     ★ 引擎实测（42.21）：本物品 4 个模组目录 ⇒ **7 行 Mod ID** ⇒ 提交串 6848 字节。
 #   ★ 量法坑：description= 是多行字段，**必须 read()+split('\n') 后剥前缀**；
 #     用 open() 文本模式迭代会让每行自带行尾 \n、再用 \n 拼一遍 ⇒ 多算「行数」个字节。
 echo "== 8) 工坊页描述提交串字节数 =="
@@ -102,14 +106,45 @@ python3 - <<'PY'
 import os,sys
 lines=open('bin2_b42/workshop.txt',encoding='utf-8').read().split('\n')
 desc='\n'.join(l[len('description='):] for l in lines if l.startswith('description='))
-n_mod=len([d for d in os.listdir('bin2_b42/Contents/mods') if os.path.isdir('bin2_b42/Contents/mods/'+d)])
-# Workshop ID 行：10-19 实测 25 字节（含前面的空行）；Mod ID 行：10-19 实测 4 行合计 140 字节
-submit=len(desc.encode())+25+35*n_mod
+
+# ★★ 复刻 SteamWorkshopItem.validateModFolder 的选版本规则（★ javap 实锤）
+#   版本目录名 -> int：42.19.0 -> 42019（★ getGameVersionIntFromName：major*1000+minor）
+#   区间 = [ChooseGameInfo.getMinRequiredVersion(), Core.getGameVersion()] = [42000, 42021]
+MIN_VER, CUR_VER = 42000, 42021
+def vint(name):
+    if name == 'common': return 0
+    p = name.split('.')
+    try: a = int(p[0]); b = int(p[1]) if len(p) > 1 else 0
+    except ValueError: return 0
+    return a * 1000 + b
+
+ids = []
+for mod in sorted(os.listdir('bin2_b42/Contents/mods')):
+    mp = 'bin2_b42/Contents/mods/' + mod
+    if not os.path.isdir(mp): continue
+    for v in sorted(os.listdir(mp)):
+        vp = mp + '/' + v
+        if not os.path.isdir(vp): continue
+        vi = vint(v)
+        if vi != 0 and not (MIN_VER <= vi <= CUR_VER): continue   # ★ 版本不在区间就跳过
+        mi = vp + '/mod.info'
+        if not os.path.isfile(mi): continue
+        for ln in open(mi, encoding='utf-8'):
+            if ln.startswith('id='):
+                mid = ln.strip()[3:]
+                if mid and mid not in ids: ids.append(mid)   # ★ contains 去重
+                break
+
+wid = '\n\nWorkshop ID: ' + lines[1].split('=', 1)[1].strip()
+submit = desc + wid + ''.join('\nMod ID: ' + i for i in ids)
+sb = len(submit.encode('utf-8'))
 print(f"  description={len(desc.encode())} 字节 / {len(desc)} 字符 / {len([l for l in lines if l.startswith('description=')])} 行")
-print(f"  提交串 ≈ {submit} 字节（description + Workshop ID 行 25 + {n_mod} × Mod ID 行 ≈35）")
-if submit>8000:
+print(f"  Mod ID 行={len(ids)} 条（★ ≠ 模组目录数）：" + "、".join(ids))
+print(f"  提交串={sb} 字节 / 上限 8000 ⇒ 余 {8000-sb} 字节")
+if sb > 8000:
     print("  ✗ 超过 Steam 上限 8000 字节 ⇒ 提交会被回 EResult 8 Invalid Parameter"); sys.exit(1)
-print(f"  ✓ 未超上限 8000 字节（余 {8000-submit} 字节）")
+print(f"  ✓ 未超上限 8000 字节（余 {8000-sb} 字节）")
+print("  ★ 追加一行更新记录约 120 字节 ⇒ 余量必须够再塞一行")
 PY
 [ $? -eq 0 ] || fail=1
 
