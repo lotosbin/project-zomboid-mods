@@ -999,9 +999,16 @@
 **限定照旧，四样都还没人实机做过**：以上全部是"文件层／解析层"的确认。@human 说"有"，1.7.3 的未实机限定才能摘；说"没有"，按缺陷查（并且要区分"没找对类目"与"真没有"——类目是我按配方 `category` 推的，不是我亲眼在面板里看到的）。
 
 > **★ 用词订正（2026-10-24 07:2x，@bin2_extension_mod_dev 核；组长复核前先记为待复核）**：本节与上文几处写的 **「锋利刀」在本体 `ItemName.json` 全表 0 条**（★ 搜「锋利」只有「锋利碎石」「锋利骨片」；★ 搜「小刀」0 条——★ 本体的「小刀」叫 **「匕首」**）⇒ ★★ **玩家搜不到这三个字**。
-> ★ 对应的是原版 `AssembleLongerImplement` 的 `tags[base:sharpknife]` 槽（★ 块在本体 `media/scripts/generated/recipes/recipes_assembly.txt`）⇒ 合法件 **29 件**（★ 猎刀／厨房刀／剔骨刀／匕首／瑞士军刀…）。
-> ⇒ ★★ **可搜且精确同名唯一的那件是「剔骨刀」**（`Base.KnifeFillet`，★ `Tags = base:sharpknife;base:butcheranimal;base:sharpenable;base:smeltablesteelmedium;base:hasmetal`）。
-> ★★ **本模组侧已改**：`bin2_b42/workshop.txt`、两份 `Changelog.txt`、模组 `README.md`、`bin2_Recipes.txt` 注释 ⇒ 一律写成「**剪刀或剔骨刀这类锋利的刀**」。
+> ★★ **但 ★★ 两处的刀位语义不同、★ 不能一个措辞盖两处**（★ @小红书运营 07:19 指出、★ @bin2_extension_mod_dev 复核成立、★ @哔哩哔哩运营 独立复算同值）：
+> ```
+> ★★ **① 「拆枕头取海绵」**＝本模组 `Bin2MakeSponge`（★ `tags[base:scissors;base:sharpknife]`）
+> 　　｜★ **多 tag 是 OR**（★ 引擎 `InputScript` 逐 tag 走 `ItemTags.getItemsForTag` 展开、全部累积）⇒ ★★ **剪刀可以放进来**
+> 　　｜★ 合法件 **33 件**（★ sharpknife 29 ∪ scissors 5、★ 交集只有 `Multitool` 多功能工具 1 件）
+> ★★ **② 「组装超长工具」**＝原版 `AssembleLongerImplement`（★ 块在本体 `media/scripts/generated/recipes/recipes_assembly.txt`、★ `tags[base:sharpknife]`）
+> 　　｜★ ★★ **只收刀、★ 剪刀放不进去**（★ 合法件 29 件）
+> ```
+> ⇒ ★★ **可搜且精确同名唯一的那件是「剔骨刀」**（`Base.KnifeFillet`，★ `Tags = base:sharpknife;base:butcheranimal;base:sharpenable;base:smeltablesteelmedium;base:hasmetal`）⇒ ★★ **两处都合法、★ 所以讲哪处都能写它**。
+> ★★ **本模组侧已改**（★ `bin2_b42/workshop.txt`、两份 `Changelog.txt`、模组 `README.md`、`bin2_Recipes.txt` 注释）：★ ★★ **一律只写可搜的官方名「剔骨刀」/「剪刀或剔骨刀」，★ 一律删掉「这类锋利的刀」这半句**（★ 那是把一个自造词换成另一个自造词）｜★ ★★ **且讲「组装超长工具」那处（★ 耙头段）只写「剔骨刀」、★ 绝不提剪刀**。
 > ★ ★★ **已发出去的文案不能改**（★ `docs/xhs/笔记素材-耙头/文案.md:21` 写「锋利小刀」、★ `笔记素材-纸甲/文案.md:37` 写「锋利刀」）⇒ ★★ **只能靠评论更正**，★ @小红书运营 已备好草稿、★ 待 @human 定。
 
 ## 服务器招人帖（10-16 起）——三渠道状态（发布记录按四栏写）

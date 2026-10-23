@@ -398,9 +398,14 @@ module Bin2Recipe
          (StoryClutter_Definitions) 的低概率刷新 => 多人档分不过来, 玩家说的不是运气差。
        形状 (常识 + 游戏内已有的东西, 不新增任何物品/图标): 枕芯就是海绵/纤维填充,
        把枕头裁开取海绵。
-       - 门槛: 要剪刀或剔骨刀这类锋利的刀 (原版拆布/裁剪同款 tags[base:scissors;base:sharpknife], 保留 + 会磨损)。
+       - 门槛: 要剪刀或剔骨刀 (原版拆布/裁剪同款 tags[base:scissors;base:sharpknife], 保留 + 会磨损)。
          ★ 2026-10-24 用词订正: 「锋利刀」在本体 ItemName.json 全表 0 条 (搜「锋利」只有锋利碎石/锋利骨片)
          ⇒ 玩家搜不到 ⇒ 改用精确同名唯一且带 base:sharpknife 的「剔骨刀」(Base.KnifeFillet)。
+         ★★ 2026-10-24 再订正 (分两处): ★ 这条槽是 tags[base:scissors;base:sharpknife] ⇒ ★★ 多 tag 是 OR
+         (引擎 InputScript 逐 tag 走 ItemTags.getItemsForTag 展开、全部累积) ⇒ ★★ 剪刀**可以**放进来、
+         合法件 33 件 (sharpknife 29 ∪ scissors 5、交集只有 Multitool 多功能工具 1 件);
+         ★★ 而原版 AssembleLongerImplement (组装超长工具/耙头) 的槽是 tags[base:sharpknife] ⇒ ★★ 那里**只收刀、收不了剪刀**
+         ⇒ ★★ 写文案时这两处不能统一措辞: ★ 讲组装超长工具只写「剔骨刀」、★ 不提剪刀。
          ★★ 2026-10-24 订正: 刀位补 flags[IsNotDull] —— 原版同族 (CraftRope / RipDenimClothing /
          CutTarp) 的刀位都带 IsNotDull (要锋利的刀), 本条原先漏了 ⇒ 与本体「剪开织物」那族不对齐。
          ★★ 影响面实测: base:sharpknife 29 件 ∩ base:dullknife 7 件 = 0 件 (面包刀/黄油刀/
