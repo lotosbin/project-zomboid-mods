@@ -34,11 +34,11 @@ link2 = Ko-Fi = https://steamcommunity.com/linkfilter/?u=https://ko-fi.com/lotos
 
 [ 10/19/2026 ]
 版本 1.7.3 (2026-10-19)
-- 新增: 造纸甲两条 —— 把纸张接进原版已有的「期刊护甲」体系
-  - Bin2MakePaperArmorBody: 12 张纸 + 4 管道胶带 -> Base.Cuirass_Magazine(杂志胸甲)
-  - Bin2MakePaperArmorForearm: 4 张纸 + 2 管道胶带 -> Base.VambraceMagazine_Left(杂志护臂 (左))
-  - 依据: 原版只有两条期刊护甲配方(recipes_tailoring_armor.txt:351 / :372),
-    期刊口径 = tags[base:magazine]; 传单 Base.Flier 只有 base:fastread;base:picture, 做不了护甲
+- 新增: 造纸甲两条 —— 把纸张接进原版已有的「杂志护甲」体系
+  - Bin2MakePaperArmorBody: 12 张纸 + 4 卷管道胶带 -> Base.Cuirass_Magazine(杂志胸甲)
+  - Bin2MakePaperArmorForearm: 4 张纸 + 2 卷管道胶带 -> Base.VambraceMagazine_Left(杂志护臂 (左))
+  - 依据: 原版只有两条杂志护甲配方(recipes_tailoring_armor.txt:351 / :372),
+    杂志口径 = tags[base:magazine]; 传单 Base.Flier 只有 base:fastread;base:picture, 做不了护甲
   - 用量: 胸甲 12 张 = 正好一次造纸的产量, 让"木板 -> 纸 -> 护甲"一次闭环
   - 类目 Tailoring(缝纫), 不加 NeedToBeLearn(原版靠白名单授予, 模组配方名不在名单里)
 - 新增: 拆枕头取海绵 —— 1 枕头 + 剪刀/尖刀(保留) -> 2 海绵

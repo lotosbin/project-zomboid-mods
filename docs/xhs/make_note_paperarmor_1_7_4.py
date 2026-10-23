@@ -14,7 +14,8 @@
     `Bin2MakePaperArmorForearm`(312)、`Bin2MakeSponge`(347)；mod.info `modversion=1.7.3`
   · 中文名 = 模组 `Recipes.json`（制作纸胸甲 / 制作纸护臂 (左) / 拆枕头取海绵）
     ＋ 游戏自带 `ItemName.json`（杂志胸甲 / 杂志护臂 (左) / 枕头 / 海绵 / 管道胶带 / 纸张）
-  · 原版期刊护甲 = `recipes_tailoring_armor.txt`（8 期刊+4 胶带 / 1 期刊+2 胶带），本模组未改
+  · 原版杂志护甲 = `recipes_tailoring_armor.txt`（8 本杂志+4 卷管道胶带 / 1 本杂志+2 卷管道胶带），本模组未改
+  ★★ 名词口径：官方名是「杂志」（Base.Magazine）；「期刊」在本体 CN 全表 0 命中 ⇒ 对外只写「杂志」
   · 海绵的两口消耗 = `recipes_gasmasks.txt` 的 `MakeCraftedGasMaskFilter`、`RechargeFilters`，
     两条都带 NeedToBeLearn = true ⇔ 「能做海绵 ≠ 能用海绵」
 
@@ -54,7 +55,7 @@ VERSION = mod_version()
 FILES = ["1-缺口.png", "2-纸胸甲.png", "3-纸护臂与海绵.png", "4-说明.png"]
 
 
-# ── 卡 1：原版能拿期刊做护甲，纸张做不了 ─────────────────────────
+# ── 卡 1：原版能拿杂志做护甲，纸张做不了 ─────────────────────────
 def card1(out):
     img, d = new_card()
     d.text((72, 92), "僵毁 Build 42 · 纸张 → 护甲", font=font(36), fill=ACCENT2)
@@ -63,7 +64,7 @@ def card1(out):
     d.rounded_rectangle([(56, 276), (W - 56, 700)], radius=22, fill=CARD)
     d.text((92, 306), "游戏自带脚本里，护甲这条路的现状", font=font(28), fill=DIM)
     rows = [
-        ("2", "条原版配方拿期刊做护甲 —— 杂志胸甲、杂志护臂", FG),
+        ("2", "条原版配方拿杂志做护甲 —— 杂志胸甲、杂志护臂", FG),
         ("0", "条配方拿纸张做护甲 —— 纸张只能做爆竹材料", ACCENT),
         ("12", "张纸刚好是一次「造纸」的产量", GOOD),
     ]
@@ -73,7 +74,7 @@ def card1(out):
         d.text((238, y + 22), label, font=font(30), fill=(214, 219, 228))
         y += 100
 
-    d.text((72, 736), "期刊护甲的原版代价：8 本期刊 + 4 卷管道胶带 → 杂志胸甲", font=font(29), fill=DIM)
+    d.text((72, 736), "杂志护甲的原版代价：8 本杂志 + 4 卷管道胶带 → 杂志胸甲", font=font(29), fill=DIM)
     d.text((72, 780), "纸甲就照这条代价换算，不额外加难度门槛。", font=font(29), fill=DIM)
 
     y = 860
@@ -118,7 +119,7 @@ def card2(out):
     for title, body in [
         ("一次造纸正好 12 张", "做一件胸甲刚好用完，不用为一件甲反复造纸。"),
         ("代价继承原版", "纸甲沾水即毁 —— 便宜，但下雨天别穿。"),
-        ("原版两条没动", "8 期刊+4 管道胶带那条期刊护甲照旧能造。"),
+        ("原版两条没动", "8 本杂志+4 卷管道胶带那条杂志护甲照旧能造。"),
         ("不新增物品", "不新增图标、不改原版物品定义，装了就能用。"),
     ]:
         d.ellipse([(94, yy + 12), (112, yy + 30)], fill=ACCENT2)

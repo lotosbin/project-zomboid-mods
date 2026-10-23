@@ -1236,11 +1236,17 @@ PY
 ```bash
 G="$HOME/Library/Application Support/Steam/steamapps/common/ProjectZomboid/Project Zomboid.app"
 S="$G/Contents/Java/media/scripts"
-# ① 原版有两条"期刊护甲"配方
+# ① 原版有两条"杂志护甲"配方
 grep -n 'craftRecipe Make.*MagazineArmor' "$S/generated/recipes/recipes_tailoring_armor.txt"
 #   :351 MakeBodyMagazineArmor     = item 8 tags[base:magazine] + item 4 [Base.DuctTape] -> Base.Cuirass_Magazine
 #   :372 MakeForearmMagazineArmor  = item 1 tags[base:magazine] + item 2 [Base.DuctTape] -> Base.VambraceMagazine_Left
-# ② 期刊口径 = tags[base:magazine]。全物品定义里 141 条 Tags 行带它(报纸、画册都在内)
+# ② 杂志口径 = tags[base:magazine]。全物品定义里 141 条 Tags 行带它
+#    ★★ 2026-10-24 订正：这 141 条里**不含报纸**（Base.Newspaper 的 Tags 是
+#       base:newspaper;base:newspaperread;base:uninteresting，没有 base:magazine）
+#       —— 此前此处写「(报纸、画册都在内)」是**错的**。
+#       ★★ 也不含「画册」：本体 CN 全表里「画册」0 命中，这个物品名不存在。
+#       ★★ 官方名是「杂志」（Base.Magazine）；「期刊」在本体 CN 全表也 0 命中 ⇒ 对外只写「杂志」。
+#       ★ 这 141 条的官方名实际含：杂志(50)、各类「XX杂志N」、笔记本、商品目录、莱恩斯汽车手册×3 等。
 grep -rc 'Tags.*base:magazine' "$S/generated/items/" | awk -F: '{s+=$2} END{print s}'
 # ③ 传单 Base.Flier 不在其中 —— 它只带 base:fastread;base:picture
 grep -n -A9 '^\s*item Flier$' "$S/generated/items/literature.txt"
@@ -1248,7 +1254,7 @@ grep -n -A9 '^\s*item Flier$' "$S/generated/items/literature.txt"
 grep -rn 'SheetPaper2' "$S" | wc -l   # 2
 ```
 
-三个物品的关键数值(同一份物品定义里读到的):期刊 `Weight = 0.5`、纸张 `Weight = 0.1`、`Base.Cuirass_Magazine`(杂志胸甲)`Weight = 4.0` 且带 `BiteDefense = 80` / `ScratchDefense = 90` / `base:breakwhenwet`;`Base.VambraceMagazine_Left`(杂志护臂 (左))`Weight = 0.6` 且 `ConditionMax = 1`(一件就碎)。**8 本期刊 = 0.5 × 8 = 4.0,与杂志胸甲自身重量恰好相等** —— 原版这条配方是按质量配平的。
+三个物品的关键数值(同一份物品定义里读到的):杂志 `Weight = 0.5`、纸张 `Weight = 0.1`、`Base.Cuirass_Magazine`(杂志胸甲)`Weight = 4.0` 且带 `BiteDefense = 80` / `ScratchDefense = 90` / `base:breakwhenwet`;`Base.VambraceMagazine_Left`(杂志护臂 (左))`Weight = 0.6` 且 `ConditionMax = 1`(一件就碎)。**8 本杂志 = 0.5 × 8 = 4.0,与杂志胸甲自身重量恰好相等** —— 原版这条配方是按质量配平的。
 
 **形状决策**:新增两条配方,**产出直接用原版那两件护甲**,不新增物品、不新增图标:
 - `Bin2MakePaperArmorBody` = 12 纸张 + 4 管道胶带 → 1 杂志胸甲(缝纫 1 级,任意表面,100 秒)
@@ -1256,7 +1262,7 @@ grep -rn 'SheetPaper2' "$S" | wc -l   # 2
 
 为什么不改原版那两条、也不新建"纸甲"物品:① 改原版配方要把 `MakeBodyMagazineArmor` 整条重定义去覆盖,而我们一直避免替换原版内容;② 新建物品要美术图标与服装定义(`ClothingItem`/贴图),这条需求撑不起;③ 产出复用原版护甲 ⇒ 玩家拿到的行为完全可预期(包括沾水即毁、护臂一件就碎这两个"纸的代价")。
 
-**用量怎么定**:胸甲 12 张 = **正好一次造纸的产量**(`Bin2MakePaper` 出 12 张),让"1 木板 → 12 张纸 → 1 件护甲"一次闭环,不必为一件甲反复造纸;护臂 4 张。**12 张只有 1.2 重量,比原版 8 本期刊的 4.0 轻得多** —— 这是取舍不是物理:纸张路径省重量,代价是多花 1 木板 + 1 升水 + 120 秒去造纸,且产物本身脆。游戏不校验配方质量,所以这里写清是设计选择。
+**用量怎么定**:胸甲 12 张 = **正好一次造纸的产量**(`Bin2MakePaper` 出 12 张),让"1 木板 → 12 张纸 → 1 件护甲"一次闭环,不必为一件甲反复造纸;护臂 4 张。**12 张只有 1.2 重量,比原版 8 本杂志的 4.0 轻得多** —— 这是取舍不是物理:纸张路径省重量,代价是多花 1 木板 + 1 升水 + 120 秒去造纸,且产物本身脆。游戏不校验配方质量,所以这里写清是设计选择。
 
 **校验(本机跑过)**:
 
