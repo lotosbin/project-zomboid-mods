@@ -332,11 +332,14 @@ module Bin2Recipe
        = 8 本杂志 + 4 卷管道胶带 -> Base.Cuirass_Magazine (杂志胸甲);
        :372 MakeForearmMagazineArmor = 1 本杂志 + 2 卷管道胶带 -> Base.VambraceMagazine_Left
        (杂志护臂 (左))。杂志口径 = tags[base:magazine], 物品定义里 141 条 Tags 行含它
-       (含杂志、各类杂志卷、笔记本、商品目录、莱恩斯汽车手册等);
+       (141 条里官方名含「杂志」的 135 条; 另有 6 件是 笔记本 / 商品目录 / 脏比辣妹 /
+       莱恩斯汽车手册(标准车型/商用车型/性能车型) —— 这 6 件玩家搜「杂志」搜不到);
        ★★ 报纸 Base.Newspaper 只带 base:newspaper;base:newspaperread;base:uninteresting,
        不在其中 ⇒ 做不了护甲; 传单 Base.Flier 只带 base:fastread;base:picture, 同样不在其中。
        ★★ 名词口径: 官方名是「杂志」(Base.Magazine);「期刊」不是本体任何译名(全 CN 表 0 命中),
-       「画册」也不存在(0 命中) ⇒ 对外只写「杂志」。
+       「画册」也不存在(全 CN 表 0 命中) ⇒ 对外只写「杂志」。
+       ★★ 原版两条的显示名是「制作杂志胸甲」「制作杂志四肢护甲」—— 跟我们那两条
+       「制作纸胸甲」「制作纸护臂 (左)」是不同配方, 不冲突。
        复算: grep -c 'Tags.*base:magazine' .../media/scripts/generated/items/literature.txt 等。
        Base.SheetPaper2 (纸张) 全 scripts 树只出现在物品定义与爆竹陷阱配方的一个输入里,
        做护甲的配方 0 条 -> 这里新增两条, 直接产出原版那两件护甲: 不新增物品、不新增图标,

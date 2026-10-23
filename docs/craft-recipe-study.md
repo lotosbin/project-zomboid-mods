@@ -1247,6 +1247,11 @@ grep -n 'craftRecipe Make.*MagazineArmor' "$S/generated/recipes/recipes_tailorin
 #       ★★ 也不含「画册」：本体 CN 全表里「画册」0 命中，这个物品名不存在。
 #       ★★ 官方名是「杂志」（Base.Magazine）；「期刊」在本体 CN 全表也 0 命中 ⇒ 对外只写「杂志」。
 #       ★ 这 141 条的官方名实际含：杂志(50)、各类「XX杂志N」、笔记本、商品目录、莱恩斯汽车手册×3 等。
+#    ★★ 精确构成（2026-10-24 逐条枚举，@QQ运营 独立复现一致）：
+#       **135 条官方名含「杂志」；不含的只有 6 件** ⇒
+#       Base.Notebook=笔记本｜Base.Catalog=商品目录｜Base.HottieZ_New=脏比辣妹
+#       ｜Base.MechanicMag1/2/3=莱恩斯汽车手册: 标准车型/商用车型/性能车型
+#       ⇒ ★★ **这 6 件玩家搜「杂志」是搜不到的**（但它们确实带 base:magazine、确实能做护甲材料）
 grep -rc 'Tags.*base:magazine' "$S/generated/items/" | awk -F: '{s+=$2} END{print s}'
 # ③ 传单 Base.Flier 不在其中 —— 它只带 base:fastread;base:picture
 grep -n -A9 '^\s*item Flier$' "$S/generated/items/literature.txt"
