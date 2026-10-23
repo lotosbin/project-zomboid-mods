@@ -89,6 +89,30 @@ echo "== 7) 已发布留档仍是原样 =="
 python3 docs/xhs/check_archive_integrity.py 2>&1 | tail -1
 python3 docs/xhs/check_archive_integrity.py >/dev/null 2>&1 && ok "留档未被改动" || bad "留档被改动过"
 
+# ★★ 第 8 项（2026-10-24 新增）：工坊页描述的**提交串**字节数
+#   ★ 上限 8000 是**字节**不是字符（Steamworks k_cchPublishedDocumentDescriptionMax：
+#     "The maximum size in bytes that a Workshop item description can be"）⇒ 汉字 3 字节/字。
+#     ★★ 别按字符算余量：2026-10-19 橙子社区经济模组就是按字符看着够、实收 8015 字节被回 EResult 8。
+#   ★ 提交串 = description + "\n\nWorkshop ID: <id>" + 每个模组一行 "\nMod ID: <id>"
+#     （Mod ID 行来自 validateContents()、行数 = Contents/mods 下的模组数、每行约 25-32 字节）
+#   ★ 量法坑：description= 是多行字段，**必须 read()+split('\n') 后剥前缀**；
+#     用 open() 文本模式迭代会让每行自带行尾 \n、再用 \n 拼一遍 ⇒ 多算「行数」个字节。
+echo "== 8) 工坊页描述提交串字节数 =="
+python3 - <<'PY'
+import os,sys
+lines=open('bin2_b42/workshop.txt',encoding='utf-8').read().split('\n')
+desc='\n'.join(l[len('description='):] for l in lines if l.startswith('description='))
+n_mod=len([d for d in os.listdir('bin2_b42/Contents/mods') if os.path.isdir('bin2_b42/Contents/mods/'+d)])
+# Workshop ID 行：10-19 实测 25 字节（含前面的空行）；Mod ID 行：10-19 实测 4 行合计 140 字节
+submit=len(desc.encode())+25+35*n_mod
+print(f"  description={len(desc.encode())} 字节 / {len(desc)} 字符 / {len([l for l in lines if l.startswith('description=')])} 行")
+print(f"  提交串 ≈ {submit} 字节（description + Workshop ID 行 25 + {n_mod} × Mod ID 行 ≈35）")
+if submit>8000:
+    print("  ✗ 超过 Steam 上限 8000 字节 ⇒ 提交会被回 EResult 8 Invalid Parameter"); sys.exit(1)
+print(f"  ✓ 未超上限 8000 字节（余 {8000-submit} 字节）")
+PY
+[ $? -eq 0 ] || fail=1
+
 echo
 [ $fail -eq 0 ] && echo "★ 上传包自检全部通过" || echo "★ 上传包自检有失败项"
 exit $fail
