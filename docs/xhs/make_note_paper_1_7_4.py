@@ -147,7 +147,7 @@ def card1(out):
 def card2(out):
     img, d = new_card()
     d.text((72, 92), "bin2 扩展 · 造纸", font=font(36), fill=ACCENT2)
-    d.text((72, 152), "1 木板 + 0.5 升水 → 12 纸张", font=font(62, True), fill=FG)
+    d.text((72, 152), "1 木板 + 1 锅具 + 0.5 升水 → 12 纸张", font=font(52, True), fill=FG)
 
     d.rounded_rectangle([(56, 272), (W - 56, 660)], radius=22, fill=CARD)
     d.text((88, 302), "造纸", font=font(48, True), fill=FG)
