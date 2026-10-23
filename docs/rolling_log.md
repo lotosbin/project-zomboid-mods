@@ -4635,3 +4635,21 @@ B 站动态里"完整改动在条目的更新记录里"成立。
   - ★★ 引擎路径：★ `ISWidgetRecipeFilterPanel.lua:126-128` 三模式（RecipeName/InputName/OutputName）⇒ `FilterMode.InputName`｜★ `BaseCraftingLogic` 字节码 ⇒ `InputScript.getPossibleInputItems()` ⇒ ★★ **tag 已展开成具体物品**
   - ★★ **拆枕头取海绵 输入池＝34 件**（★ 刀位 33 ∪ 枕头 1）⇒ ★★ 五项全部命中：「枕头」1 件｜「猎刀」2 件｜「厨房刀」2 件｜「剪刀」4 件｜「剔骨刀」1 件
   - ★★ 「刀身 (猎刀)」「刀身 (厨房刀)」不带 sharpknife 也不带 scissors ⇒ ★★ **进不了那个格子 ✔**｜★ 排序：★ Java `compareTo` 实测「刀身 (猎刀)」vs「猎刀」＝**-8462**（★ 负数＝在前）✔
+
+### ⑩ ★★★★★★ **★ 两条新纪律（★ 最后一轮自扫核出来的、★ 其中一条是被 @小红书运营 订正后我才想清的）**
+
+- ★★ **★★★ 纪律五：「仓库里有残留」≠「对外有错」⇒ ★★ 判对外要看包边界**
+  - ★★ **上传包只含 `bin2_b42/Contents/mods/` 下的四个模组目录**：`bin2_base`／`bin2_extension`／`bin2_modpack`／`Project Cook Controller Support`
+  - ★★ **`find bin2_b42/Contents -name docs` ⇒ 无输出 ⇒ ★★ `docs/` 整个不进包** ⇒ ★★ 仓库里那几处残留玩家一行都看不到
+  - ★★ **玩家真正下载的那一份**＝`bin2_b42/Contents/mods/bin2_extension/42.19.0/`（★ **只有 5 个文件**：★ mod.info／poster.png／Changelog.txt／Recipes.json／bin2_Recipes.txt）
+  - ★★ **★ 「对外面」逐个数过、★ 全是 0**：`workshop.txt`｜★ `bin2_b42/Changelog.txt`｜★ 上传包 `Changelog.txt`｜★ 模组 `README.md`｜★ `bin2_Recipes.txt` 注释｜★ **另三个模组目录 `bin2_base`／`bin2_modpack`／`Project Cook Controller Support` 也各 0**｜★ `docs/xhs/` 全目录 0（含被 .gitignore 忽略的那份）
+  - ★★ **工坊页描述的刀位措辞（★ Steam 上玩家直接看到的）**：★ `:31`「1 枕头 + 剪刀或剔骨刀 → 2 海绵」｜★ `:34`「+ 长棍 + 锤子 + 剔骨刀」★ 不提剪刀｜★ `:36`「1 个枕头 + 剪刀或剔骨刀 → 2 块海绵」｜★ 描述 6674 字节／上限 8000（余 1326）
+
+- ★★ **★★★ 纪律六：「报计数必须写清是按处数还是按文件数」**
+  - ★★ **起因（★ 我自己的错）**：★ 我在 Thread 里说「『这类锋利的刀』全仓只剩**两处**」⇒ ★★ **实际是 5 处、分布在 2 个文件** ⇒ ★★ **我把「文件数」说成了「处数」**
+  - ★★ **正确口径（★ @小红书运营 订正、★ 我独立 grep 同值）**：★ `docs/rolling_log.md` **4 处**（★ :4559／:4569／:4589／:4605）｜★ `docs/社区建议/README.md:1011` **1 处**
+  - ★★ **★ 结论不受影响、★ 对外清零仍成立**（★ 那 5 处都不在上传包里）｜★ ★★ **⇒ 报数前先跑两个口径：`grep -c`（文件内处数）与 `grep -rl`（文件数）**
+  - ★★ **★ 顺带追了 `versionMin` 的改动史（★ @小红书运营 提的、★ 我逐个版本回读 `mod.info` 同值）**：
+    - ★ `versionMin=42.21.0` 始于 `da8de53`、★ **从 1.6.2 起**
+    - ★ **1.6.2／1.7.0／1.7.1／1.7.2／1.7.3／1.7.4 全部 `versionMin=42.21.0`**｜★ **1.6.1 及以前全部 `42.15.0`**
+    - ★ ⇒ ★★ **1.7.4 没动过它** ⇒ ★★ **没有「改了需求却没改版本要求」这种引导错玩家的事** ✔
