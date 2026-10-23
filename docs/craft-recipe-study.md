@@ -637,23 +637,53 @@ module Bin2Recipe
 > 仓库工具 `bin2_b42/tools/recipe_probe`(headless 跑 `ScriptManager.Load()`,逐行打印引擎的解析结果)。
 > 下面每条都是**引擎自己解析出来的**,不是 Wiki 转述;类名/方法名即证据。
 
-### 13.1 `-fluid` 的水**不一定**来自 inputs 里那只锅
+### 13.1 `-fluid` 的水**绑定在紧挨着的上一条 `item` 行**（2026-10-24 01:3x 探针实测订正）
 
-`zombie/scripting/entity/components/crafting/InputScript.isFluidMatch(FluidContainer)` 说明流体需求是
-拿"上下文里能拿到的 FluidContainer"去匹配的(`CraftRecipeManager.consumeInputFluid(InputScript, List<Resource>, …)`),
-不是绑在某个 item 输入上。原版可作反证:
+> ⚠ 本节 10-12 的初版结论（"`-fluid` 不绑在某个 item 输入上 ⇒ 引擎自己往锅里注水，玩家不需要先灌满"）
+> **是错的，已作废**。订正依据：仓库探针 `bin2_b42/tools/recipe_probe/run.sh`（逐行打印
+> `hasParentScript` / `getParentScript().getOriginalLine()` / `getConsumeFromItemScript()`）＋
+> `javap -p -c` 反编译 `projectzomboid.jar`。
 
-```lua
--- recipes_cooking.txt / MakeGravy:碗必须是空的,却要 1 升水
-item 1 [Base.Bowl;Base.ClayBowl] mode:keep flags[IsEmpty],
--fluid 1.0 categories[Water] mode:mixture,
-```
+**机制**：`-` 开头的行走 `InputScript.Load(recipe, line.substring(1), true)`，被挂成**上一条 item 行**的
+`consumeFromItemScript`，并把 `parentScript` 指回那条 item 行。消费时 `consumeInputItem` 的 Fluid 分支
+调 `consumeInputFluidInternal(consumeFromItemScript, item.getFluidContainer(), …)`
+⇒ **水是从"被满足的那件物品"自己的 FluidContainer 里扣的**。
 
-碗 `flags[IsEmpty]`(必须无液体)与 `-fluid 1.0`(必须消耗 1 升)同时成立 ⇒ 水只能来自**附近别的容器**
-(背包里的水瓶、雨水桶……)。实践含义:
+**探针实测（原版，父行逐条打出）**：
 
-- 想要求"锅里得有卤水",光靠 `-fluid` 不行,还得配 Lua 校验;
-- 反过来,`-fluid` 是**防刷**的关键:没有 `-fluid` 行的"蒸发法"等于凭空产盐。
+| 配方 | `-fluid` 量 | 探针实测 parent |
+|---|---|---|
+| `MakeBowlOfOatmeal`（`recipes_cooking.txt:547`） | 0.3 | `item 1 [Base.Bowl;Base.ClayBowl]` |
+| `PlacePastaInSaucepan2`（`recipes_cooking.txt:210`） | 0.6 | `item 1 [Base.Saucepan;Base.SaucepanCopper]` |
+| `MakeGravy`（`recipes_cooking.txt:743`） | 1.0 | `item 1 [*]`（catch-all 槽） |
+
+⇒ **原版的写法规律：「`-fluid` 的量恰好等于被绑定容器的容量」**（碗 0.3↔0.3、煮锅 0.6↔0.6）
+⇒ **`-fluid` 的语义是「从这条 item 行的容器里舀水」，没有凭空注水这条路径。**
+
+> 上一版的「反证」用 `MakeGravy` 的碗行（`flags[IsEmpty]` 必须无液体）＋ `-fluid 1.0` 推出"水来自附近别的容器"，
+> **错在把 parent 认成了碗行**——实测 parent 是**后面那条 `item 1 [*]`**。`[*]` 是 catch-all 槽，
+> 引擎拿它当"随便一个能装水的容器"⇒ 水还是从**那只被绑定的容器**里来，只是那一行不限 ID。
+
+**`consumeInputFluidInternal` 的判定顺序**（`javap` 逐条核）：
+容器 null ⇒ **false**（⇒ 绑到没有 `FluidContainer` 组件的物品上＝配方永远做不出来）；
+`isEmpty()` ⇒ false；`parent.isItemCount()` 为真 ⇒ 要求 `container.getAmount() >= amount + 已计`；
+`isFluidMatch` 不符 ⇒ false；`remove < 1.0E-5f` ⇒ false（水不够就做不了）；
+`isKeep` 为真不扣流体；**只扣 `amount`，不抽干**（锅里剩下的水还在）。
+
+**另两条与 UI 相关的机制**：
+- `CraftRecipeData.canOfferInputItem` 硬拦：非 `ResourceType.Item` 的 input 槽 ⇒ false
+  ⇒ **流体行本身在 UI 上收不了物品**（流体是跟着 item 行走，不影响配方成立）。
+- `InventoryItem.canStoreWater()` 的实现是 `hasComponent(FluidContainer)`，
+  **与脚本里的 `CanStoreWater = true` 字段无关** ⇒ **只要有 `component FluidContainer` 就能装水**。
+
+**实践含义**：
+- **`-fluid` 是防刷的关键**：没有 `-fluid` 行的"蒸发法"等于凭空产盐。
+- **要求"锅里得有卤水"**：`fluidMatchMode` 默认 `Exact`，要放宽得写 `mode:mixture`（`categories[Water]` 那种）。
+- **容器容量是硬上限**：`-fluid 1.0` 要求容器里有 ≥1.0 升；而玩家灌水的 UI
+  （`media/lua/client/Fluids/ISFluidTransferUI.lua:356-357`）上限就是 `to:getCapacity() - to:getAmount()`
+  ⇒ **容量小于所需量的容器，物理上就装不下水** ⇒ 配方永远做不出来。
+- **⚠ 由此得到一条配方书写纪律**：`-fluid` 行**必须紧跟在它要绑定的那条 `item` 行下面**；
+  插在中间会静默绑到别的行（`Base.Vinegar2` 就中过这个招，见 `docs/社区建议/README.md` 对应条目）。
 
 ### 13.2 `flags[NotEmpty]` 对装液体的容器是空操作
 
