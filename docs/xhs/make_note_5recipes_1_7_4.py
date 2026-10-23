@@ -25,12 +25,30 @@
 """
 import json
 import os
+import re
 import sys
 from PIL import Image, ImageDraw, ImageFont
 
 from make_note_lib import (  # noqa: E402  共用画卡工具
     font, wrap, icon, paste_icon, new_card, footer, draw_row, recipes_card,
 )
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+MOD_INFO = os.path.join(HERE, "..", "..", "bin2_b42", "Contents", "mods",
+                        "bin2_extension", "42.19.0", "mod.info")
+
+
+def mod_version():
+    """卡片上的版本号从模组 mod.info 现读，别手写（手写迟早和仓库对不上）。"""
+    try:
+        with open(MOD_INFO, encoding="utf-8") as f:
+            m = re.search(r"^modversion=(.+)$", f.read(), re.M)
+        return m.group(1).strip() if m else "?"
+    except OSError:
+        return "?"
+
+
+VERSION = mod_version()
 
 W, H = 1080, 1440
 BG = (18, 20, 24)
@@ -135,13 +153,13 @@ RECIPES = [
 # ── 卡 4：几点要知道的（收尾/行动卡）─────────────────────────────
 def card4(out):
     img, d = new_card()
-    d.text((72, 110), "bin2 扩展 v1.7.0", font=font(38), fill=ACCENT2)
+    d.text((72, 110), "bin2 扩展 v%s" % VERSION, font=font(38), fill=ACCENT2)
     d.text((72, 178), "几点要知道的", font=font(66, True), fill=FG)
 
     y = 300
     items = [
         ("工具不消耗", "铁匠锤／金属加工凿／金属加工钳和锅具，用完原样留在手里，只吃材料和水。"),
-        ("顺带修了刷物品 bug", "制盐原先只烧木炭、不消耗水，有木炭就能无限刷盐；这版补上 0.5 升水的消耗，并支持 6 种锅具。"),
+        ("顺带修了刷物品 bug", "制盐原先只烧木炭、不消耗水，有木炭就能无限刷盐；1.7.4 上架后补上 0.5 升水的消耗，并支持 6 种锅具。"),
         ("要 B42.21.0 以上", "低于这个版本会显示不可用；42.15 的 v1.0.4 已标 EOL，请用 42.19.0+。"),
         ("不用额外工具台", "配方就在「制作」菜单里，分类是金工／烹饪，按技能等级解锁。"),
     ]
@@ -160,7 +178,7 @@ def card4(out):
     d.rounded_rectangle([(56, y), (W - 56, y + h)], radius=24, fill=(33, 40, 34))
     d.text((92, y + 28), "工坊搜索", font=font(30), fill=DIM)
     d.text((92, y + 70), "bin2's B42 mods", font=font(48, True), fill=FG)
-    d.text((92, y + 142), "条目号 3628652563 · 2026-10-12 已更新到 v1.7.0",
+    d.text((92, y + 142), "条目号 3628652563 · v%s" % VERSION,
            font=font(30), fill=GOOD)
 
     footer(d, "图标：游戏原生素材（UI2.pack / UI.pack 导出）")
@@ -187,10 +205,10 @@ bin2 扩展 v1.7.0 这次一次补齐了这 5 条：
 几个细节：
 · 工具和锅具用完原样留在手里，只消耗材料和水；铁匠锤和金属加工钳都收多个变体，不必凑特定那一把（金属加工凿只有这一种）
 · 铁料也不挑：铁块、钢块、铁废料、钢废料、铁片、钢片都收
-· 顺带修了个刷物品 bug：制盐配方原先不消耗水，有木炭就能无限刷盐，这版补上了 0.5 升水的消耗，锅具也支持这 6 种（蒸煮锅 / 平底煮锅 / 粗制蒸煮锅 / 水壶 / 铜制水壶 / 铜平底煮锅）
+· 顺带修了个刷物品 bug：制盐配方原先不消耗水，有木炭就能无限刷盐，1.7.4 上架后补上 0.5 升水的消耗，锅具也支持这 6 种（蒸煮锅 / 平底煮锅 / 粗制蒸煮锅 / 水壶 / 铜制水壶 / 铜平底煮锅）
 · 需要 Build 42.21.0 以上；42.15 的 v1.0.4 已 EOL
 
-模组：bin2 扩展（bin2_extension），工坊搜「bin2's B42 mods」，条目号 3628652563，2026-10-12 已更新到 v1.7.0。
+模组：bin2 扩展（bin2_extension），工坊搜「bin2's B42 mods」，条目号 3628652563，需要 Build 42.21.0 以上。
 
 #僵尸毁灭工程 #僵毁 #projectzomboid #僵毁mod #B42 #生存游戏 #单机游戏 #游戏模组"""
 
