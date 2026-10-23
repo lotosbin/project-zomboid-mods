@@ -34,8 +34,20 @@ else
 fi
 
 echo "== 2) 工作树 =="
-dirty=$(git status --short | grep -v 'docs/server-ops/' | grep -v '^$')
-[ -z "$dirty" ] && ok "干净" || { bad "有未提交改动:"; echo "$dirty"; }
+# ★ 用 git diff 比**内容**、不用 git status 看 stat 缓存：
+#   git status 会把 index 的 stat-cache 过期的文件报成 M（内容其实没变）⇒ 假阳性。
+#   2026-10-24 实测踩到过两次：① stat 缓存过期 ② 「下次发用」稿源的生成产物目录未被忽略。
+#   docs/server-ops/ 那三个是巡检脚本持续写的日志，不算。
+dirty=""
+dirty="$dirty$(git diff --name-only -- . | grep -v '^docs/server-ops/')\n"
+dirty="$dirty$(git diff --cached --name-only -- . | grep -v '^docs/server-ops/')\n"
+dirty="$dirty$(git ls-files --others --exclude-standard -- . | grep -v '^docs/server-ops/')\n"
+dirty=$(printf '%b' "$dirty" | grep -v '^$' | grep -v '^$' | sort -u)
+if [ -z "$dirty" ]; then
+  ok "干净（内容级：已跟踪文件与 HEAD 逐字节一致，且无未跟踪文件）"
+else
+  bad "有未提交改动:"; printf '%s\n' "$dirty"
+fi
 
 echo "== 3) 配方探针 =="
 out=$(bash bin2_b42/tools/recipe_probe/run.sh "$REC" 2>&1); rc=$?

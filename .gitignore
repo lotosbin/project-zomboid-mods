@@ -22,3 +22,8 @@ bin2_blocky_alpaca/tools/test/node_modules
 
 # NPC 招募扩展：离线测试的临时依赖（缺了就按 tools/test/run_lua_test.sh 现场装，不入库）
 bin2_npc_extension/tools/test/node_modules/
+
+# 小红书笔记「下次发用」稿源的生成产物（可由 make_note_*_1_7_4.py 重新生成；稿源脚本在仓库里）
+docs/xhs/笔记素材-五配方-1_7_4/
+docs/xhs/笔记素材-造纸-1_7_4/
+docs/xhs/笔记素材-纸甲-1_7_4/
