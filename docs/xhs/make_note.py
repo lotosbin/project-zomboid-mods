@@ -138,7 +138,7 @@ PLI = "钳子"        # Base.MetalworkingPliers 金属加工钳（也收 base:to
 CHI = "凿子"        # Base.MetalworkingChisel 金属加工凿
 RECIPES = [
     dict(
-        name="制作螺母螺栓", lv="金工 1 级", time="200 秒", out_n=6,
+        name="制作螺母与螺栓", lv="金工 1 级", time="200 秒", out_n=6,
         mats=[("Item_Charcoal", 1, "木炭"), ("Item_IronChunk", 1, "铁块/钢块"),
               ("Item_SmithingHammer", 0, HAM), ("Item_Pliers_Forged", 0, PLI)],
         prod="Item_NutsBolts",
@@ -356,7 +356,7 @@ NOTE_BODY = """玩 Build 42 的时候有没有这种感觉：要做点东西，�
 
 bin2 扩展 v1.7.0 这次一次补齐了这 5 条：
 
-· 制作螺母螺栓 → 1 木炭 + 1 铁料 + 锤子 + 钳子，200 秒出 6 个（金工 1 级）
+· 制作螺母与螺栓 → 1 木炭 + 1 铁料 + 锤子 + 钳子，200 秒出 6 个（金工 1 级）
 · 制作螺丝 → 同上，200 秒出 6 个（金工 1 级）
 · 制作圆锯片 → 2 木炭 + 1 金属板 + 锤子 + 凿子 + 钳子，300 秒出 1 个（金工 2 级）
 · 制作手锯条 → 1 木炭 + 1 小金属板 + 锤子 + 凿子，200 秒出 2 个（金工 2 级）
