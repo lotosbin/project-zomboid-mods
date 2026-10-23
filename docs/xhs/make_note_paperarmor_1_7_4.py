@@ -92,7 +92,7 @@ def card1(out):
 def card2(out):
     img, d = new_card()
     d.text((72, 92), "bin2 扩展 · 制作纸胸甲", font=font(36), fill=ACCENT2)
-    d.text((72, 152), "12 张纸 + 4 卷胶带 → 杂志胸甲", font=font(54, True), fill=FG)
+    d.text((72, 152), "12 张纸 + 4 卷管道胶带 → 杂志胸甲", font=font(54, True), fill=FG)
 
     d.rounded_rectangle([(56, 272), (W - 56, 664)], radius=22, fill=CARD)
     d.text((88, 302), "制作纸胸甲", font=font(48, True), fill=FG)
@@ -118,7 +118,7 @@ def card2(out):
     for title, body in [
         ("一次造纸正好 12 张", "做一件胸甲刚好用完，不用为一件甲反复造纸。"),
         ("代价继承原版", "纸甲沾水即毁 —— 便宜，但下雨天别穿。"),
-        ("原版两条没动", "8 期刊+4 胶带那条期刊护甲照旧能造。"),
+        ("原版两条没动", "8 期刊+4 管道胶带那条期刊护甲照旧能造。"),
         ("不新增物品", "不新增图标、不改原版物品定义，装了就能用。"),
     ]:
         d.ellipse([(94, yy + 12), (112, yy + 30)], fill=ACCENT2)
