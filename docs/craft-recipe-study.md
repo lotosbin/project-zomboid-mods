@@ -653,11 +653,15 @@ module Bin2Recipe
 
 | 配方 | `-fluid` 量 | 探针实测 parent |
 |---|---|---|
-| `MakeBowlOfOatmeal`（`recipes_cooking.txt:547`） | 0.3 | `item 1 [Base.Bowl;Base.ClayBowl]` |
-| `PlacePastaInSaucepan2`（`recipes_cooking.txt:210`） | 0.6 | `item 1 [Base.Saucepan;Base.SaucepanCopper]` |
-| `MakeGravy`（`recipes_cooking.txt:743`） | 1.0 | `item 1 [*]`（catch-all 槽） |
+| `MakeBowlOfOatmeal`（`recipes_cooking.txt:547`） | 0.3 | `item 1 [Base.Bowl;Base.ClayBowl]`（碗容量 0.3） |
+| `PlacePastaInSaucepan2`（`recipes_cooking.txt:219`） | 0.6 | `item 1 [Base.Saucepan;Base.SaucepanCopper]`（煮锅容量 0.6） |
+| `PlacePastaInCookingPot2`（`recipes_cooking.txt:265`） | 1.5 | `item 1 [Base.Pot;Base.PotForged]`（蒸煮锅容量 1.5） |
+| `MakeMilkFromPowderBucket`（`recipes_cooking.txt:14`） | 10.0 | `item 1 tags[base:bucket]`（水桶容量 10.0） |
+| `MakeGravy`（`recipes_cooking.txt:743`） | 1.0 | `item 1 [*]`（catch-all 槽，不限 ID） |
+| `MakeBowlOfCereal`（`recipes_cooking.txt:566`） | 0.3 | `item 1 [Base.Bowl;Base.ClayBowl]`（**`-fluid 0.3 [CowMilk;SheepMilk]` 绑在碗行**） |
 
-⇒ **原版的写法规律：「`-fluid` 的量恰好等于被绑定容器的容量」**（碗 0.3↔0.3、煮锅 0.6↔0.6）
+⇒ **原版的写法规律：「`-fluid` 的量 ≤ 被绑定容器的容量」**——**凡是绑到具体容器的，量恰好等于那个容器的容量**
+（碗 0.3↔0.3、煮锅 0.6↔0.6、蒸煮锅 1.5↔1.5、水桶 10.0↔10.0）；**绑到 `[*]` 的不限 ID，量自定**。
 ⇒ **`-fluid` 的语义是「从这条 item 行的容器里舀水」，没有凭空注水这条路径。**
 
 > 上一版的「反证」用 `MakeGravy` 的碗行（`flags[IsEmpty]` 必须无液体）＋ `-fluid 1.0` 推出"水来自附近别的容器"，
