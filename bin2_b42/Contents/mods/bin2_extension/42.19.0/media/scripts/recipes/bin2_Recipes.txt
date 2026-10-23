@@ -42,11 +42,30 @@ module Bin2Recipe
         xpAward = Cooking:10,
         inputs
         {
-            item 1 [Base.Pot;Base.PotForged;Base.Saucepan;Base.SaucepanCopper] mode:keep flags[IsEmpty] mappers[CheeseContainer],
+            /* 2026-10-24 修(主模组线): 原来这行是
+               item 1 [Base.Pot;...] mode:keep flags[IsEmpty] mappers[CheeseContainer],
+               而 -fluid 1 [CowMilk;SheepMilk] 落在它下面第 3 行(紧跟 Base.Vinegar2),
+               于是引擎把奶的 consumeFromItemScript 挂到了**醋瓶**上。
+               探针实测: consumeFromItemScript=[Fluid] fluid 1 [CowMilk;SheepMilk]
+               的 parentScript = [Item] item 1 [Base.Vinegar2];
+               而 Base.Vinegar2(drainable.txt) 没有 component FluidContainer
+               => getFluidContainer() 返回 null => 消费流体那一步直接失败, 这条配方做不出来。
+               三处同改:
+               (1) -fluid 移到**锅行正下方**(引擎把 -fluid 绑到紧挨着的上一条 item 行,
+                   锅是唯一带 FluidContainer 的那一行);
+               (2) flags[IsEmpty] 改 flags[ItemCount] —— IsEmpty 要求容器是空的,
+                   而这条配方正要往锅里装奶, 两个要求互斥, 永远凑不齐;
+               (3) 去掉 mappers[CheeseContainer] —— 本文件没有对应的 itemMapper 定义
+                   (grep -c itemMapper = 0, 原版 recipes_cooking.txt 有 14 处), 属悬空映射。
+               奶量取 0.5: 原版写法规律是「-fluid 的量 <= 被绑定容器的容量」
+               (MakeBowlOfOatmeal 0.3 配 0.3 碗 / MakePizza 0.5 / MakeCake 1.0 配 [*]);
+               锅容量: Saucepan/SaucepanCopper=0.6, Pot/PotForged/Kettle/Kettle_Copper=1.5,
+               取 0.5 则 4 种锅全部装得下。奶得先由玩家挤进锅里(原版没有"灌奶"配方)。 */
+            item 1 [Base.Pot;Base.PotForged;Base.Saucepan;Base.SaucepanCopper] mode:keep flags[ItemCount],
+            -fluid 0.5 [CowMilk;SheepMilk],
             item 1 [Base.CheeseCloth],
             item 1 [Base.Sugar],
             item 1 [Base.Vinegar2],
-            -fluid 1 [CowMilk;SheepMilk],
         }
         outputs
         {
@@ -123,8 +142,16 @@ module Bin2Recipe
         inputs
         {
             item 2 [Base.AnimalBone;Base.LargeAnimalBone;Base.SmallAnimalBone],
+            /* 2026-10-24 修(主模组线): 水量 1.0 -> 0.5。
+               原来 1.0 升, 但绑着的这行有 4 种锅装不下:
+               Base.Saucepan / Base.SaucepanCopper 的 FluidContainer Capacity=0.6
+               (weapon.txt:4471 / :4529), 而引擎要求 container.getAmount() >= amount,
+               玩家也灌不进 1 升(上限就是 capacity - amount) => 这 2 种锅做不出这条配方。
+               取 0.5 则 6 种锅全部装得下(0.6 升的平底煮锅也够),
+               与制盐(Bin2MakeSalt, 同样 6 种锅, 0.5 升)口径一致。
+               产出不变: 胶水 2 个, 产量只由骨头决定, 水只是介质。 */
             item 1 [Base.Saucepan;Base.SaucepanCopper;Base.Pot;Base.PotForged;Base.Kettle;Base.Kettle_Copper] mode:keep flags[ItemCount],
-            -fluid 1.0 categories[Water] mode:mixture,
+            -fluid 0.5 categories[Water] mode:mixture,
         }
         outputs
         {
@@ -262,8 +289,16 @@ module Bin2Recipe
         inputs
         {
             item 1 [Base.Plank],
+            /* 2026-10-24 修(主模组线): 水量 1.0 -> 0.5。
+               原来 1.0 升, 但绑着的这行有 4 种锅装不下:
+               Base.Saucepan / Base.SaucepanCopper 的 FluidContainer Capacity=0.6
+               (weapon.txt:4471 / :4529), 引擎要求 container.getAmount() >= amount,
+               玩家也灌不进 1 升(上限 capacity - amount) => 这 2 种锅做不出造纸。
+               取 0.5 则 6 种锅全部装得下(0.6 升的平底煮锅也够),
+               与制盐(Bin2MakeSalt, 0.5 升, 同样 6 种锅)口径一致。
+               产出不变: 纸张 12 张, 产量只由木板决定, 水只是介质。 */
             item 1 [Base.Saucepan;Base.SaucepanCopper;Base.Pot;Base.PotForged;Base.Kettle;Base.Kettle_Copper] mode:keep flags[ItemCount],
-            -fluid 1.0 categories[Water] mode:mixture,
+            -fluid 0.5 categories[Water] mode:mixture,
         }
         outputs
         {

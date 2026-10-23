@@ -170,7 +170,7 @@ def card3(out):
         ("Item_Charcoal", "木炭 · 原版就有",
          "烧木头就有。配方里木炭 / 自制木炭 / 焦炭任选一种，不挑。"),
         ("Item_Glue", "胶水 · 本模组",
-         "熬制胶水：2 个动物骨头 + 1 个锅具 + 1 升水 → 2 胶水（烹饪 2 级）。"),
+         "熬制胶水：2 个动物骨头 + 1 个锅具 + 0.5 升水 → 2 胶水（烹饪 2 级）。"),
         ("Item_Salt", "盐 · 本模组",
          "制盐：1 个锅具 + 0.5 升水 + 1 个木炭 → 1 盐（烹饪 1 级，锅具做完原样留着）。"),
     ]
@@ -295,7 +295,7 @@ def write_copy(out):
                 "`UseDelta = 0.1` ⇒ 烧完留在手里，被吃掉的是焊条\n")
         f.write("- **不是刷材料**：`item WeldingRods` 定义里只有 `ItemType = base:drainable`、`MetalValue = 20.0`、"
                 "`UseDelta = 0.05`，**没有 `base:smeltable*` 一类标签** ⇒ 焊条回不了炉\n")
-        f.write("- **胶水 / 盐两条**：`bin2_Recipes.txt` 的 `Bin2MakeGlue`（2 骨头 + 1 锅 + 1 升水 → 2 胶水，"
+        f.write("- **胶水 / 盐两条**：`bin2_Recipes.txt` 的 `Bin2MakeGlue`（2 骨头 + 1 锅 + 0.5 升水 → 2 胶水，"
                 "`Cooking:2`）与 `Bin2MakeSalt`（1 锅 + 0.5 升水 + 1 木炭 → 1 盐，`Cooking:1`）；"
                 "锅具都是 `mode:keep`\n")
         f.write("- **线上版本**：`mod.info` 是 `modversion=1.7.1`（本机 Steam 副本 = 已发布副本）；"

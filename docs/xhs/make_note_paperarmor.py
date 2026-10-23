@@ -73,7 +73,7 @@ def card1(out):
     paste_icon(img, "Item_Paper", (92, y), 70)
     paste_icon(img, "Item_DuctTape", (200, y), 70)
     d.text((300, y + 6), "纸张来自 1.7.2 的「造纸」：", font=font(31), fill=(200, 206, 216))
-    d.text((300, y + 50), "1 木板 + 1 锅具 + 1 升水 → 12 张", font=font(31, True), fill=FG)
+    d.text((300, y + 50), "1 木板 + 1 锅具 + 0.5 升水 → 12 张", font=font(31, True), fill=FG)
 
     d.text((72, 1030), "1.7.3 加了两条：" , font=font(38, True), fill=ACCENT2)
     d.text((72, 1090), "「制作纸胸甲」、「制作纸护臂 (左)」", font=font(54, True), fill=FG)
