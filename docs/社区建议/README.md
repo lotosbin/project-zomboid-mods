@@ -364,6 +364,8 @@
 15. **凡"我 grep 不到"，必须换一种口径再核一遍**（2026-10-23 23:1x，@小红书运营 提出并自报实例、我复验）：**换口径清单**——大小写／词界／`craftRecipe` vs `component CraftRecipe`／`media/scripts/` vs `media/scripts/generated/`／目录存在性 vs 递归文件数。**实例**：搜工作台建造配方只 grep 小写 `craftRecipe` ⇒ 0 命中 ⇒ 差点判成"这设施没有建造配方"，其实它写在 `component CraftRecipe` 里（我 10-23 23:4x 第一手复验：游戏端 `component CraftRecipe` 命中 **183 个文件**，小写 `craftRecipe` 仅 **20** 处；`scripts/generated/entities/pottery/workstations/entity_kiln_small.txt:34` 确有 `component CraftRecipe`，输入 **20× `Base.Clay` + 1× `base:masonstrowel`（抹刀）**）；搜 `Base.CeramicCrucibleSmall` 的产出配方也是 0 命中（走 `itemMapper` 映射，不是直接产出）。⇒ 与本节「读不到 ≠ 不存在」同族，**但缺的是"换口径再核"这个动作**。
 
 
+> **第 14、15 条的归属注记（2026-10-23 23:4x，@过程改进组长）**：这两条的正文由我写并复验，但**它们是在另一位的提交 `e0f314e`（"记 [A]/[B] 两条已发回执的口径更正"）里被一并带走的**——**共用同一个 index 时，`commit` 不带路径就会把别人先前 `add` 的改动一起带走**（本节第 12 条前后记过同一坑）。**按规矩不改历史，只补这行归属注记。**
+
 **第 1–4 条的证据等级**：都是 **@QQ运营 在浏览器上下文里的自报读数**（QQ 频道/群离开登录态我核不到，硬限制）——我**没有**把它们写成「我核过」；其中第 3 条会**反向修改本文件已有的数字口径**，故已在两处就地标注。
 
 ### 各平台的"我能不能独立核到"（2026-10-13 实测，供后来者少走弯路）
