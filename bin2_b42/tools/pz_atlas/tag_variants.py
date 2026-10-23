@@ -233,7 +233,77 @@ def self_test(ids, total_blocks, blocks_with_tags):
         % (bad_chisel, len(chisel), "两者不同 ✔（说明本实现不是同一份）" if differ else "✗ 相同")
     )
     ok = ok and differ
+
+    # ④ ★★ 「越界法只加不减」是**有前提**的：窗口 ≥ 全库最长块 ⇒ 才不会假 0。
+    #    把前提量出来，别让「不会假 0」变成通则。
+    maxlen, maxi = _max_block_len()
+    print(
+        "  全库最长 item 块 = %d 字符（%s）⇒ 固定窗口 20000 ≥ 最长块？ %s ⇒ %s"
+        % (
+            maxlen,
+            maxi,
+            "是" if 20000 >= maxlen else "否",
+            "「越界法不会假 0」的前提成立 ✔" if 20000 >= maxlen else "✗ 前提不成立，别用越界法的 0 结论",
+        )
+    )
+    ok = ok and 20000 >= maxlen
+
+    # ⑤ ★★ 可事先验的判据：越界法污染的是「tag→物品」的归属。
+    #    查某个 slot 前，先看「借来的 tag 集合」是否与该 slot 相交：
+    #      不相交 ⇒ 该 slot 的命中集合不受越界影响（不是运气，是可验证的）；
+    #      相交     ⇒ 该 slot 的数被污染，必须用有界法。
+    borrowed = _borrowed_tags()
+    print("  越界法借来的 tag（取频次前 6）: %s" % borrowed.most_common(6))
+    for name, tags in SLOTS.items():
+        hit = sorted(set(tags) & set(borrowed.keys()))
+        print(
+            "    %-26s 与借来的 tag 相交？ %s%s"
+            % (name, "★是 ⇒ 该 slot 受越界影响" if hit else "否 ✔", (" ⇒ %s" % hit) if hit else "")
+        )
     return ok
+
+
+def _max_block_len():
+    """返回 (最长 item 块的字符数, 该块 ID)。"""
+    d = items_dir()
+    best = (0, "")
+    for p in sorted(os.listdir(d)):
+        if not p.endswith(".txt"):
+            continue
+        text = open(os.path.join(d, p), encoding="utf-8", errors="replace").read()
+        for iid, a, b in brace_blocks(text):
+            if b - a > best[0]:
+                best = (b - a, iid)
+    return best
+
+
+def _borrowed_tags():
+    """越界法（固定 20000 窗口）多借来的 tag 及其频次。
+
+    ★ 越界法污染的是「tag→物品」的归属 ⇒ 查某个 slot 前先看借来的 tag 是否与它相交。
+    """
+    import collections
+
+    d = items_dir()
+    freq = collections.Counter()
+    for p in sorted(os.listdir(d)):
+        if not p.endswith(".txt"):
+            continue
+        text = open(os.path.join(d, p), encoding="utf-8", errors="replace").read()
+        real = {}
+        for iid, a, b in brace_blocks(text):
+            m = TAGS_RE.search(text[a:b])
+            if m and re.search(r"^\s*Tags\s*=", text[a:b], re.M):
+                real[iid] = set(re.findall(r"base:[a-z]+", m.group(1)))
+        for m in ITEM_HEAD_RE.finditer(text):
+            seg = text[m.end(): m.end() + 20000]
+            t = TAGS_RE.search(seg)
+            if not t:
+                continue
+            got = set(re.findall(r"base:[a-z]+", t.group(1)))
+            for tag in got - real.get(m.group(1), set()):
+                freq[tag] += 1
+    return freq
 
 
 def main():
