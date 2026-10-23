@@ -260,7 +260,54 @@ def self_test(ids, total_blocks, blocks_with_tags):
             "    %-26s 与借来的 tag 相交？ %s%s"
             % (name, "★是 ⇒ 该 slot 受越界影响" if hit else "否 ✔", (" ⇒ %s" % hit) if hit else "")
         )
+
+    # ⑥ ★★ 等价关系（本数据集实测成立，可机器判）：
+    #    「某 tag 在两法下命中数不同」 ⟺ 「它被越界法借走过」
+    #    ⇒ 于是判据可以写成一句不用算的：
+    #    ★ 关心的 tag 不在被借过的集合里 ⇒ 该 slot 的数在两法下必然一致（不是「大概」，是等价）。
+    #    ★ 反向也成立：被借过 ⇒ 两法一定不同 ⇒ 绝不能拿别的 slot 的验证结果担保它。
+    pair = _two_method_tag_diff()
+    diff_tags = set(pair)
+    borrowed_tags = set(borrowed.keys())
+    print(
+        "  ★ 等价关系检验：两法命中数不同的 tag = %d 个；被借过的 tag = %d 个"
+        % (len(diff_tags), len(borrowed_tags))
+    )
+    print(
+        "     差集 A\\B = %d   B\\A = %d  ⇒ %s"
+        % (
+            len(diff_tags - borrowed_tags),
+            len(borrowed_tags - diff_tags),
+            "★ 完全等价 ✔（本数据集实测）" if diff_tags == borrowed_tags else "不等价 ✗",
+        )
+    )
+    ok = ok and diff_tags == borrowed_tags
     return ok
+
+
+def _two_method_tag_diff():
+    """返回 {tag: (有界法命中数, 越界法命中数)}，只含两者不同的。"""
+    import collections
+
+    d = items_dir()
+    bt = collections.Counter()
+    bl = collections.Counter()
+    for p in sorted(os.listdir(d)):
+        if not p.endswith(".txt"):
+            continue
+        text = open(os.path.join(d, p), encoding="utf-8", errors="replace").read()
+        for iid, a, b in brace_blocks(text):
+            m = TAGS_RE.search(text[a:b])
+            if m and re.search(r"^\s*Tags\s*=", text[a:b], re.M):
+                for tg in re.findall(r"base:[a-z]+", m.group(1)):
+                    bt[tg] += 1
+        for m in ITEM_HEAD_RE.finditer(text):
+            seg = text[m.end(): m.end() + 20000]
+            t = TAGS_RE.search(seg)
+            if t:
+                for tg in re.findall(r"base:[a-z]+", t.group(1)):
+                    bl[tg] += 1
+    return {t: (bt[t], bl[t]) for t in set(bt) | set(bl) if bt[t] != bl[t]}
 
 
 def _max_block_len():
