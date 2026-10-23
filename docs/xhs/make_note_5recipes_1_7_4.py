@@ -87,9 +87,13 @@ def card1(out):
 # ── 卡 2+3：5 条配方（材料 → 产出）───────────────────────────────
 # sprite 名取自 游戏图标素材/ 里真实存在的文件；材料清单照抄 bin2_Recipes.txt
 # 标签用游戏内实际物品名（对照 游戏图标素材/manifest.json 的 cn 字段）
-HAM = "锤子"        # Base.SmithingHammer 铁匠锤（材料标签也收 base:hammer;base:ballpeenhammer）
-PLI = "钳子"        # Base.MetalworkingPliers 金属加工钳（也收 base:tongs 火钳）
-CHI = "凿子"        # Base.MetalworkingChisel 金属加工凿
+# ★ 图标旁的字＝玩家在游戏里能搜到的**官方译名**（不要写「锤子/凿子/钳子」：
+#   「锤子」「凿子」在 ItemName.json 里 0 命中 ⇒ 搜不到；「钳子」搜得到的是 Base.Pliers，
+#   它没有 base:metalworkingpliers/base:tongs ⇒ **拿它做不了这五条配方**。
+# 变体数＝材料标签是「或」语义（引擎按 tag 集合取并集），下面按 tags 实测列出。
+HAM = "铁匠锤"      # Base.SmithingHammer（标签 base:hammer;base:smithinghammer;base:ballpeenhammer → 6 种）
+PLI = "金属加工钳"  # Base.MetalworkingPliers（base:metalworkingpliers → 金属加工钳/老虎钳；base:tongs → 夹钳；共 3 种）
+CHI = "金属加工凿"  # Base.MetalworkingChisel（只有 base:metalworkingchisel → 只有这一种）
 RECIPES = [
     dict(
         name="制作螺母与螺栓", lv="金工 1 级", time="200 秒", out_n=6,
@@ -125,7 +129,7 @@ RECIPES = [
                  "Item_Kettle", "Item_CopperKettle", "Item_CopperPot"],
         vessel_note="共 6 种锅具任选，用完原样留手里",
         vessel_names=["蒸煮锅", "平底煮锅", "粗制蒸煮锅", "水壶", "铜制水壶", "铜平底煮锅"],
-        legend=["图标旁的字是配方里的材料；锤子/钳子/凿子都收多个变体", "制盐同样收这 6 种锅具，只多烧 0.5 升水"],
+        legend=["图标旁的字是配方里的材料；铁匠锤、金属加工钳收多个变体", "金属加工凿只有这一种；制盐同样收这 6 种锅具，只多烧 0.5 升水"],
     ),
 ]
 # ── 卡 4：几点要知道的（收尾/行动卡）─────────────────────────────
@@ -136,7 +140,7 @@ def card4(out):
 
     y = 300
     items = [
-        ("工具不消耗", "锤子／凿子／钳子／火钳和锅具用完原样留在手里，只吃材料和水。"),
+        ("工具不消耗", "铁匠锤／金属加工凿／金属加工钳和锅具，用完原样留在手里，只吃材料和水。"),
         ("顺带修了刷物品 bug", "制盐原先只烧木炭、不消耗水，有木炭就能无限刷盐；这版补上 0.5 升水的消耗，并支持 6 种锅具。"),
         ("要 B42.21.0 以上", "低于这个版本会显示不可用；42.15 的 v1.0.4 已标 EOL，请用 42.19.0+。"),
         ("不用额外工具台", "配方就在「制作」菜单里，分类是金工／烹饪，按技能等级解锁。"),
@@ -174,14 +178,14 @@ NOTE_BODY = """玩 Build 42 的时候有没有这种感觉：要做点东西，�
 
 bin2 扩展 v1.7.0 这次一次补齐了这 5 条：
 
-· 制作螺母与螺栓 → 1 木炭 + 1 铁料 + 锤子 + 钳子，200 秒出 6 个（金工 1 级）
+· 制作螺母与螺栓 → 1 木炭 + 1 铁料 + 铁匠锤 + 金属加工钳，200 秒出 6 个（金工 1 级）
 · 制作螺丝 → 同上，200 秒出 6 个（金工 1 级）
-· 制作圆锯片 → 2 木炭 + 1 金属板 + 锤子 + 凿子 + 钳子，300 秒出 1 个（金工 2 级）
-· 制作手锯条 → 1 木炭 + 1 小金属板 + 锤子 + 凿子，200 秒出 2 个（金工 2 级）
+· 制作圆锯片 → 2 木炭 + 1 金属板 + 铁匠锤 + 金属加工凿 + 金属加工钳，300 秒出 1 个（金工 2 级）
+· 制作手锯条 → 1 木炭 + 1 小金属板 + 铁匠锤 + 金属加工凿，200 秒出 2 个（金工 2 级）
 · 熬制胶水 → 2 动物骨头 + 1 锅具 + 0.5 升水，240 秒出 2 个（烹饪 2 级）
 
 几个细节：
-· 工具和锅具用完原样留在手里，只消耗材料和水；锤子/钳子/凿子都收多个变体，不必凑特定那一把
+· 工具和锅具用完原样留在手里，只消耗材料和水；铁匠锤和金属加工钳都收多个变体，不必凑特定那一把（金属加工凿只有这一种）
 · 铁料也不挑：铁块、钢块、铁废料、钢废料、铁片、钢片都收
 · 顺带修了个刷物品 bug：制盐配方原先不消耗水，有木炭就能无限刷盐，这版补上了 0.5 升水的消耗，锅具也支持 6 种
 · 需要 Build 42.21.0 以上；42.15 的 v1.0.4 已 EOL
@@ -233,7 +237,7 @@ def main():
     recipes_card(
         out, "2-配方-1.png", "bin2 扩展 v1.7.0 · 新增 5 条配方", "金属这四条",
         [RECIPES[0], RECIPES[1], RECIPES[3], RECIPES[2]], 220, 28,
-        ["锤子/钳子/凿子都收多个变体，不必凑特定那一把",
+        ["铁匠锤、金属加工钳收多个变体，不必凑特定那一把",
          "工具用完原样留手里；铁料不挑，铁块/钢块/废料/铁片都收"],
         "图标：游戏原生素材 · 材料照抄模组脚本 bin2_Recipes.txt")
     recipes_card(
@@ -262,6 +266,16 @@ def main():
         f.write("- 铁料六个成员的中文名取自游戏自带 "
                 "`media/lua/shared/Translate/CN/ItemName.json`：铁块/钢块/铁片/钢片/**铁废料/钢废料**"
                 "（`IronScrap`=铁废料、`SteelScrap`=钢废料，不要写成「铁屑/钢屑」）\n")
+        f.write("- **三样工具的名与变体数（2026-10-24 实测，图标旁的字据此写）**："
+                "官方译名取自 `ItemName.json`（`Base.SmithingHammer`=铁匠锤、`Base.MetalworkingPliers`=金属加工钳、"
+                "`Base.MetalworkingChisel`=金属加工凿）；材料标签取自 `bin2_Recipes.txt`（`base:hammer;base:smithinghammer;base:ballpeenhammer`／"
+                "`base:metalworkingpliers;base:tongs`／`base:metalworkingchisel`）；"
+                "**标签之间是「或」**（引擎 `InputScript` 把 tags 拆成集合、按 tag 取并集，见 `ItemTags.getItemsForTag`）"
+                "⇒ 铁匠锤 6 种、金属加工钳 3 种（金属加工钳/老虎钳/夹钳）、**金属加工凿只有 1 种**\n")
+        f.write("- ★ **为什么不能写「锤子/凿子/钳子」**：`ItemName.json` 里含「锤子」「凿子」的译名各 **0 条**"
+                "（搜不到）；含「钳子」的只有 `Base.Pliers` 一条，而它的 Tags 是 `base:pliers;base:removebullet;base:removeglass`，"
+                "**没有** `base:metalworkingpliers`/`base:tongs` ⇒ **玩家搜「钳子」拿到的那把做不了这五条配方**"
+                "（在 `media/scripts/generated/items/normal.txt` 的 `item Pliers` 块）\n")
         f.write("- 「新增 5 条」：git `aa9f32a` feat(bin2_extension): 补齐缺失配方 5 条,版本 1.7.0\n")
         f.write("- 材料/产出/耗时/技能/中文名：`bin2_b42/Contents/mods/bin2_extension/42.19.0/"
                 "media/scripts/recipes/bin2_Recipes.txt` + `media/lua/shared/Translate/CN/Recipes.json`\n")
