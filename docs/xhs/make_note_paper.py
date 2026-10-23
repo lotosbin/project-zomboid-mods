@@ -69,7 +69,7 @@ PAPER_RECIPE = dict(
     name="造纸", lv="烹饪 1 级", time="120 秒", out_n=12,
     mats=[("Item_Plank", 1, "木板"),
           ("Item_Pot", 1, "锅具"),
-          ("Item_WaterDrop", 1, "0.5 升水")],
+          ("Item_WaterDrop", 1, "1 升水")],
     prod="Item_Paper",
     legend=["任意平面就能做，不用工作台",
             "锅具收 6 种、用完原样留手里（这里画的是蒸煮锅）"],
@@ -83,7 +83,7 @@ NOTE_BODY = """给队友留张字条、给据点做个标记，或者在做那�
 
 bin2 扩展 1.7.2 里加了一条「造纸」：
 
-· 造纸 → 1 木板 + 1 锅具（做完保留）+ 0.5 升水 → 12 纸张（烹饪 1 级，120 秒）
+· 造纸 → 1 木板 + 1 锅具（做完保留）+ 1 升水 → 12 纸张（烹饪 1 级，120 秒）
 · 任意平面就能做，不用工作台；锅具收 6 种：平底煮锅 / 铜平底煮锅 / 蒸煮锅 / 粗制蒸煮锅 / 水壶 / 铜制水壶
 · 木板来自原版的「锯原木」：1 原木 + 1 手锯（保留，会磨损）→ 3 木板，木工 5 经验
 
@@ -138,7 +138,7 @@ def card1(out):
 def card2(out):
     img, d = new_card()
     d.text((72, 92), "bin2 扩展 · 造纸", font=font(36), fill=ACCENT2)
-    d.text((72, 152), "1 木板 + 0.5 升水 → 12 纸张", font=font(62, True), fill=FG)
+    d.text((72, 152), "1 木板 + 1 升水 → 12 纸张", font=font(62, True), fill=FG)
 
     d.rounded_rectangle([(56, 272), (W - 56, 660)], radius=22, fill=CARD)
     d.text((88, 302), "造纸", font=font(48, True), fill=FG)
@@ -189,8 +189,8 @@ def card3(out):
         ("Item_Pot", "锅具 · 原版就有",
          "平底煮锅 / 铜平底煮锅 / 蒸煮锅 / 粗制蒸煮锅 / 水壶 / 铜制水壶，"
          "6 种任选，用完原样留着。"),
-        ("Item_WaterDrop", "水 · 0.5 升",
-         "带水的容器里舀 0.5 升（配方收 Water 类液体，锅里剩下的水也算）。"),
+        ("Item_WaterDrop", "水 · 1 升",
+         "带水的容器里舀 1 升（配方收 Water 类液体，锅里有水也算）。"),
     ]
     for sprite, title, body in blocks:
         d.rounded_rectangle([(56, y), (W - 56, y + 196)], radius=20, fill=CARD)
@@ -261,7 +261,7 @@ def check_icons():
             problems.append(f"素材里没有 {sprite} 的图片文件")
         else:
             cn = [x["cn"] for x in manifest[sprite].get("items", [])]
-            if w == "锅具" or w == "0.5 升水":
+            if w == "锅具" or w == "1 升水":
                 continue          # 卡上是"锅具/水"的统称，不对具体物品名
             if cn and w and not any(w in c or c in w for c in cn):
                 problems.append(f"{sprite} 卡上写「{w}」，manifest 是 {cn}")
