@@ -41,8 +41,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-import make_note as mn  # noqa: E402
-from make_note import (  # noqa: E402
+import make_note_lib as mn  # noqa: E402
+from make_note_lib import (  # noqa: E402
     W, H, CARD, FG, DIM, ACCENT, ACCENT2, GOOD,
     font, wrap, icon, paste_icon, new_card, footer, draw_row,
 )
@@ -51,9 +51,16 @@ OUT_DEFAULT = os.path.join(HERE, "笔记素材-造纸")
 MOD_INFO = os.path.join(HERE, "..", "..", "bin2_b42", "Contents", "mods",
                         "bin2_extension", "42.19.0", "mod.info")
 
+# ★★ 2026-10-24（主模组线）：版本号**钉死**，不再从 mod.info 现读。
+# 理由：本文件是**已发布留档**（造纸篇 noteId 6acf6e58…，2026-10-14 19:58 发）的生成器，
+#       发布时是 1.7.2；现读 mod.info 会跟着仓库版本漂移（现在 mod.info 是 1.7.4）
+#       ⇒ 跑一次就把已发布配图页脚的「v1.7.2」改成「v1.7.4」＝ 静默改掉已发布发布件。
+#       「下次发用」的新口径在 make_note_paper_1_7_4.py（输出目录也不同）。
+ARCHIVE_VERSION = "1.7.2"
+
 
 def mod_version():
-    """卡片上的版本号从模组 mod.info 现读，别手写（手写迟早和仓库对不上）。"""
+    """★ 保留函数名但只用于「当前仓库版本」的提示；**卡面文字一律用 ARCHIVE_VERSION**。"""
     try:
         with open(MOD_INFO, encoding="utf-8") as f:
             m = re.search(r"^modversion=(.+)$", f.read(), re.M)
@@ -62,7 +69,8 @@ def mod_version():
         return "?"
 
 
-VERSION = mod_version()
+VERSION = ARCHIVE_VERSION
+CUR_VERSION = mod_version()   # 只在控制台打印里用，不进卡面
 
 # 配方本体：照抄 bin2_Recipes.txt 的 Bin2MakePaper（卡片上的名字必须和脚本对得上）
 PAPER_RECIPE = dict(
@@ -338,24 +346,58 @@ def write_copy(out):
         f.write("- [ ] 招人帖（`笔记素材-招人`）仍在等图 2/3，**别在同一天连发两条以上**\n")
 
 
-def main():
-    out = sys.argv[1] if len(sys.argv) > 1 else OUT_DEFAULT
-    os.makedirs(out, exist_ok=True)
-
+def _generate_to(out):
     problems = check_icons()
     if problems:
         print("⚠️ 图标/名称对不上，先别发布：")
         for p in problems:
             print("   -", p)
         sys.exit(1)
-
     card1(out)
     card2(out)
     card3(out)
     card4(out)
     write_copy(out)
 
-    print("已生成：", out, "（模组版本 %s）" % VERSION)
+
+def main():
+    out = sys.argv[1] if len(sys.argv) > 1 else OUT_DEFAULT
+    os.makedirs(out, exist_ok=True)
+
+    # ★★ 护栏（2026-10-24 加）：**默认输出目录就是已发布留档目录** ⇒ 不带参数跑会直接改发布件。
+    #    规则：**先生成到临时目录**、与留档里已发布的 PNG 逐字节比；不一致就**拒绝写**（不静默覆盖）。
+    #    ⇒ 「已发布留档不能改」这条纪律从「靠人记得别跑」变成「跑错会被拦住」。
+    #    `--force-archive` 只在差异是已知且可接受时用（例如发布后改过措辞但没重新发布的图）。
+    if os.path.abspath(out) == os.path.abspath(OUT_DEFAULT) and "--force-archive" not in sys.argv:
+        import tempfile, shutil
+        tmp = tempfile.mkdtemp(prefix="xhs_archive_probe_")
+        try:
+            _generate_to(tmp)
+            diffs = []
+            # ★ PNG 逐字节比；**文案.md 也要比**（它才是被静默覆盖的那个 ——
+            #   2026-10-24 实跑教训：只比 PNG 时护栏放行，随后生成器把留档的标记块覆盖了）。
+            for n in FILES + ["文案.md"]:
+                a = os.path.join(tmp, n)
+                b = os.path.join(out, n)
+                if not os.path.exists(b):
+                    continue
+                if open(a, 'rb').read() != open(b, 'rb').read():
+                    diffs.append(n)
+            if diffs:
+                print("✗ 拒绝写入已发布留档目录（%s）：" % os.path.basename(out))
+                print("   这次生成的结果与留档里已发布的文件不一致：%s" % "、".join(diffs))
+                print("   ⇒ 留档是已发布件，不能被静默改掉。")
+                print("   ① 要复现已发布留档 → 先查清差异来源（本文件头部有说明）")
+                print("   ② 要生成新版本 → 用 make_note_paper_1_7_4.py 并传新目录")
+                print("   ③ 确认差异是已知且可接受 → 加 --force-archive 重跑")
+                print("      ⚠ --force-archive 会**整份覆盖**留档的 文案.md（含头部标记块与补注）")
+                sys.exit(2)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    _generate_to(out)
+
+    print("已生成：", out, "（卡面版本 %s，仓库当前 %s）" % (VERSION, CUR_VERSION))
     for n in FILES + ["文案.md"]:
         p = os.path.join(out, n)
         print("   %-12s %s" % (n, ("%d bytes" % os.path.getsize(p)) if os.path.exists(p) else "缺失"))

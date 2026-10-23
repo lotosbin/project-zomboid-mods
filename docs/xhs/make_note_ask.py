@@ -25,8 +25,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-import make_note as mn  # noqa: E402  复用同一套画卡工具（font/wrap/icon/卡片/页脚）
-from make_note import (  # noqa: E402
+import make_note_lib as mn  # noqa: E402  复用同一套画卡工具（font/wrap/icon/卡片/页脚）
+from make_note_lib import (  # noqa: E402
     W, H, CARD, FG, DIM, ACCENT, ACCENT2, GOOD,
     font, wrap, icon, paste_icon, new_card, footer,
 )

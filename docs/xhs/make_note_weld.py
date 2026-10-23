@@ -1,3 +1,9 @@
+# ★ 2026-10-24（主模组线）：这是**焊条篇（已发布）的留档生成器**。
+# 已发布那篇 = noteId `6acee6600000000014030905`（2026-10-14 10:18）。
+# **图 3 上「胶水 · 本模组」那行写的是「1 升水」——那是已发布配图的原样，不改。**
+# （那行在配图里、发布正文 0 处 ⇒ 错在留档、没进正文 ⇒ **不需要对外更正**。）
+# ⇒ 1.7.4 的新口径在 `make_note_weld_1_7_4.py`，输出到另一个目录。
+#
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """生成小红书笔记素材（第五篇知识贴）：制作焊条（bin2 扩展）—— 4 张图文卡 + 文案。
@@ -29,8 +35,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-import make_note as mn  # noqa: E402
-from make_note import (  # noqa: E402
+import make_note_lib as mn  # noqa: E402
+from make_note_lib import (  # noqa: E402
     W, H, CARD, FG, DIM, ACCENT, ACCENT2, GOOD,
     font, wrap, icon, paste_icon, new_card, footer, draw_row,
 )
@@ -170,7 +176,7 @@ def card3(out):
         ("Item_Charcoal", "木炭 · 原版就有",
          "烧木头就有。配方里木炭 / 自制木炭 / 焦炭任选一种，不挑。"),
         ("Item_Glue", "胶水 · 本模组",
-         "熬制胶水：2 个动物骨头 + 1 个锅具 + 0.5 升水 → 2 胶水（烹饪 2 级）。"),
+         "熬制胶水：2 个动物骨头 + 1 个锅具 + 1 升水 → 2 胶水（烹饪 2 级）。"),
         ("Item_Salt", "盐 · 本模组",
          "制盐：1 个锅具 + 0.5 升水 + 1 个木炭 → 1 盐（烹饪 1 级，锅具做完原样留着）。"),
     ]
@@ -295,7 +301,7 @@ def write_copy(out):
                 "`UseDelta = 0.1` ⇒ 烧完留在手里，被吃掉的是焊条\n")
         f.write("- **不是刷材料**：`item WeldingRods` 定义里只有 `ItemType = base:drainable`、`MetalValue = 20.0`、"
                 "`UseDelta = 0.05`，**没有 `base:smeltable*` 一类标签** ⇒ 焊条回不了炉\n")
-        f.write("- **胶水 / 盐两条**：`bin2_Recipes.txt` 的 `Bin2MakeGlue`（2 骨头 + 1 锅 + 0.5 升水 → 2 胶水，"
+        f.write("- **胶水 / 盐两条**：`bin2_Recipes.txt` 的 `Bin2MakeGlue`（2 骨头 + 1 锅 + 1 升水 → 2 胶水，"
                 "`Cooking:2`）与 `Bin2MakeSalt`（1 锅 + 0.5 升水 + 1 木炭 → 1 盐，`Cooking:1`）；"
                 "锅具都是 `mode:keep`\n")
         f.write("- **线上版本**：`mod.info` 是 `modversion=1.7.1`（本机 Steam 副本 = 已发布副本）；"
@@ -313,10 +319,7 @@ def write_copy(out):
                 "别在同一天连发两条以上\n")
 
 
-def main():
-    out = sys.argv[1] if len(sys.argv) > 1 else OUT_DEFAULT
-    os.makedirs(out, exist_ok=True)
-
+def _generate_to(out):
     problems = check_icons()
     if problems:
         print("⚠️ 图标/名称对不上，先别发布：")
@@ -329,6 +332,36 @@ def main():
     card3(out)
     card4(out)
     write_copy(out)
+
+
+def main():
+    out = sys.argv[1] if len(sys.argv) > 1 else OUT_DEFAULT
+    os.makedirs(out, exist_ok=True)
+
+    # ★★ 护栏（2026-10-24 加）：**默认输出目录就是已发布留档目录**（焊条篇 noteId 6acee660…，
+    #    2026-10-14 10:18 发）⇒ 不带参数跑会直接改发布件。
+    #    规则：先生成到临时目录、与留档逐字节比；不一致就拒绝写。
+    if os.path.abspath(out) == os.path.abspath(OUT_DEFAULT) and "--force-archive" not in sys.argv:
+        import tempfile, shutil
+        tmp = tempfile.mkdtemp(prefix="xhs_archive_probe_")
+        try:
+            _generate_to(tmp)
+            diffs = [n for n in FILES + ["文案.md"]
+                     if os.path.exists(os.path.join(out, n))
+                     and open(os.path.join(tmp, n), 'rb').read() != open(os.path.join(out, n), 'rb').read()]
+            if diffs:
+                print("✗ 拒绝写入已发布留档目录（%s）：" % os.path.basename(out))
+                print("   这次生成的结果与留档里已发布的文件不一致：%s" % "、".join(diffs))
+                print("   ⇒ 留档是已发布件，不能被静默改掉。")
+                print("   ① 要复现已发布留档 → 先查清差异来源（本文件头部有说明）")
+                print("   ② 要生成新版本 → 用另一个生成器并传新目录（别用本文件的默认目录）")
+                print("   ③ 确认差异是已知且可接受 → 加 --force-archive 重跑")
+                print("      ⚠ --force-archive 会**整份覆盖**留档的 文案.md（含头部标记块与补注）")
+                sys.exit(2)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    _generate_to(out)
 
     print("已生成：", out)
     for n in FILES + ["文案.md"]:

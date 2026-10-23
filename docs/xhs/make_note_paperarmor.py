@@ -1,3 +1,9 @@
+# ★ 2026-10-24（主模组线）：这是**纸甲篇（1.7.3，已发布）的留档生成器**。
+# 已发布那篇 = noteId `6ad5b9a3000000003100b9ac`（2026-10-19 14:33）。
+# **正文里「上一版我给纸张做了一条造纸（1 木板 + 1 锅具 + 1 升水 → 12 张）」是对 1.7.2 的事实陈述**
+# （1.7.2 的 Bin2MakePaper 确实是 `-fluid 1.0`，见 git f5a227a）⇒ 它不能被改成 0.5 升。
+# ⇒ 1.7.4 的新口径在 `make_note_paperarmor_1_7_4.py`，输出到另一个目录。
+#
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """生成小红书笔记素材（第七篇知识贴）：纸甲 + 拆枕头取海绵（bin2 扩展 1.7.3）—— 4 张图文卡 + 文案。
@@ -23,7 +29,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from make_note import (  # noqa: E402
+from make_note_lib import (  # noqa: E402
     W, H, CARD, FG, DIM, ACCENT, ACCENT2, GOOD,
     font, wrap, paste_icon, new_card, footer, draw_row,
 )
@@ -32,8 +38,17 @@ OUT_DEFAULT = os.path.join(HERE, "笔记素材-纸甲")
 MOD_INFO = os.path.join(HERE, "..", "..", "bin2_b42", "Contents", "mods",
                         "bin2_extension", "42.19.0", "mod.info")
 
+# ★★ 2026-10-24（主模组线）：版本号**钉死**，不再从 mod.info 现读。
+# 理由：本文件是**已发布留档**（纸甲篇 noteId 6ad5b9a3…，2026-10-19 14:33 发）的生成器，
+#       发布时是 1.7.3；现读 mod.info 会跟着仓库版本漂移（现在 mod.info 是 1.7.4）
+#       ⇒ 跑一次就把已发布配图页脚的「模组 1.7.3」改成「模组 1.7.4」＝ 静默改掉已发布发布件。
+#       （这个机制由 @小红书运营 2026-10-24 03:53 复现出来、@QQ运营 03:54 独立复现确认。）
+#       「下次发用」的新口径在 make_note_paperarmor_1_7_4.py（输出目录也不同）。
+ARCHIVE_VERSION = "1.7.3"
+
 
 def mod_version():
+    """★ 只用于「当前仓库版本」的提示；**卡面文字一律用 ARCHIVE_VERSION**。"""
     try:
         with open(MOD_INFO, encoding="utf-8") as f:
             m = re.search(r"^modversion=(.+)$", f.read(), re.M)
@@ -42,7 +57,8 @@ def mod_version():
         return "?"
 
 
-VERSION = mod_version()
+VERSION = ARCHIVE_VERSION
+CUR_VERSION = mod_version()   # 只在控制台打印里用，不进卡面
 
 FILES = ["1-缺口.png", "2-纸胸甲.png", "3-纸护臂与海绵.png", "4-说明.png"]
 
@@ -73,7 +89,7 @@ def card1(out):
     paste_icon(img, "Item_Paper", (92, y), 70)
     paste_icon(img, "Item_DuctTape", (200, y), 70)
     d.text((300, y + 6), "纸张来自 1.7.2 的「造纸」：", font=font(31), fill=(200, 206, 216))
-    d.text((300, y + 50), "1 木板 + 1 锅具 + 0.5 升水 → 12 张", font=font(31, True), fill=FG)
+    d.text((300, y + 50), "1 木板 + 1 锅具 + 1 升水 → 12 张", font=font(31, True), fill=FG)
 
     d.text((72, 1030), "1.7.3 加了两条：" , font=font(38, True), fill=ACCENT2)
     d.text((72, 1090), "「制作纸胸甲」、「制作纸护臂 (左)」", font=font(54, True), fill=FG)
@@ -196,14 +212,46 @@ def card4(out):
     img.save(os.path.join(out, FILES[3]))
 
 
-def main():
-    out = sys.argv[1] if len(sys.argv) > 1 else OUT_DEFAULT
-    os.makedirs(out, exist_ok=True)
+def _generate_to(out):
     card1(out)
     card2(out)
     card3(out)
     card4(out)
-    print(f"已生成 4 张到 {out}（模组版本 {VERSION}）")
+
+
+def main():
+    out = sys.argv[1] if len(sys.argv) > 1 else OUT_DEFAULT
+    os.makedirs(out, exist_ok=True)
+
+    # ★★ 护栏（2026-10-24 加）：**默认输出目录就是已发布留档目录** ⇒ 不带参数跑会直接改发布件。
+    #    规则：**先生成到临时目录**、与留档里已发布的 PNG 逐字节比；不一致就**拒绝写**（不静默覆盖）。
+    #    ⇒ 「已发布留档不能改」从「靠人记得别跑」变成「跑错会被拦住」。
+    if os.path.abspath(out) == os.path.abspath(OUT_DEFAULT) and "--force-archive" not in sys.argv:
+        import tempfile, shutil
+        tmp = tempfile.mkdtemp(prefix="xhs_archive_probe_")
+        try:
+            _generate_to(tmp)
+            diffs = []
+            for n in FILES:
+                a = os.path.join(tmp, n)
+                b = os.path.join(out, n)
+                if not os.path.exists(b):
+                    continue
+                if open(a, 'rb').read() != open(b, 'rb').read():
+                    diffs.append(n)
+            if diffs:
+                print("✗ 拒绝写入已发布留档目录（%s）：" % os.path.basename(out))
+                print("   这次生成的结果与留档里已发布的 PNG 不一致：%s" % "、".join(diffs))
+                print("   ⇒ 留档是已发布件，不能被静默改掉。")
+                print("   ① 要复现已发布留档 → 先查清差异来源（本文件头部有说明）")
+                print("   ② 要生成新版本 → 用 make_note_paperarmor_1_7_4.py 并传新目录")
+                print("   ③ 确认差异是已知且可接受 → 加 --force-archive 重跑")
+                sys.exit(2)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    _generate_to(out)
+    print(f"已生成 4 张到 {out}（卡面版本 {VERSION}，仓库当前 {CUR_VERSION}）")
 
 
 if __name__ == "__main__":

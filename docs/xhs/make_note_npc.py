@@ -20,7 +20,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from make_note import (  # noqa: E402
+from make_note_lib import (  # noqa: E402
     W, H, CARD, FG, DIM, ACCENT, ACCENT2, GOOD,
     font, wrap, paste_icon, new_card, footer,
 )
@@ -200,13 +200,41 @@ def card4(out):
     img.save(os.path.join(out, FILES[3]))
 
 
-def main():
-    out = sys.argv[1] if len(sys.argv) > 1 else OUT_DEFAULT
-    os.makedirs(out, exist_ok=True)
+def _generate_to(out):
     card1(out)
     card2(out)
     card3(out)
     card4(out)
+
+
+def main():
+    out = sys.argv[1] if len(sys.argv) > 1 else OUT_DEFAULT
+    os.makedirs(out, exist_ok=True)
+
+    # ★★ 护栏（2026-10-24 加）：**默认输出目录就是已发布留档目录** ⇒ 不带参数跑会直接改发布件。
+    #    规则：先生成到临时目录、与留档逐字节比；不一致就拒绝写（exit 2）。
+    if os.path.abspath(out) == os.path.abspath(OUT_DEFAULT) and "--force-archive" not in sys.argv:
+        import tempfile, shutil
+        tmp = tempfile.mkdtemp(prefix="xhs_archive_probe_")
+        try:
+            _generate_to(tmp)
+            diffs = [n for n in FILES
+                     if os.path.exists(os.path.join(out, n))
+                     and open(os.path.join(tmp, n), 'rb').read() != open(os.path.join(out, n), 'rb').read()]
+            if diffs:
+                print("✗ 拒绝写入已发布留档目录（%s）：" % os.path.basename(out))
+                print("   这次生成的结果与留档里已发布的文件不一致：%s" % "、".join(diffs))
+                print("   ⇒ 留档是已发布件，不能被静默改掉。")
+                print("   ① 要复现已发布留档 → 先查清差异来源（本文件头部有说明）")
+                print("   ② 要生成新版本 → 用另一个生成器并传新目录（别用本文件的默认目录）")
+                print("   ③ 确认差异是已知且可接受 → 加 --force-archive 重跑")
+                print("      ⚠ --force-archive 会**整份覆盖**留档的 文案.md（含头部标记块与补注）")
+                sys.exit(2)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    _generate_to(out)
+
     print(f"已生成 4 张到 {out}（模组版本 {VERSION}）")
 
 

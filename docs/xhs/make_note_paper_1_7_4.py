@@ -50,13 +50,13 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-import make_note as mn  # noqa: E402
-from make_note import (  # noqa: E402
+import make_note_lib as mn  # noqa: E402
+from make_note_lib import (  # noqa: E402
     W, H, CARD, FG, DIM, ACCENT, ACCENT2, GOOD,
     font, wrap, icon, paste_icon, new_card, footer, draw_row,
 )
 
-OUT_DEFAULT = os.path.join(HERE, "笔记素材-造纸")
+OUT_DEFAULT = os.path.join(HERE, "笔记素材-造纸-1_7_4")
 MOD_INFO = os.path.join(HERE, "..", "..", "bin2_b42", "Contents", "mods",
                         "bin2_extension", "42.19.0", "mod.info")
 
