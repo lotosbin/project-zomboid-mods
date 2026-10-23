@@ -1350,6 +1350,60 @@ grep -n 'MakeCraftedGasMaskFilter' "$I/clothing.txt"                        # :8
 **版本落点**:并进 **1.7.3**(动手前读远端:`time_updated` 仍是 2026-10-14 19:52:42、`file_size` 198614 ⇒ 1.7.3 尚未发布,未发布的版本号可以吞新内容)。
 **边界**:只过引擎解析,**没在游戏里做过**;海绵的产出率(一个枕头 2 块)是设计值,没跑过实际多人档。
 
+### 14.18 `tags[a;b;c]` 是 OR(并集),不是 AND —— 以及"锤子"为什么保留泛称(2026-10-24)
+
+**机制(字节码证据,本机 B42 42.19.0)**:
+`zombie/scripting/entity/components/crafting/InputScript` 的字段是 `private final Set<ItemTag> itemTags`(1 个 tag 一个集合元素)。
+解析 `tags[...]` 时(字节码 651–826):**遍历 `itemTags` 集合 → 每个 tag 调 `ItemTags.getItemsForTag(tag)` 取物品列表
+→ 把该列表里的物品逐个 `items.add(...)` 进同一个 `items` 数组(带 `contains` 去重)**。
+⇒ **多个 tag 是并集(任一命中即可),不是交集**。**不存在"必须同时带这几个 tag"这回事。**
+
+**拿我们自己的配方验证**(`bin2_Recipes.txt` 的 `:174/195/216/238` 四条):
+`item 1 tags[base:hammer;base:smithinghammer;base:ballpeenhammer] mode:keep flags[Prop1]`
+⇒ 逐个 item 定义块枚举带这些 tag 的物品,**并集 = 6 种**:
+
+| 物品 ID | 官方中文名 | 带哪个 tag |
+|---|---|---|
+| `Base.Hammer` | 羊角锤 | `base:hammer` |
+| `Base.HammerForged` | 羊角锤 (锻造) | `base:hammer` |
+| `Base.BallPeenHammer` | 圆头锤 | `base:hammer` + `base:smithinghammer` + `base:ballpeenhammer` |
+| `Base.BallPeenHammerForged` | 圆头锤 (锻造) | 同上 |
+| `Base.SmithingHammer` | 铁匠锤 | `base:hammer` + `base:smithinghammer` |
+| `Base.HammerStone` | 石锤 | `base:hammer` |
+
+⇒ **`base:hammer` 本身已覆盖全部 6 种,后两个 tag 是冗余的**(不改变集合,留着无妨)。
+
+**⇒ 对外文案为什么保留"锤子"这个泛称,而不是列具体名字**(2026-10-24 @哔哩哔哩运营 建议改,复核后不采纳):
+- 「锤子」**不是错名,是泛称**;游戏里 36 个带"锤"字的物品里**没有一个叫"锤子"**,但玩家一看就懂。
+- **改成某一个具体名会把其余 5 种排除掉** —— 尤其 `Base.HammerStone`(石锤,`base:crude` 的粗制工具)确实能顶替(引擎按 tag 收,不看别的属性),
+  写死"铁匠锤"就会让手里只有石锤的玩家卡住。
+- **枚举还有第二个坑**:原版装配配方(`recipes_assembly.txt:79`)的锤子是**另一组** tag
+  —— `tags[base:hammer;base:clubhammer;base:mallet]`(羊角锤／石工锤／木锤),**与我们这 4 条的集合不同**。
+  混成一句会让玩家试错。
+- **成本不对等**:改 6 处要动 `workshop.txt` ＋ 已发布的小红书稿源 ＋ 线上文案同步,**而收益只是"更精确"**。
+
+**⇒ 结论:「锤子」保留不动。** 若将来要更精确,写法应是「任意一种锤子(羊角锤 / 圆头锤 / 铁匠锤 / 石锤等)」,
+**且必须同时把 `workshop.txt` 与各渠道已发布文案一起改** —— 不做半套。
+**边界**:以上是**引擎解析层面的判定**;"玩家实际看到配方里列的名字"仍需实机截图确认,未验。
+
+**复算命令**(本机可跑):
+```bash
+J="/Users/liubinbin/Library/Application Support/Steam/steamapps/common/ProjectZomboid/Project Zomboid.app/Contents/Java"
+cd "$J"
+javap -p -c -cp projectzomboid.jar zombie.scripting.entity.components.crafting.InputScript | sed -n '/651: aload_0/,/826: aload_0/p'
+# 枚举带某个 tag 的物品(官方中文名一并取)
+python3 - <<'PY'
+import re,glob,json
+names=json.load(open('media/lua/shared/Translate/CN/ItemName.json',encoding='utf-8'))
+for f in glob.glob('media/scripts/generated/items/*.txt'):
+    s=open(f,encoding='utf-8',errors='ignore').read()
+    for m in re.finditer(r'^\s*item\s+([A-Za-z0-9_]+)\s*\{(.*?)^\s{4}\}', s, re.M|re.S):
+        t=re.search(r'Tags\s*=\s*(.*)', m.group(2))
+        if t and re.search(r'(?<![A-Za-z0-9_])base:hammer(?![A-Za-z0-9_])', t.group(1)):
+            print(f'  Base.{m.group(1):28s} = {names.get("Base."+m.group(1),"?")}')
+PY
+```
+
 ---
 
 ## 15. 参考链接(真实引用地址)
