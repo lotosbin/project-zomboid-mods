@@ -143,12 +143,19 @@ module Bin2Recipe
         {
             item 2 [Base.AnimalBone;Base.LargeAnimalBone;Base.SmallAnimalBone],
             /* 2026-10-24 修(主模组线): 水量 1.0 -> 0.5。
-               原来 1.0 升, 但绑着的这行有 4 种锅装不下:
+               原来 1.0 升, 而绑着的这行 6 种锅里有 2 种装不下:
                Base.Saucepan / Base.SaucepanCopper 的 FluidContainer Capacity=0.6
-               (weapon.txt:4471 / :4529), 而引擎要求 container.getAmount() >= amount + extra
+               (weapon.txt 的 item 行 :4471 / :4529, Capacity 行 :4524 / :4581), 而引擎要求 container.getAmount() >= amount + extra
                (extra = 本轮已排队要用的量, 不是容差), 玩家也灌不进 1 升
                (灌水 UI 上限 = capacity - 锅里已有的量, 而 capacity 只有 0.6, 灌满也不到 1.0)
                => 这 2 种锅做不出这条配方。
+               6 种锅的 FluidContainer Capacity 与出处(游戏 42.21 media/scripts/generated/items):
+                 平底煮锅 Base.Saucepan=0.6 (weapon.txt item :4471 / Capacity :4524)
+                 铜平底煮锅 Base.SaucepanCopper=0.6 (weapon.txt item :4529 / Capacity :4581)
+                 蒸煮锅 Base.Pot=1.5 (normal.txt item :4008 / Capacity :4030)
+                 粗制蒸煮锅 Base.PotForged=1.5 (normal.txt item :1602 / Capacity :1624)
+                 水壶 Base.Kettle=1.5 (normal.txt item :4112 / Capacity :4132)
+                 铜制水壶 Base.Kettle_Copper=1.5 (normal.txt item :4137 / Capacity :4156)
                取 0.5 则 6 种锅全部装得下(0.6 升的平底煮锅也够),
                与制盐(Bin2MakeSalt, 同样 6 种锅, 0.5 升)口径一致。
                产出不变: 胶水 2 个, 产量只由骨头决定, 水只是介质。 */
@@ -292,12 +299,19 @@ module Bin2Recipe
         {
             item 1 [Base.Plank],
             /* 2026-10-24 修(主模组线): 水量 1.0 -> 0.5。
-               原来 1.0 升, 但绑着的这行有 4 种锅装不下:
+               原来 1.0 升, 而绑着的这行 6 种锅里有 2 种装不下:
                Base.Saucepan / Base.SaucepanCopper 的 FluidContainer Capacity=0.6
-               (weapon.txt:4471 / :4529), 引擎要求 container.getAmount() >= amount + extra
+               (weapon.txt 的 item 行 :4471 / :4529, Capacity 行 :4524 / :4581), 引擎要求 container.getAmount() >= amount + extra
                (extra = 本轮已排队要用的量, 不是容差), 玩家也灌不进 1 升
                (灌水 UI 上限 = capacity - 锅里已有的量, 而 capacity 只有 0.6, 灌满也不到 1.0)
                => 这 2 种锅做不出造纸。
+               6 种锅的 FluidContainer Capacity 与出处(游戏 42.21 media/scripts/generated/items):
+                 平底煮锅 Base.Saucepan=0.6 (weapon.txt item :4471 / Capacity :4524)
+                 铜平底煮锅 Base.SaucepanCopper=0.6 (weapon.txt item :4529 / Capacity :4581)
+                 蒸煮锅 Base.Pot=1.5 (normal.txt item :4008 / Capacity :4030)
+                 粗制蒸煮锅 Base.PotForged=1.5 (normal.txt item :1602 / Capacity :1624)
+                 水壶 Base.Kettle=1.5 (normal.txt item :4112 / Capacity :4132)
+                 铜制水壶 Base.Kettle_Copper=1.5 (normal.txt item :4137 / Capacity :4156)
                取 0.5 则 6 种锅全部装得下(0.6 升的平底煮锅也够),
                与制盐(Bin2MakeSalt, 0.5 升, 同样 6 种锅)口径一致。
                产出不变: 纸张 12 张, 产量只由木板决定, 水只是介质。 */
