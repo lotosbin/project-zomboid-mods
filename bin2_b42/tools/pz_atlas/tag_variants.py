@@ -134,6 +134,35 @@ CN_NAMES = {
 }
 
 
+
+def _duplicate_check():
+    """找出被定义了多次的 item ID，并逐条比较各次定义的 Tags 内容。
+
+    ★ 「按 ID 归并」是有损操作 ⇒ 闭合验法证明不了「归并丢的那几条内容对不对」
+    ⇒ 必须逐条比对：两条定义内容不同 ⇒ 归并就是「任选其一」⇒ 那才是会污染结论的真问题。
+    """
+    import collections
+
+    d = items_dir()
+    seen = collections.defaultdict(list)
+    for p in sorted(os.listdir(d)):
+        if not p.endswith(".txt"):
+            continue
+        text = open(os.path.join(d, p), encoding="utf-8", errors="replace").read()
+        for iid, a, b in brace_blocks(text):
+            body = text[a:b]
+            if not re.search(r"^\s*Tags\s*=", body, re.M):
+                continue
+            m = TAGS_RE.search(body)
+            if m:
+                seen[iid].append(tuple(re.findall(r"base:[a-z]+", m.group(1))))
+    out = []
+    for iid, defs in sorted(seen.items()):
+        if len(defs) > 1:
+            out.append((iid, len(defs), all(x == defs[0] for x in defs)))
+    return out
+
+
 def self_test(ids, total_blocks, blocks_with_tags):
     """★ 自检必须双向自证：坏的时候要叫，好的时候不能叫。"""
     print("== 自证（双向）==")
@@ -169,6 +198,21 @@ def self_test(ids, total_blocks, blocks_with_tags):
         % (sorted(chisel), "✔（已知答案样本）" if good else "✗ 期望 %s" % sorted(expect))
     )
     ok = ok and good
+
+    # ②' ★ 重复定义的 item ID：两条定义的内容必须逐条相同（否则归并是「任选其一」）
+    #      —— 闭合验法证明不了这个，只能逐条比。
+    dup_report = _duplicate_check()
+    if dup_report:
+        print("  重复定义的 item ID（两条定义内容相同？）：")
+        for iid, n, same in dup_report:
+            print(
+                "    %-28s ×%d  两条定义内容%s"
+                % (iid, n, "相同 ✔" if same else "不同 ✗ ★ 归并会任选其一")
+            )
+            if not same:
+                return False
+    else:
+        print("  重复定义的 item ID：无 ✔")
 
     # ③ 坏解析器必须给出不同的（错的）结果 ⇒ 证明本实现确实在做事
     #    坏切法：非贪婪到第一个分号 ⇒ 凿位变 0 种（当晚实测的假 0）
