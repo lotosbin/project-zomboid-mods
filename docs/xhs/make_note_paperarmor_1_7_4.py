@@ -54,6 +54,36 @@ VERSION = mod_version()
 
 FILES = ["1-缺口.png", "2-纸胸甲.png", "3-纸护臂与海绵.png", "4-说明.png"]
 
+# ── 标题与正文（1.7.4 口径的「下次发用」稿）────────────────────────
+# ★ 与已发布那篇（笔记素材-纸甲/文案.md，1.7.3 口径）的关系：
+#   已发布篇正文写的是 1.7.3 的口径（造纸 1 升水、「期刊护甲」）；
+#   这一版是**下一次要发的那篇**：造纸水量已是 0.5 升、物品名统一成官方名「杂志」。
+#   ⇒ 已发布留档一个字不改（改不动、也不该改）；差异只在这一篇里说。
+NOTE_TITLE = "僵毁B42纸张能造了，还能做护甲"  # 平台标题上限 20 字（不含空格）
+
+NOTE_BODY = """上一版我给纸张做了一条造纸（1 木板 + 1 锅具 + 1 升水 → 12 张）。这次 1.7.4 把纸往下一步推：纸能做护甲了，顺带把「海绵」也补上了。
+
+先说纸甲。游戏里本来就有杂志护甲这条路（8 本杂志 + 4 卷管道胶带 → 杂志胸甲），我照着同样的代价给纸张开了一条：
+
+· 制作纸胸甲 → 12 纸张 + 4 管道胶带 → 1 杂志胸甲（缝纫 1 级，任意表面，100 秒）
+· 制作纸护臂 (左) → 4 纸张 + 2 管道胶带 → 1 杂志护臂 (左)（手持，100 秒）
+
+名字要说清：配方叫「制作纸胸甲」，做出来的是游戏原本那件「杂志胸甲」——不是新物品。纸的代价也照旧继承原版：纸甲沾水即毁，护臂一件就碎。原版那两条杂志护甲我没动。
+
+12 张纸是按一次造纸的产量定的：一次造纸正好 12 张，做一件胸甲刚好用完，不用为一件甲反复造纸。
+
+再说海绵。原版「海绵」只有搜刮和杂物两条来路，可防毒面具的两条配方都要吃它（制作防毒面具滤芯、更换过滤器，各 1 块，**两条都得先学会**），多人档里很容易不够分。1.7.3 加了一条：
+
+· 拆枕头取海绵 → 1 枕头 + 1 把剪刀或锋利刀（保留，会磨损）→ 2 海绵（手持，30 秒）
+
+一个枕头正好够两次滤芯。枕芯本来就是海绵/纤维填充，所以这条路是「拆」不是「造」——原版海绵没有能对应的原料，硬造反而没依据。
+
+这三样的配方都只过了游戏自带的脚本解析器（16 条配方全部解析通过），我还没在游戏里真做过一件。等你在合成面板里看到它们、真做出来，才算数。
+
+模组：bin2 扩展（bin2_extension），工坊搜「bin2's B42 mods」，条目号 3628652563，需要 Build 42.21.0 以上。
+
+#僵尸毁灭工程 #僵毁 #projectzomboid #僵毁mod #B42 #生存游戏 #单机游戏 #游戏模组"""
+
 
 # ── 卡 1：原版能拿杂志做护甲，纸张做不了 ─────────────────────────
 def card1(out):
@@ -204,6 +234,64 @@ def card4(out):
     img.save(os.path.join(out, FILES[3]))
 
 
+def write_copy(out):
+    """写文案.md —— **发布工具（发布笔记.js --docs）必须读它**，缺了整篇发不出去。
+    （2026-10-24 我发现：本稿原先只出 4 张 PNG、不写文案.md ⇒
+      `node 发布笔记.js --docs 笔记素材-纸甲-1_7_4 --fill` 报「读不到文案」。)"""
+    with open(os.path.join(out, "文案.md"), "w", encoding="utf-8") as f:
+        f.write("# 小红书笔记文案（bin2 扩展 · 纸甲 + 拆枕头取海绵，1.7.4 口径）\n\n")
+        f.write("> **这是「下次发用」的稿**（1.7.4 口径）。已发布那篇（1.7.3 口径）在 "
+                "`docs/xhs/笔记素材-纸甲/`，**留档一个字不改**。\n")
+        f.write("> 两处差异：① 造纸水量已是 **0.5 升**（1.7.4 改的，1 升水那是 1.7.2/1.7.3 的数）；"
+                "② 物品名统一成官方名「**杂志**」（「期刊」在本体 CN 全表 0 命中 ⇒ 玩家搜不到）。\n\n")
+        f.write("## 标题（%d 字）\n\n%s\n\n" % (len(NOTE_TITLE.replace(" ", "")), NOTE_TITLE))
+        f.write("## 正文\n\n%s\n\n" % NOTE_BODY)
+        f.write("## 配图（按顺序上传，共 4 张）\n\n")
+        for i, n in enumerate(FILES, 1):
+            f.write("%d. %s\n" % (i, n))
+        f.write("\n## 事实来源（都自己核过）\n\n")
+        f.write("- **配方本体**：`bin2_b42/Contents/mods/bin2_extension/42.19.0/media/scripts/recipes/"
+                "bin2_Recipes.txt` —— `Bin2MakePaperArmorBody`：`time=100`、"
+                "`timedAction=CraftArmourPiece`、`category=Tailoring`、`SkillRequired=Tailoring:1`、"
+                "`Tags=AnySurfaceCraft`，输入 `item 12 [Base.SheetPaper2]` + `item 4 [Base.DuctTape]`，"
+                "输出 `item 1 Base.Cuirass_Magazine`；`Bin2MakePaperArmorForearm`：`Tags=InHandCraft`，"
+                "输入 `item 4 [Base.SheetPaper2]` + `item 2 [Base.DuctTape]`，输出 "
+                "`item 1 Base.VambraceMagazine_Left`；`Bin2MakeSponge`：`time=30`、"
+                "`category=Tailoring`，输入 `item 1 [Base.Pillow]` + "
+                "`item 1 tags[base:scissors;base:sharpknife] mode:keep flags[MayDegradeLight]`，"
+                "输出 `item 2 Base.Sponge`\n")
+        f.write("- **中文配方名**（模组自带 `media/lua/shared/Translate/CN/Recipes.json`）："
+                "`Bin2MakePaperArmorBody`=制作纸胸甲、`Bin2MakePaperArmorForearm`=制作纸护臂 (左)、"
+                "`Bin2MakeSponge`=拆枕头取海绵\n")
+        f.write("- **物品中文名**（游戏自带 `media/lua/shared/Translate/CN/ItemName.json`，"
+                "键带 `Base.` 前缀）：`Base.Cuirass_Magazine`=杂志胸甲、"
+                "`Base.VambraceMagazine_Left`=杂志护臂 (左)、`Base.Pillow`=枕头、`Base.Sponge`=海绵、"
+                "`Base.DuctTape`=管道胶带、`Base.SheetPaper2`=纸张、"
+                "`Base.Magazine`=杂志\n")
+        f.write("- **★★ 名词口径（2026-10-24 订正）**：官方名是「**杂志**」（`Base.Magazine`）；"
+                "**「期刊」在本体 CN 全表（5138 条）里 0 命中** ⇒ 「期刊」是自造词、玩家搜不到 ⇒ "
+                "**对外只写「杂志」**\n")
+        f.write("- **原版杂志护甲**（游戏自带 `generated/recipes/recipes_tailoring_armor.txt`）："
+                "`MakeBodyMagazineArmor` 输入 `item 8 tags[base:magazine]`（**8 本杂志**）；"
+                "`MakeForearmMagazineArmor` 输入 `item 1 tags[base:magazine]`（1 本杂志）"
+                "——**本模组没改这两条**，只是\"往既有体系补一条纸的路\"\n")
+        f.write("- **海绵的两口消耗**（游戏自带 `generated/recipes/recipes_gasmasks.txt`）："
+                "`MakeCraftedGasMaskFilter`=制作防毒面具滤芯、`RechargeFilters`=更换过滤器，"
+                "两条**都带 `NeedToBeLearn=true`**（要先学会）⇒ 对外口径「海绵可用于防毒面具滤芯"
+                "（需先学会对应配方）」，**不许写\"枕头的完美去处\"**\n")
+        f.write("- **解析校验**：16 条配方全部 `: OK`、`ALL RECIPES PARSED`、exit 0\n")
+        f.write("\n## 发布前待核（闸门清单）\n\n")
+        f.write("- [ ] **线上版本**：远端 `GetPublishedFileDetails(3628652563)` 的 `time_updated` 变新"
+                "（技术侧读、带时刻），或 @human 明说已上传；**两条都没有就不发**\n")
+        f.write("- [ ] `node 发布笔记.js --title-check --docs <本目录>`：标题 **%d 字** ≤ 20（去空格口径）\n"
+                % len(NOTE_TITLE.replace(" ", "")))
+        f.write("- [ ] 正文逐字一致（`--fill` 后回读比对）；**不许出现\"实测可用/亲测能做出来\"**\n")
+        f.write("- [ ] 话题 8 个与前几篇同一组，插成**真话题**（先 `--dry` 查存在性）\n")
+        f.write("- [ ] 配图 4 张与 `## 配图` 段逐行一致（生成后核张数＝4）\n")
+        f.write("- [ ] 发完回读「笔记管理」：状态、noteId（**别拿按后那一瞬 URL 的 id**）\n")
+        f.write("- [ ] 同一天不连发两条\n")
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else OUT_DEFAULT
     os.makedirs(out, exist_ok=True)
@@ -211,7 +299,11 @@ def main():
     card2(out)
     card3(out)
     card4(out)
-    print(f"已生成 4 张到 {out}（模组版本 {VERSION}）")
+    write_copy(out)
+    print(f"已生成 4 张＋文案.md 到 {out}（模组版本 {VERSION}）")
+    for n in FILES + ["文案.md"]:
+        p = os.path.join(out, n)
+        print("   %-18s %s" % (n, ("%d bytes" % os.path.getsize(p)) if os.path.exists(p) else "缺失"))
 
 
 if __name__ == "__main__":
