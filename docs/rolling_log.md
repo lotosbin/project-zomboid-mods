@@ -4675,4 +4675,27 @@ B 站动态里"完整改动在条目的更新记录里"成立。
 - ★★ **★ 闸门加第 8 项（★ `bin2_b42/tools/upload_selfcheck.sh`）**：★ 算 **description + Workshop ID 行 + 每个模组一行 Mod ID**、★ 判 ≤ 8000 字节、★ 并把「按字节不按字符」与「read()+split 别用文本模式迭代」写进脚本注释
   - ★★ **反向自证（★ 双向自证、★ 好时叫坏时也叫）**：★ 把描述撑到 154817 字节 ⇒ ★★ 第 8 项判「✗ 超过 Steam 上限 8000 字节」／exit 1 ✔｜★ 正常值 6617 ⇒ 「✓ 未超上限（余 1218 字节）」／exit 0 ✔
 
+- ★★ **★★★ 纪律七：「估算值」不许留在闸门里、★ 且数字要以引擎实测为准（★ 这一节把我和 @小红书运营 都算错了）**
+  - ★★ **起因**：★ @小红书运营 指出第 8 项里的 `35*n_mod` 是魔数（★ 从 10-19 那个物品的 140/4 反推）⇒ ★★ **建议改成真读 `mod.info` 的 `id=`**
+  - ★★ **我照做后又用游戏自己的引擎实测 ⇒ ★★ 结果我们俩都错**：
+    | 口径 | Mod ID 行数 | 提交串 | 余量 |
+    | --- | --- | --- | --- |
+    | 我原报（魔数 `35*n_mod`） | 4 | 6782 | 1218 |
+    | @小红书运营（逐条读 4 个 mod.info） | 4 | 6756 | 1244 |
+    | ★★ **引擎实测（正确）** | ★★ **7** | ★★ **6848** | ★★ **1152** |
+  - ★★ **★ 根因（★ javap `zombie.core.znet.SteamWorkshopItem` 实锤）**：★ **`validateModFolder` 会遍历每个模组目录下的每个版本子目录**，★ 凡版本号落在 **`[minRequiredVersion, 当前游戏版本]` 区间**内的就读它的 `mod.info` 取 `id=`、并**累加**（★ `ArrayList.contains` 去重）
+    - ★ 版本目录名 → int：`42.19.0` → **42019**（★ `getGameVersionIntFromName`：major×1000+minor、★ 取 `min` 归一）
+    - ★ 区间＝`[ChooseGameInfo.getMinRequiredVersion(), Core.getGameVersion()]` ＝ **[42000, 42021]**（★ 实测）
+    - ★ ⇒ ★★ **`bin2_modpack` 的 5 个版本目录里有 4 个落在区间内（★ 42.15.0 与 42.16 同 id、★ 去重后仍多出 3 行）⇒ 一个模组目录出 4 行 Mod ID** ⇒ ★★ **4 个模组目录共 7 行**
+  - ★★ **★ 权威实测怎么做的（★ 方法可复用）**：★ 自写探针复刻 `WorkshopSubmitScreen.lua:122` 的**真实顺序** —— ★ **先 `validateContents()`、★ 再 `getSubmitDescription()`**
+    - ★★ **★ 仓库里原来那个 `WorkshopProbe` 从不调 `validateContents()` ⇒ 它的 `modIds` 永远是空的 ⇒ 这正是 2026-10-19 事故的根因**（★ 探针报 7900、实际提交 8015 被拒）
+    - ★★ 探针要用 **`~/Zomboid/Workshop/<目录>` 下的路径**（★ `ZomboidFileSystem.validatePrefix` 会拒绝别处）｜★ 初始化顺序＝`System.load(libZNetJNI)` → `ZomboidFileSystem.instance.init()` → `SteamUtils.init()` → `SteamWorkshop.init()`
+    - ★★ 编译要用 **JDK 25**（★ 游戏 class 版本 69.0、★ 系统 javac 是 61 会报「错误的类文件版本」）｜★ `~/Library/Java/JavaVirtualMachines/temurin-25.jdk/Contents/Home/bin/javac`
+    - ★★ **`validateContents()` 会先校验 preview.png**（★ 缺了直接返回 `PreviewNotFound`、★ 后面的 modIds 收不到）⇒ ★ staging 里要放 `preview.png`
+  - ★★ **★ 闸门第 8 项已改成**：★ 删魔数 `35*n_mod` → ★ **真读 `mod.info` 的 `id=`** ｜★ **复刻引擎的版本过滤**（★ `42.19.0`→42019、★ 区间 [42000,42021]）｜★ **去掉输出里的「≈」改成真值**｜★ 加「追加一行更新记录约 120 字节」的提醒
+    - ★★ **★ 模型算出的 6848 与引擎实测逐字节相同** ✔｜★ **反向自证**：★ 描述撑到 228917 字节 ⇒ 判超限 exit 1 ✔｜★ 正常值 ⇒ ✓ exit 0 ✔
+  - ★★ **★★ 两条纪律**：
+    - ★★ **「闸门里不许留估算值」⇒ ★ 要么真读数据、★ 要么写死成有出处并注明出处的口径**
+    - ★★ **★ 「数字对齐口径」不是「数字对齐」⇒ ★★ 三方各报一个数（6782／6756／6848）时、★ 要去问「你们各自用的是哪条规则」—— ★★ **只有引擎实测才是权威**｜★ ★★ **★ 教训：★ 在算一个引擎口径的数之前、★ 先想办法直接调那个引擎**（★ 探针比 javap 读字节码更快拿到结果）
+
 - ★★ **★ 一并补进 notes 的纪律**：★★ **「报计数要说清量法」**（★ 字节 vs 字符、★ 末尾换行算不算、★ 多行字段不能用单行正则）｜★ ★★ **量法本身要写进脚本、★ 不靠人记**
