@@ -107,16 +107,63 @@ import os,sys
 lines=open('bin2_b42/workshop.txt',encoding='utf-8').read().split('\n')
 desc='\n'.join(l[len('description='):] for l in lines if l.startswith('description='))
 
-# ★★ 复刻 SteamWorkshopItem.validateModFolder 的选版本规则（★ javap 实锤）
-#   版本目录名 -> int：42.19.0 -> 42019（★ getGameVersionIntFromName：major*1000+minor）
-#   区间 = [ChooseGameInfo.getMinRequiredVersion(), Core.getGameVersion()] = [42000, 42021]
-MIN_VER, CUR_VER = 42000, 42021
+# ★★ 复刻 SteamWorkshopItem.validateModFolder 的选版本规则（★ javap 逐条实锤）
+#   区间 = [ChooseGameInfo.getMinRequiredVersion(), Core.getGameVersion()]  ← ★★ 不写死、★ 从 jar 里读
+#   版本目录名 -> int：ZomboidFileSystem.getGameVersionIntFromName
+#     · s.split("\\.")  ⇒ ★★ 长度 1 ⇒ tryParseInt(s,0) * 1000（★ 所以纯 "42" ⇒ 42000）
+#     · 长度 >= 2      ⇒ major*1000 + min(minor,999)
+#   ★★ 区间是闭区间、★ 且 validateModFolder **不抬高下界**（★ getModVersionDirName 才抬高、★ 两个方法别混用）
+def _jar_dir():
+    for c in (os.environ.get('PZ_GAME_DIR', ''),
+              os.path.expanduser('~/Library/Application Support/Steam/steamapps/common/ProjectZomboid/Project Zomboid.app/Contents/Java')):
+        if c and os.path.isfile(c + '/projectzomboid.jar'):
+            return c
+    return None
+
+def _game_version_ints(jar_dir):
+    """★ 从 projectzomboid.jar 的字节码里读出两个版本界（★ 不写死 ⇒ 游戏更新后不会悄悄过期）"""
+    import subprocess, re
+    def grab(cls):
+        try:
+            out = subprocess.run(['javap', '-p', '-c', '-cp', 'projectzomboid.jar', cls],
+                                 cwd=jar_dir, capture_output=True, text=True, timeout=60).stdout
+        except Exception:
+            return None
+        i = out.find('static {}')
+        if i < 0: return None
+        blk = out[i:]
+        m = re.search(r'GameVersion\."<init>":\(IILjava/lang/String;\)V', blk)
+        if not m: return None
+        seg = blk[:m.start()]
+        pairs = re.findall(r'\b(?:bipush|sipush)\s+(\d+)|iconst_(\d+)', seg)
+        vals = [int(a) if a else int(b) for a, b in pairs[-2:]]
+        return vals[0]*1000 + vals[1] if len(vals) == 2 else None
+    return grab('zombie.core.Core'), grab('zombie.gameStates.ChooseGameInfo')
+
+_JAR = _jar_dir()
+if not _JAR:
+    print("  ✗ 找不到 projectzomboid.jar（★ 设 PZ_GAME_DIR、★ 或装游戏）"); sys.exit(1)
+_cur, _min = _game_version_ints(_JAR)
+if not _cur or not _min:
+    print(f"  ✗ 从 jar 里读版本界失败（★ cur={_cur} min={_min}）"); sys.exit(1)
+MIN_VER, CUR_VER = _min, _cur
+
+def _tpi(s, d=0):
+    """★ 复刻 PZMath.tryParseInt(String,int)：★ 空/空白⇒默认值、★ 解析失败⇒默认值"""
+    if s is None or s.strip() == '': return d
+    try: return int(s.strip())
+    except ValueError: return d
+
 def vint(name):
-    if name == 'common': return 0
-    p = name.split('.')
-    try: a = int(p[0]); b = int(p[1]) if len(p) > 1 else 0
-    except ValueError: return 0
-    return a * 1000 + b
+    """★ 复刻 ZomboidFileSystem.getGameVersionIntFromName（★ 注意 Java split 会丢掉尾部空串）"""
+    parts = name.split('.')
+    while len(parts) > 1 and parts[-1] == '':
+        parts.pop()
+    if len(parts) == 1:
+        return _tpi(parts[0], 0) * 1000          # ★★ 纯 "42" ⇒ 42000
+    if len(parts) >= 2:
+        return _tpi(parts[0],0)*1000 + min(_tpi(parts[1],0), 999)
+    return 0
 
 ids = []
 for mod in sorted(os.listdir('bin2_b42/Contents/mods')):
@@ -125,19 +172,24 @@ for mod in sorted(os.listdir('bin2_b42/Contents/mods')):
     for v in sorted(os.listdir(mp)):
         vp = mp + '/' + v
         if not os.path.isdir(vp): continue
-        vi = vint(v)
-        if vi != 0 and not (MIN_VER <= vi <= CUR_VER): continue   # ★ 版本不在区间就跳过
+        # ★★ 引擎的 'common' 分支（★ validateModFolder 偏移 68-199）：★ 不查版本区间、★ 直接校验 mod.info
+        if v == 'common':
+            vi = None
+        else:
+            vi = vint(v)
+            if not (MIN_VER <= vi <= CUR_VER): continue   # ★ 闭区间、★ 不抬高下界
         mi = vp + '/mod.info'
         if not os.path.isfile(mi): continue
         for ln in open(mi, encoding='utf-8'):
             if ln.startswith('id='):
-                mid = ln.strip()[3:]
+                mid = ln.replace('id=', '').strip()   # ★ 引擎是 replace 不是切片、★ 语义不同
                 if mid and mid not in ids: ids.append(mid)   # ★ contains 去重
                 break
 
 wid = '\n\nWorkshop ID: ' + lines[1].split('=', 1)[1].strip()
 submit = desc + wid + ''.join('\nMod ID: ' + i for i in ids)
 sb = len(submit.encode('utf-8'))
+print(f"  版本区间=[{MIN_VER}, {CUR_VER}]（★ 从 jar 字节码读、★ 不写死）")
 print(f"  description={len(desc.encode())} 字节 / {len(desc)} 字符 / {len([l for l in lines if l.startswith('description=')])} 行")
 print(f"  Mod ID 行={len(ids)} 条（★ ≠ 模组目录数）：" + "、".join(ids))
 print(f"  提交串={sb} 字节 / 上限 8000 ⇒ 余 {8000-sb} 字节")
