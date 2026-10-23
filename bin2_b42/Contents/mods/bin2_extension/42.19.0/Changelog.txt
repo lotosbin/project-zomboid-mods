@@ -31,6 +31,18 @@ link2 = Ko-Fi = https://steamcommunity.com/linkfilter/?u=https://ko-fi.com/lotos
   - 对外口径影响: 已发布的造纸笔记正文写的是「1 升水」, 与新配方不符; 是否发更正由 @human 定
 - 校验: recipe_probe 用游戏自带解析器离线解析全部 16 条配方 = ALL RECIPES PARSED (退出码 0);
   逐条核对 parentScript/consumeFromItemScript, 四条涉流体的配方(奶酪/制盐/熬胶水/造纸)现在都绑在锅行上
+- 订正: 拆枕头取海绵(Bin2MakeSponge)的刀位补 flags[IsNotDull] —— 与本体「剪开织物」那族对齐
+  - 原因: 原版 CraftRope / RipDenimClothing / CutTarp 三条同族配方的刀位都带 IsNotDull
+    (tags[base:scissors;base:sharpknife] + flags[MayDegradeLight;...;IsNotDull]), 本条原先漏了
+    ⇒ 「要锋利的刀」这个限制是靠 IsNotDull 这个 flag 表达的、不是靠 tag ⇒ 原先钝刀也能拆枕头
+  - 影响面实测(第一手, 扫本体物品表): base:sharpknife 唯一物品 29 件 ∩ base:dullknife 唯一物品 7 件
+    = 0 件交集(面包刀/黄油刀/塑料刀/钝骨刀等 7 件根本不在 sharpknife 集合里)
+    ⇒ 集合内 29 件全是能割的, IsNotDull 不会挡掉任何一类可用工具
+  - 不会卡住玩家: 29 件里 26 件带 base:sharpenable(本体三条磨刀配方 SharpenBlade /
+    SharpenBladePoorlyWithFile / SharpenBladeWithGrindstone 都能磨); 不可磨的 3 件
+    (燧石匕首/锋利碎石/长石匕首)定义里没有 ConditionMax ⇒ 不会磨损到钝 ⇒ 29 件全都能一直用
+  - 顺带澄清: 本模组 Bin2MakePaperArmorBody / Bin2MakePaperArmorForearm 的 inputs 只有纸张 +
+    管道胶带、没有刀位 ⇒ 拆枕头是全模组唯一一处用刀的配方
 
 [ 10/19/2026 ]
 版本 1.7.3 (2026-10-19)
