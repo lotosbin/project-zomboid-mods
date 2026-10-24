@@ -15,7 +15,8 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_MOD="$(cd "$HERE/../.." && pwd)"
+REPO_MOD="$(cd "$HERE/../.." && pwd)"        # ★ ＝ <repo>/bin2_b42
+export REPO_ROOT="$(cd "$REPO_MOD/.." && pwd)"   # ★ ★ 仓库根（★ 给内嵌 python 定位 bin2_b42/tools 用）
 
 GAME_DIR="${PZ_GAME_DIR:-$HOME/Library/Application Support/Steam/steamapps/common/ProjectZomboid}"
 JAVA_DIR=""
@@ -45,7 +46,30 @@ done
 # 待校验的配方脚本
 FILES=("$@")
 if [ "${#FILES[@]}" -eq 0 ]; then
-  FILES=("$REPO_MOD/Contents/mods/bin2_extension/42.19.0/media/scripts/recipes/bin2_Recipes.txt")
+  # ★★ 写死 "42.19.0" 的后果是「静默读旧目录」：★ 下一个版本目录一加、探针还在跑、但读的是旧配方
+  # ⇒ ★★ 这里按**引擎的选目录规则**算（★ pz_gate_common.select_version_dir、★ 与游戏加载的一致）
+  _vd="$(python3 - <<'PY' 2>/dev/null
+import os,sys
+sys.path.insert(0, os.path.join(os.environ['REPO_ROOT'], 'bin2_b42', 'tools'))
+import pz_gate_common as C
+gd=C.game_dir()
+if not gd: raise SystemExit(1)
+cur,mn=C.game_version_ints(gd)
+if not cur or not mn: raise SystemExit(1)
+mod_dir=os.path.join(os.environ['REPO_ROOT'],'bin2_b42','Contents','mods','bin2_extension')
+sel,ties=C.select_version_dir(mod_dir,mn,cur)
+if not sel: raise SystemExit(1)
+if len(ties)>1:
+    print(f"★ ★★ 版本目录并列（★ {ties}）⇒ 引擎侧本身不确定、★ 不默默挑一个", file=sys.stderr)
+    raise SystemExit(2)
+print(sel)
+PY
+)"
+  if [ -z "$_vd" ]; then
+    echo "★ ★★ 算不出当前版本目录（★ 设 PZ_GAME_DIR、★ 或检查 mod 目录）" >&2
+    exit 1
+  fi
+  FILES=("$REPO_MOD/Contents/mods/bin2_extension/$_vd/media/scripts/recipes/bin2_Recipes.txt")
 fi
 
 STAGE_DIR="$JAVA_DIR/media/scripts/generated/recipes"
