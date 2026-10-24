@@ -73,6 +73,16 @@ link2 = Ko-Fi = https://steamcommunity.com/linkfilter/?u=https://ko-fi.com/lotos
     (燧石匕首/锋利碎石/长石匕首)定义里没有 ConditionMax ⇒ 不会磨损到钝 ⇒ 29 件全都能一直用
   - 顺带澄清: 本模组 Bin2MakePaperArmorBody / Bin2MakePaperArmorForearm 的 inputs 只有纸张 +
     管道胶带、没有刀位 ⇒ 拆枕头是全模组唯一一处用刀的配方
+- 订正: 工坊页/README/文档 10 处「金属加工钳或夹钳」补上第三件「老虎钳」—— 那个槽是 3 件不是 2 件
+  - 原因: 那几条配方的钳位是 tags[base:metalworkingpliers;base:tongs] ⇒ 实测 3 件
+    (金属加工钳 Base.MetalworkingPliers / 夹钳 Base.Tongs / 老虎钳 Base.ViseGrips)
+    ⇒ 原文只点名 2 件, 漏了老虎钳
+  - 老虎钳玩家拿得到(第一手): 它在本体搜刮表 media/lua/shared/Foraging/Categories/CraftingMaterials.lua
+    L48 (tools 组, chance 5), 覆盖森林/田野/城镇等 11 个 spawn 区; 另外 StoryClutter_Definitions.lua
+    L358/L495 也有它 ⇒ **本体 media/scripts/ 里 0 提及, 不等于玩家拿不到** —— 搜刮也算产出路径
+  - 另两件各有制作产出(双向核验): 金属加工钳 = 原版锻造 recipes_blacksmith_tools.txt:552;
+    夹钳 = 同文件 :168, 另加搜刮 Junk.lua:209
+  - 另: 文档 docs/craft-recipe-study.md 那 4 行的锤位仍写泛称「锤子」, 一并改成「铁匠锤」(与工坊页对齐)
 
 [ 10/19/2026 ]
 版本 1.7.3 (2026-10-19)

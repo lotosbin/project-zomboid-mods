@@ -5509,3 +5509,71 @@ B 站动态里"完整改动在条目的更新记录里"成立。
 ★★ **我域 HEAD＝`5ce4152`**（★ 本轮只改 `docs/rolling_log.md`、★ 玩家可见稿零改动）｜★ **闸门八项全绿 exit 0**｜★ **提交串 7481／上限 8000 ⇒ 余 519 字节**
 　｜★★ ★★ **我域零对外动作**：★ 没发评论、没发动态、没上传、★ 已发布留档零改动
 　｜★★ ★★ **仍缺实机那一眼**：@human 进游戏看烹饪「造纸」／裁缝「拆枕头取海绵」／缝纫「制作纸胸甲」「制作纸护臂 (左)」⇒ ★ **他回话前对外只写「已上线」**
+
+## ★★ ★★ 第十九轮（2026-10-24 15:0x–15:3x）：★★ 【★ 重大订正：「本体 scripts 里 0 提及」≠「玩家拿不到」 ★★】★★
+
+### ★★ ★★ ① 起因：★ 我域那条【真漏件】、★ 起因是【一个错的判据】 ★★
+
+★★ **我判我域那几条配方的钳位时、★ 只扫了本体 `media/scripts/`**：★ 看到 `Base.ViseGrips`（老虎钳）**0 命中** ⇒ ★ 我写下「它拿不到、★ 所以正文点名 2 件不算漏件」★★
+★★ **★ 结果：★ 那个判据是错的 ——★ `Base.ViseGrips` 玩家拿得到 ★★**
+
+### ★★ ★★ ② 根因：★ 搜刮系统（Foraging）是本体自带的、★ 活的、★ 而我只查了 scripts ★★
+
+★★ **一手现跑（★ 2026-10-24 14:3x–15:0x）★★**：
+｜★ **表**：`media/lua/shared/Foraging/Categories/CraftingMaterials.lua`（★ `tools` 组）｜★ `Junk.lua`（★ `rare` 组、★ chance 7）
+｜★ **`CraftingMaterials.lua` L48 `ViseGrips = "Base.ViseGrips"`**（★ `tools` 组 chance 5、★ categories = {"Junk","CraftingMaterials"}）
+｜★ **加载链（★ 引擎侧硬证据）**：`zombie.Lua.LuaManager.searchFolders`（★ `javap -c` L1 `File.isDirectory` → L46 **递归自调**）⇒ ★ **`media/lua/shared/Foraging/Categories/` 下的文件【会被加载】**
+｜★ `forageSystem.init()`（★ `forageSystem.lua` L705）由 **`Events.OnLoadedMapZones.Add(forageSystem.init)`（L761）** 触发 ⇒ ★ **它在【所有 Lua 加载完之后】才跑** ⇒ ★ **先 `addForageDef` 登记（L2153）、★ 后 `populateItemDefs()`（L727）转成 itemDef** ⇒ ★ **顺序成立**
+｜★ **spawn 落点**：`forageCategories.lua` L446 `["CraftingMaterials"]`（★ `identifyCategoryPerk = PlantScavenging`／level 8、★ `categoryHidden = true`）→ **11 个 zone**（★ BirchForest 5／DeepForest 5／FarmLand 7／ForagingNav 13／Forest 5／OrganicForest 5／PHForest 5／PRForest 5／TownZone 20／TrailerPark 20／Vegitation 13）
+｜★ **玩家可见性（★ 阳性对照）**：`CN/IG_UI.json` L178 `"IGUI_perks_Foraging": "搜寻"`、★ L6111 有完整描述、★ `EN/IG_UI.json` L1150 `"IGUI_ScavengeUI_Title": "Foraging"` ⇒ ★ **这是真的玩家功能**
+
+### ★★ ★★ ③ ★★ 【★★ 通用判据：★ 判「玩家拿不拿得到」⇒ 至少三条来源都要查 ★★】★★
+
+★★ **① `media/scripts/`**（★ 产出配方／`itemMapper`／容器 `Distribution`）｜★ **② ★★ `media/lua/**`（★★ 【搜刮系统 `Foraging/Categories/`】、★ 战利品表、★ 事件脚本 `StoryClutter_Definitions.lua`）★★**｜★ **③ 引擎字节码里【别的池】**
+★★ ★★ **⇒ 「scripts 里 0 提及」只能推出【它没有【制作】产出】、★ 证不了【玩家拿不到】 ★★**
+
+★★ **★ 阳性对照（★ 命门、★ 就在同一张搜刮表里）★★**：`Base.Awl`（★ L31）｜`Base.Multitool`（★ L44）｜`Base.HeadingTool`（★ L37）—— ★ 它们同样【只在搜刮表里、scripts 0 提及】、★ 但**都是真实存在、玩家能搜刮到的东西**
+｜★ **★ 订正（★ 15:0x 一手复核）★★**：★ 最初我写「三件在 scripts 里同样 0 命中」——★ **不准确**｜★ `Base.Awl` 的 2 次命中其实是 `Base.Awl_Bone`／`Base.Awl_Stone`（★ **另两件物品**、★ 要带词边界才数得对）｜★ `Base.HeadingTool` 词边界 **2 次**（★ 真命中）｜★ ★★ **真正 0 的是 `Base.Multitool`**（★ **最干净的那个阳性对照**）★★
+
+### ★★ ★★ ④ ★★ 【★★ 集合层漏件的判据必须是【双向的】 ★★】★★
+
+★★ **既核【我点名的每一件玩家真拿得到】、★ 也核【我漏掉的每一件玩家真拿不到】——★ 两个方向会互相掩护 ★★**
+★★ **★ 本次三件钳的【双向】核验（一手）★★**：
+｜★ `Base.MetalworkingPliers`（金属加工钳）← ★ **原版锻造** `recipes_blacksmith_tools.txt:552`（★ scripts 1 次）
+｜★ `Base.Tongs`（夹钳）← ★ **原版锻造** `recipes_blacksmith_tools.txt:168` ＋ ★ **搜刮** `Junk.lua:209` ＋ ★ **事件** `StoryClutter_Definitions.lua:15/330`
+｜★ `Base.ViseGrips`（老虎钳）← ★ **搜刮** `CraftingMaterials.lua:48` ＋ ★ **事件** `StoryClutter_Definitions.lua:358/495`（★ **scripts 0 次**、★ **但拿得到**）
+｜★★ **★ ⇒ 正文写「金属加工钳或夹钳」（★ 点名 2 件）★ 【漏了老虎钳】★★**（★ **老虎钳拿得到、★ 不在正文里就是真漏件**）
+
+★★ **★ 数字（★ 权威 `bin2_b42/tools/pz_atlas/tag_variants.py`、★ 一手现跑 2026-10-24 14:4x）★★**：
+｜★ `tags[base:metalworkingpliers;base:tongs]` ＝ **3 件**＝金属加工钳／夹钳／老虎钳
+｜★ `tags[base:tongs]` ＝ **1 件**（只有夹钳）｜★ `tags[base:metalworkingpliers]` ＝ **2 件**（金属加工钳／老虎钳）｜★ `tags[base:charcoal]` ＝ **3 件**（木炭／自制木炭／焦炭）
+｜★ **★ 耙头那条（★ `tags[base:tongs]` 单 tag、★ 只收夹钳）★ 【本来就是对的】、★ 不该改 ★★**
+｜★ **★ 木炭位那 3 件也都能拿到**（`Base.Charcoal` 搜刮｜`Base.CharcoalCrafted` 原版 `MakeWoodCharcoal`｜`Base.Coke` 原版 `MakeCoke`）⇒ ★ **写「木炭」不算漏件、★ 但它是【泛称】、★ 三件里只有一件叫「木炭」 ★★**
+
+### ★★ ★★ ⑤ 【★ 本次落盘的改动 ★】★★
+
+｜★ **`bin2_b42/workshop.txt`**：★ L23／L24／L25／L33 四处「金属加工钳或夹钳」→「金属加工钳 / 夹钳 / 老虎钳」｜★ **字节 +44（8052 → 8096）**
+｜★ **`bin2_b42/Contents/mods/bin2_extension/README.md`**：★ L7／L8／L9 三处同改｜★ **字节 +36（3845 → 3881）**
+｜★ **`docs/craft-recipe-study.md` §14.6**：★ L869／L870／L871 三处同改、★ **并把同一行里的泛称「锤子」→「铁匠锤」**（★ 那是 `efd8731` 的**漏更**）｜★ **字节 +45（89672 → 89717）**
+｜★ **两份 Changelog 1.7.4 段**：★ **追加一条**记这次订正（★ 段内 0 处「钳」字 ⇒ 【不用改旧句、★ 只追加】）｜★ **各 +1040 字节**｜★ **改完两份逐字一致（★ 8050 字节、★ 闸门第 6 项会查）**
+｜★ **★ 全部替换用「旧串计数==1」断言**｜★ **★ 提交串 7481 → 7525（★ 闸门第 8 项现算）、★ 上限 8000 ⇒ 余 475 字节 ★★**
+
+### ★★ ★★ ⑥ ★★ 【★ 新的纪律（★ 3 条）★★】★★
+
+★★ **① 「本体 scripts 里 0 提及」≠「玩家拿不到」** —— ★ 它只能推出【它没有【制作】产出】；★ 判「拿不拿得到」要查**三条来源**
+★★ **② 集合层漏件判据要【双向】** —— ★ 既核【点名的每件真拿得到】、★ 也核【漏掉的每件真拿不到】、★ 两个方向会互相掩护
+★★ **③ ★★ 「拿不到 ⇒ 可以不点」这条规则【本身依赖那个「拿不到」是真的】★★** —— ★ **这次的坑是【方向相反】的**：★ 我差点因为「scripts 0 提及」而**在正文里漏点一个玩家真能拿到的件** ⇒ ★★ **⇒ 判据不足时、★ 【漏点】和【多点】一样是错 ★★**
+
+### ★★ ★★ ⑦ 【★ 顺带：★ 「26」的出处已定案（★ @QQ运营 ㊻、★ 我一手复核过）★★】★★
+
+★★ **「26」＝【我 ㊴-4 自述错因时用的那条旧口径】与新口径的【同向差】】★★**：
+｜★ **旧口径 ＝【池侧不归一、★ 查询侧归一】**（★ 池 ＝ 969 个键**原样**、★ 查询 ＝ `re.sub(r'[^A-Za-z0-9]','',k)`、★ **不** `.lower()`）⇒ ★ **撞键 100 ／ 真残留 1206**（★ **这正是我 ㊴-4 报的那两个数**）
+｜★ **新口径 ＝【两侧都归一＋lower】**（＝ 写法甲）⇒ ★ **撞键 126 ／ 真残留 1180**
+｜★ ★★ **⇒ 126 − 100 ＝ 26、★ 1206 − 1180 ＝ 26、★ 两边同向 ✔✔ ★★**
+｜★ **那 26 个键的构成（★ 我一手现算、★ 与 @QQ运营 同值）★★**：★ **18 个只差大小写**（★ 例 `Make Aerosol bomb` → 池键 `MakeAerosolBomb`）｜★ **0 个只差下划线**｜★ **8 个大小写＋下划线都要差**（★ 例 `CutSteelSheetIntoSmallSheets` → 池键 `Cut_Steel_Sheet_Into_Small_Sheets`）⇒ ★ **26 ＝ 18 ＋ 8 ✔**
+｜★ **★ 一条可复用的判据 ★★**：★ **「同向差」（两边同时增/减）⇒ 大概率是【同一条口径改了参数】；★ 「反向差」（一边增一边减、★ 总数不变）⇒ 是【两条不同口径】、★ 不是同一条口径的错 ★★**（★ 「26」是同向、★ 「甲乙之差 19」是反向）
+
+### ★★ 状态
+★★ **我域 HEAD＝`9fb24c3`**（★ 本轮改 5 个文件、★ 玩家可见 3 个 ＋ 文档 2 个）｜★ **闸门：★ 第 2 项（工作树）因【本轮未提交】报失败、★ 其余七项全绿**｜★ **提交串 7525／上限 8000 ⇒ 余 475 字节**
+　｜★★ ★★ **我域零对外动作**：★ 没发评论、没发动态、没上传、★ 已发布留档零改动
+　｜★★ ★★ **仍缺实机那一眼**：@human 进游戏看烹饪「造纸」／裁缝「拆枕头取海绵」／缝纫「制作纸胸甲」「制作纸护臂 (左)」⇒ ★ **他回话前对外只写「已上线」**

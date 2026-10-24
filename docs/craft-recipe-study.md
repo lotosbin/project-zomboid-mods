@@ -866,9 +866,9 @@ outputs { item 1 Base.Salt, }   /* 锅具 keep,不再重复产出 */
 /* 熬胶: 骨头 + 水 (原版只有搜刮/采集, 却有 9 条配方需要胶水) */
 Bin2MakeGlue        : 2 骨头 + 1 锅具 + 1 升水            → 2 胶水     (Cooking:2)
 /* 打造螺母与螺栓: 原版只能拆家具得到, 却有 33 条配方需要 (螺栓不可回炉) */
-Bin2MakeNutsBolts   : 1 木炭 + 1 金属料 + 锤子 + 金属加工钳或夹钳 → 6 螺母螺栓 (MetalWelding:1)
-Bin2MakeScrews      : 1 木炭 + 1 金属料 + 锤子 + 金属加工钳或夹钳 → 6 螺丝     (MetalWelding:1)
-Bin2MakeCircularSawblade : 2 木炭 + 1 金属板 + 锤子 + 金属加工凿 + 金属加工钳或夹钳 → 1 圆锯片 (MetalWelding:2)
+Bin2MakeNutsBolts   : 1 木炭 + 1 金属料 + 铁匠锤 + 金属加工钳 / 夹钳 / 老虎钳 → 6 螺母螺栓 (MetalWelding:1)
+Bin2MakeScrews      : 1 木炭 + 1 金属料 + 铁匠锤 + 金属加工钳 / 夹钳 / 老虎钳 → 6 螺丝     (MetalWelding:1)
+Bin2MakeCircularSawblade : 2 木炭 + 1 金属板 + 铁匠锤 + 金属加工凿 + 金属加工钳 / 夹钳 / 老虎钳 → 1 圆锯片 (MetalWelding:2)
 Bin2MakeHacksawBlade     : 1 木炭 + 1 小金属板 + 锤子 + 金属加工凿          → 2 手锯条 (MetalWelding:2)
 ```
 
