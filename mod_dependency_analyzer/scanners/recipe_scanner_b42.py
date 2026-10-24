@@ -38,6 +38,9 @@ import re
 from typing import Dict, List, Optional
 from dataclasses import dataclass, field
 
+# ★ ★★ 剥 PZ 脚本注释的共用实现（★ validate_recipes.py 也用它、★ 保证两边一致）
+from mod_dependency_analyzer.scanners.lua_comments import strip_lua_comments
+
 
 @dataclass
 class B42Input:
@@ -193,7 +196,15 @@ def _find_block_end(content: str, start: int) -> int:
 def parse_b42(content: str, default_module: str = "Base") -> List[B42Recipe]:
     """
     解析 B42 风格 .txt 全部 craftRecipe
+
+    ★ ★★ 先剥注释：★ PZ 的 `/* */` 块注释可以包住整行配方字段。
+      引擎自己的脚本加载器会跳过它们 ⇒ ★★ 离线解析器也必须跳过，
+      否则会把注释里的旧写法当成真的输入（★ 同型隐患：★ 注释里那行若以 flags[] 结尾
+      就会完全匹配 RE_ITEM_LINE、★ 静默混进输入表）。
+    ★ 剥法与 validate_recipes.parse_b42_recipe 共用一份（★ scanners/lua_comments.py）
+      ⇒ ★ 两个解析器对同一个文件给出同一张输入表。
     """
+    content = strip_lua_comments(content)
     results = []
 
     # 当前 module

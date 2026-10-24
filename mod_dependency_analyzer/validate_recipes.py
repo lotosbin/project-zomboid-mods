@@ -24,6 +24,9 @@ import logging
 from pathlib import Path
 from typing import Dict, List, Set, Tuple
 
+# ★ ★★ 剥 PZ 脚本注释的共用实现（★ 另一个解析器 recipe_scanner_b42 也用它、★ 保证两边一致）
+from mod_dependency_analyzer.scanners.lua_comments import strip_lua_comments
+
 logging.basicConfig(
     level=logging.INFO,
     format='%(levelname)s: %(message)s',
@@ -190,7 +193,15 @@ def check_json_duplicates(path: str) -> List[str]:
 
 
 def parse_b42_recipe(body: str) -> Dict:
-    """解析单个 B42 craftRecipe 块(body 是 {} 内的内容,不含 craftRecipe ID)"""
+    """解析单个 B42 craftRecipe 块(body 是 {} 内的内容,不含 craftRecipe ID)
+
+    ★ ★★ 先剥注释：★ PZ 的 `/* */` 块注释可以包住整行配方字段
+      （★ 例如 76f0637 留下的那段「原来这行是 item 1 [Base.Pot;...] ...」）。
+      引擎自己的 ScriptManager.Load() 会跳过它们 ⇒ ★★ 离线解析器也必须跳过，
+      否则会把注释里的旧写法当成真的输入 ⇒ 报「INPUT '...' 不在 PZ 物品表」这种假阳性。
+    ★ 剥法是共用的一份（★ scanners/lua_comments.py）⇒ ★ 两个解析器结果一致。
+    """
+    body = strip_lua_comments(body)
     info = {'id': None, 'time': None, 'tags': '', 'category': '',
             'timed_action': '', 'inputs': [], 'outputs': []}
 
@@ -326,6 +337,9 @@ def main():
     logger.info("=" * 60)
 
     all_errors = []
+    # ★ ★★ 每个出错文件一块：(抬头, 该文件的错误列表)
+    #   ★ 抬头【不计入】错误条数 —— ★ 改前把抬头也算进 N、★ 报出来的数虚高
+    error_blocks = []
 
     # 步骤 1: 索引 PZ 已知物品
     logger.info("\n[1/3] 索引 PZ 已知物品 ID ...")
@@ -349,7 +363,9 @@ def main():
     for jf in json_files:
         errs = validate_translation_json(jf)
         if errs:
-            all_errors.extend([f"[JSON] {jf}:"] + errs)
+            # ★ ★★ 抬头单独存、★ 不混进错误计数（★ 见 error_blocks 的注释）
+            error_blocks.append((f"[JSON] {jf}:", errs))
+            all_errors.extend(errs)
 
     # 步骤 3: 验证所有 recipe 文件
     logger.info("\n[3/3] 验证 recipe 文件 ...")
@@ -368,14 +384,20 @@ def main():
     for rf in recipe_files:
         errs = validate_recipe_file(rf, known_items)
         if errs:
-            all_errors.extend([f"[RECIPE] {rf}:"] + errs)
+            # ★ ★★ 同上：★ 抬头单独存、★ 不混进错误计数
+            error_blocks.append((f"[RECIPE] {rf}:", errs))
+            all_errors.extend(errs)
 
     # 输出结果
     logger.info("\n" + "=" * 60)
     if all_errors:
+        # ★ ★★ 报数只报【真错误条数】、★ 文件抬头不计入（★ 改前把抬头也算进 N、★ 计数虚高）
         logger.error(f"发现 {len(all_errors)} 个错误:")
-        for e in all_errors:
-            print(f"  {e}")
+        # ★ ★★ 抬头与它的错误配对打印（★ 保持「哪个文件的哪几条」这个可读性）
+        for hdr, errs_of_hdr in error_blocks:
+            print(f"  {hdr}")
+            for e in errs_of_hdr:
+                print(f"    {e.strip()}")
         if args.strict:
             sys.exit(1)
     else:
