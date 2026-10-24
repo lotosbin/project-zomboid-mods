@@ -12,10 +12,21 @@ link2 = Ko-Fi = https://steamcommunity.com/linkfilter/?u=https://ko-fi.com/lotos
     (tags[base:hammer;base:smithinghammer;base:ballpeenhammer]), 以及 L34 描述原版
     「组装超长工具」(AssembleLongerImplement) 装配配方时的那句「+ 锤子」
   - 实测(第一手, 扫本体物品脚本): 我域那 4 条的锤位共 6 件(圆头锤/圆头锤 (锻造)/
-    石锤/羊角锤/羊角锤 (锻造)/铁匠锤); 原版组装槽共 11 件(多出 木锤/短棒/石工锤/
-    石工锤 (锻造)/圆头锤 (锻造)/铁块钉头锤) ⇒ ★★ 两处都收「铁匠锤」(它带 base:hammer)
+    石锤/羊角锤/羊角锤 (锻造)/铁匠锤); 原版组装槽共 11 件(比我们多出的 5 件是 木锤/短棒/
+    石工锤/石工锤 (锻造)/铁块钉头锤) ⇒ ★★ 两处都收「铁匠锤」(它带 base:hammer)
   - 顺带澄清: 本模组 Bin2ForgeRakeHead(锻造耙头) 用的是 tags[base:smithinghammer]、
     工坊页那句「铁匠锤 / 夹钳 / 金属加工冲头做完原样保留」是对的、这次没动
+- 订正: 工坊页「中文化覆盖」那行去掉「照着能搜到」这句断言,改成只对这一个名字给搜索指令
+  - 原因: 那行说「括号里是这些模组在模组列表里显示的名字,照着能搜到」,而实测 7 个名字里
+    有 1 个搜不到自己 —— 「ERS – Energy Routing System - CN」
+  - 机理: 模组列表的搜索框判定是 Lua 模式匹配(string.find),不是字面比对;
+    名字里的「 - 」(空格-连字符-空格)里的连字符是懒惰量词,整串当模式时语义已变
+  - 实测(用游戏自己的 Kahlua VM 跑 string.find,同一段 Lua 代码照 ModSelectorModel.lua):
+    该补丁名 输全名 = MISS; 输「ERS – Energy Routing System」= HIT; 输「ERS」= HIT
+    (另外 6 个名字输全名全部 HIT —— 罪魁只有「 - 」那三个字符,不是「CN」两个字)
+  - 改法: 该名字后面加一句「在模组列表的搜索框里请输入「ERS – Energy Routing System」,
+    输全名搜不到自己」; 其余 6 个名字不动
+  - 顺带: 这条已在 docs/玩家可见名词表.md 第九之五节记着,工坊页这行一直没跟上
 - 修复: Bin2MakeCheese(做奶酪)实机做不出来 —— 奶被绑到了醋瓶上
   - 原因: `-fluid` 行绑定的是**紧挨着的上一条 item 行**。原来 `-fluid 1 [CowMilk;SheepMilk]`
     写在 `item 1 [Base.Vinegar2]` 下面,于是引擎把奶挂成了**醋瓶**的 consumeFromItemScript。
