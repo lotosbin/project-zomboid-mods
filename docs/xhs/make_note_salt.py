@@ -40,6 +40,10 @@ from make_note_lib import (  # noqa: E402
 )
 from PIL import ImageDraw  # noqa: E402
 
+# ★★ 同理、★ 写进「事实来源」段的**仓库**路径也不写死（★ 10-24 纪律八）
+#    ★ 注意区分：★ 这条指的是**仓库里**的配方本体；★ 「玩家手上那份 Steam 副本」的路径是
+#    ★ 另一回事（★ 那是已安装副本的实际位置、★ 写死是对的、★ 别改成仓库规则算）
+RECIPE_PATH = "bin2_b42/Contents/mods/bin2_extension/%s" % mn.mod_version_dir()
 OUT_DEFAULT = os.path.join(HERE, "笔记素材-制盐")
 
 # 6 种锅具：sprite 名 -> 游戏内中文名（后者核对 ItemName.json 与 manifest.json 的 cn）
@@ -264,7 +268,7 @@ def write_copy(out):
                 "输出里 `Base.Salt` 那行是「消耗 6 · 世界来源: 采集(JunkFood.lua)」、"
                 "`Base.SeasoningSalt` 是「消耗 5 · 同来源」⇒ 原版拿盐只有搜刮 / 采集两条路，"
                 "只有引擎与这份扫描说了算，不是常识\n")
-        f.write("- **配方本体**：`bin2_b42/Contents/mods/bin2_extension/42.19.0/media/scripts/recipes/"
+        f.write("- **配方本体**：`%s/media/scripts/recipes/" % RECIPE_PATH +
                 "bin2_Recipes.txt` 的 `Bin2MakeSalt`（6 个锅具 fullType + `-fluid 0.5 categories[Water]` "
                 "+ 木炭三种 + `outputs` 只留 `Base.Salt`）；配方中文名「制盐」取自同模组的 "
                 "`media/lua/shared/Translate/CN/Recipes.json`\n")

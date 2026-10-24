@@ -39,6 +39,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 #    当前算出来是 42.19.0、★ 行为与写死时完全一致、★ 但下一个版本目录一加也不会静默读旧目录。
 MOD_INFO = os.path.join(HERE, "..", "..", "bin2_b42", "Contents", "mods",
                         "bin2_extension", mod_version_dir(), "mod.info")
+# ★★ 同理、★ 写进「事实来源」段的**仓库**路径也不写死（★ 10-24 纪律八）
+RECIPE_PATH = "bin2_b42/Contents/mods/bin2_extension/%s" % mod_version_dir()
 
 
 def mod_version():
@@ -298,8 +300,8 @@ def main():
                 "**没有** `base:metalworkingpliers`/`base:tongs` ⇒ **玩家搜「钳子」拿到的那把做不了这五条配方**"
                 "（在 `media/scripts/generated/items/normal.txt` 的 `item Pliers` 块）\n")
         f.write("- 「新增 5 条」：git `aa9f32a` feat(bin2_extension): 补齐缺失配方 5 条,版本 1.7.0\n")
-        f.write("- 材料/产出/耗时/技能/中文名：`bin2_b42/Contents/mods/bin2_extension/42.19.0/"
-                "media/scripts/recipes/bin2_Recipes.txt` + `media/lua/shared/Translate/CN/Recipes.json`\n")
+        f.write("- 材料/产出/耗时/技能/中文名：`%s/media/scripts/recipes/bin2_Recipes.txt`"
+                " + `media/lua/shared/Translate/CN/Recipes.json`\n" % RECIPE_PATH)
         f.write("- 已上线：`appworkshop_108600.acf` timeupdated=1791812609（2026-10-12 21:43:29），"
                 "Steam 副本 mod.info 为 modversion=1.7.0\n")
         f.write("- 图标：`docs/xhs/游戏图标素材/`（pz_atlas 自 UI2.pack / UI.pack 导出，对应见 manifest.json）\n")

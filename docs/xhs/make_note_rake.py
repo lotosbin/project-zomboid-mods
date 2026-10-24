@@ -24,6 +24,10 @@ from make_note_lib import (  # noqa: E402
     font, wrap, icon, paste_icon, new_card, footer, draw_row, recipes_card,
 )
 
+# ★★ 同理、★ 写进「事实来源」段的**仓库**路径也不写死（★ 10-24 纪律八）
+#    ★ 注意区分：★ 这条指的是**仓库里**的配方本体；★ 「玩家手上那份 Steam 副本」的路径是
+#    ★ 另一回事（★ 那是已安装副本的实际位置、★ 写死是对的、★ 别改成仓库规则算）
+RECIPE_PATH = "bin2_b42/Contents/mods/bin2_extension/%s" % mn.mod_version_dir()
 OUT_DEFAULT = os.path.join(HERE, "笔记素材-耙头")
 
 # 配方本体：照抄 bin2_Recipes.txt 的 Bin2ForgeRakeHead（tags 写法 ⇒ 卡片上写的名字必须对得上 tag 的持有者）
@@ -234,7 +238,7 @@ def write_copy(out):
                 "（输入含 `Base.Rake`，`itemMapper` 里 `Base.RakeHead = Base.Rake`）；"
                 "另一条是搜刮（战利品表）。`recipes_improvised_weapons.txt` 的 `MakeRakeHeadWeapon` 是"
                 "**消耗**耙头做武器（`item 1 [Base.RakeHead]`），不是来源\n")
-        f.write("- **配方本体**：`bin2_b42/Contents/mods/bin2_extension/42.19.0/media/scripts/recipes/"
+        f.write("- **配方本体**：`%s/media/scripts/recipes/" % RECIPE_PATH +
                 "bin2_Recipes.txt` 的 `Bin2ForgeRakeHead` —— `time=500`、`SkillRequired=Blacksmith:7`、"
                 "`Tags=PrimitiveForge`、`inputs`: `item 4 tags[base:barstockquarter]` + "
                 "`item 5 tags[base:charcoal]` + `item 1 tags[base:smithinghammer] mode:keep` + "
