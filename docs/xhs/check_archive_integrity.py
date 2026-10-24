@@ -237,15 +237,27 @@ for path, base, mode in DOC_TARGETS:
     now = open(path, 'rb').read().decode('utf-8')
     oldb = git_show(base, path)
     if oldb is None:
-        print(f'? {path}: 基线 {base} 里没有这个文件（后来新建的）')
+        # ★ ★ 2026-10-24 09:5x：★ 留档在基线之后才新建（★ 合法）⇒ ★ 但【不能静默跳过】
+        #   ——★ 静默跳过＝这一项没验、★ 而闸门会把它算成「留档未被改动」
+        print(f'? {path}: 基线 {base} 里没有这个文件（★ 后来新建的、★ 不算改动）')
+        print('   ⇒ ★ ★ 但这一项【没有比过】、★ 记成「没验」（★ 不静默跳过）')
+        _check_broken = True
         continue
     old = oldb.decode('utf-8')
     if mode != 'body':
-        print(f'? {path}: 未知比较方式 {mode}')
+        # ★ ★ 2026-10-24 09:5x：★ 原来静默跳过 ⇒ ★ 配置写错了、★ 这一项【没验】
+        print(f'✗ {path}: 未知比较方式 {mode}（★ ★ 配置写错了、★ 这一项没验）')
+        _check_broken = True
         continue
     bn, bo = body(now), body(old)
     if bn is None or bo is None:
-        print(f'? {path}: 找不到「## 正文」段')
+        # ★ ★★★ 2026-10-24 09:5x（★ 我自己核出来的洞、★ @bin2_extension_mod_dev ④ 那条元教训的同型）：
+        #   ★ 这一处原来印「? 找不到「## 正文」段」然后 continue ⇒ ★★ 【exit 0】⇒
+        #   ★★ 闸门说「✓ 留档未被改动」——★ ★ 而留档的正文段其实已经被删掉或改名了
+        #   ★ ⇒ ★★ **「什么都没检到」和「全都正常」在输出上长得一样**（★ §㉙ 那个同型）
+        # ⇒ ★★ 修法：★ 留档的正文段找不到 ⇒ 那就是【留档被改动】⇒ _archive_changed
+        print(f'✗ {path}: 找不到「## 正文」段（★ ★ 留档的正文段被删掉或改名了 ⇒ 留档真被改动）')
+        _archive_changed = True
         continue
     same = bn == bo
     print(('✓' if same else '✗') + f' {path} [{base}] 正文段 md5 {md5(bn.encode())[:10]} '
@@ -264,7 +276,9 @@ for path, base in PNG_TARGETS:
     now = open(path, 'rb').read()
     old = git_show(base, path)
     if old is None:
-        print(f'? {path}: 基线 {base} 里没有这个文件')
+        # ★ ★ 2026-10-24 09:5x：★ 同上（★ PNG 同型）——★ 合法但不能静默跳过
+        print(f'? {path}: 基线 {base} 里没有这个文件（★ 这一项【没有比过】、★ 记成「没验」）')
+        _check_broken = True
         continue
     same = now == old
     print(('✓' if same else '✗') + f' {path} [{base}] md5 {md5(now)[:10]} '
