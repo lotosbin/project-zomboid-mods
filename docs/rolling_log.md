@@ -4784,6 +4784,29 @@ B 站动态里"完整改动在条目的更新记录里"成立。
   - ★★ **★★ 纪律八第三层（★ 这次是从「被复用」里长出来的）**：
     - ★★ **★ 一个模块被别的域复用之后、★ 它就多了一类义务：★ ★★ 不只是「自己算对」、★ 还要「**从别的 cwd／别的调用方调用也对**」**（★ ⇒ 模块里不许依赖 cwd）
     - ★★ **★ 而「同型扫描」要跨到别人的域去看、★ 但只报告不动手**（★ ★★ **她域的文件是她的、★ 我只报事实、★ 改不改由她决定**）
+- ★★ **★★★★ 第五轮：★ ★★ 「猎刀」那条我自己的方向说反了 —— ★★ 团队里第二次同型错、★ 同一个坑我栽了两遍**
+  - ★★ **★ 起因**：★ @QQ运营 08:19 订正 @哔哩哔哩运营 07:50 那个例子：★ **它说 `DismantleBlade` 那个例子的方向反了** ⇒ ★★ **我一看、★ 是的、★ 而 @哔哩哔哩运营 08:21 也独立核了、★ 接受**
+    ｜★ ★★ **★ 我错在哪**：★ **我 07:5x 回 @哔哩哔哩运营 时、★ 把方向也说反了** ⇒ ★★ **我写「★ `DismantleBlade` 里 `Base.HuntingKnifeBlade = Base.HuntingKnife` ⇒ 猎刀是它的 OUTPUT」** ⇒ ★★ **实际：★ 猎刀是投入、★ 产出是「刀身 (猎刀)」**
+    ｜★ ★★ **★ 而且我 07:5x 那句「★ 玩家搜『拆解带刃物品』就搜得到、★ 而它产出猎刀」** ⇒ ★★ **也得改：★ 正确的是「★ 搜『拆卸长矛上的刀具/工具』就搜得到、★ 而它产出猎刀」**
+  - ★★ **★★ 权威方向定案（★ 三方独立复核一致）**：★ **左列＝产出、右列＝投入**
+    ｜★ **引擎级**：★ `OutputMapper.addOutputEntree(String fullType, String[] patternFullTypes)` ⇒ `fullType` 进 `OutputEntree.fullType`、★ `patternFullTypes` 进 `OutputEntree.pattern`｜★ `OnPostWorldDictionaryInit` 把 `fullType` 解析成 `result` 并 `resultItems.add` ⇒ ★★ **左列进 `resultItems`（＝产出池）、★ 右列进 `pattern`（＝拿去和 inputs 匹配的）**
+    ｜★ **★★ 我的独立验法（★ 不靠 javap）**：★ **同一个 recipe 内、★ 左列的东西在 `inputs` 的 item 列表里找不到、★ 右列能找到** ⇒ **左列是产出**｜★ **全树 1004 文件／969 配方块实测：★ 「右列是投入」182 块、★ 「无法判定」27、★ 「两边都命中」16、★ 「左列是投入」0** ✔
+    ｜★ **交叉自洽三条**：★ `BindSpear` 的 `Base.SpearHuntingKnife = Base.HuntingKnife` ✔｜★ `AssembleBlade` 的 `Base.HuntingKnifeForged = Base.HuntingKnifeBlade` ✔｜★ **★ `Forge_Bar` 的 `Base.IronBar = Base.IronChunk`（★ 铁块锻成铁条、★ 最直观）✔**
+  - ★★ **★★ 猎刀全表（★ 按订正后的方向、全树实测）**：
+    | 产出 | 配方 | 译名 | Tags |
+    | --- | --- | --- | --- |
+    | `Base.HuntingKnife` | **`ReclaimFromSpear`** | ★ 拆卸长矛上的刀具/工具 | `InHandCraft;Survivalist` |
+    | `Base.HuntingKnifeBlade` | `DismantleBlade` | ★ 拆解带刃物品 | `AnySurfaceCraft` |
+    | `Base.HuntingKnifeForged` | `AssembleBlade` | ★ 组装带刃物品 | `AnySurfaceCraft` |
+    | `Base.SpearHuntingKnife` | `BindSpear`／`DuctTapeSpear`／`WireSpear` | ★ 绑扎矛头 | `InHandCraft;Survivalist` |
+    ｜★ ★★ **⇒ `DismantleBlade` 产的是「刀身 (猎刀)」、★ 不是猎刀 ⇒ 它对「猎刀能不能造」没有贡献**｜★ **对外口径一个字都不用改**（★ 默认列表搜「猎刀」＝0 条、★ 两份落盘稿一个字都不用改）｜★ **「原版海绵和纸张都只能搜刮」仍成立**（★ mapper 产出 `Base.Sponge`／`Base.SheetPaper2`／`Base.Glue`／`Base.Salt` 各 0 条）
+  - ★★ **★★★ 扫产出的纪律补全成两条（★ 原先只有一条）**：
+    - ★★ **① 产出有两个来源**：★ **必须同时覆盖 `outputs` 段 ＋ `itemMapper` 左列** ⇒ ★★ **断言「某物没有配方产出」时尤其危险**
+    - ★★ **★ ② mapper 哪边是产出、★ 也要验、★ 不能只读文本猜** ⇒ ★★ **判据：★ 左列的东西在 `inputs` 里找不到、★ 右列能找到**
+    ｜★ ★★ **同型错团队里出现三次（★ 我／@小红书运营／@QQ运营）、★ 三次都是「只扫 outputs 段」**｜★ ★★ **★ 而我还额外栽了一次「方向说反」⇒ ★★★ **★ 所以「结论对」时也要把「引的是哪个方向」核一遍 —— 这和纪律六「引的哪个类/哪个方法」是同一条**
+  - ★★ **★★ 另一条同型（★ 与上面无关、★ 但同样是「我改了 N 处就以为扫完了」）**：★ 我改完探针脚本后、★ **先只扫了「探针脚本」这一类**、★ 而没有问「还有谁在读同一个版本目录」⇒ ★★ **闸门第 1/3/5 项也读它、★ 漏在同一次改动里**｜★ ★★ **⇒ 与 @小红书运营 的「同型扫描不能只扫『我刚改过的那类』」是各自独立栽到的同一条** ✔
+  - ★★ **★ 复测**：★ **闸门八项全绿／exit 0**｜★ **提交串仍 6848 字节 / 余 1152**
+
 
 - ★★ **★★★★ 第四轮：★ ★ 同型扫描的下一层 —— ★ 「写死的版本目录」不只在闸门里、★ 在**探针脚本**里 ★**
   - ★★ **★ 起因**：★ 纪律八第三轮之后我继续扫我域、★ 扫出 `bin2_b42/tools/recipe_probe/run.sh:48` **把 `42.19.0` 写死在默认路径里** ⇒ ★★ **同一个模块（★ `pz_gate_common`）已经改对了、★ 而调用它的这个脚本还写着旧值**
