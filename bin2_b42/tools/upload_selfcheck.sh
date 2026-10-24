@@ -90,7 +90,19 @@ fi
 echo "== 3) 配方探针 =="
 out=$(bash bin2_b42/tools/recipe_probe/run.sh "$REC" 2>&1); rc=$?
 echo "$out" | tail -1
-[ $rc -eq 0 ] && echo "$out" | grep -q 'ALL RECIPES PARSED' && ok "16 条解析全过" || bad "探针未过 (exit=$rc)"
+# ★★ 条数**自己数**、不写死「16 条」——★ 写死的话、★ 配方增减后闸门还在报旧数（★ 看着像事实、其实会过期）
+n_recipes=$(grep -cE '^\s*craftRecipe\s+\w+' "$REC" 2>/dev/null || echo 0)
+n_names=$(python3 -c "
+import json,os
+d=json.load(open(os.path.join(os.environ['MOD'],'media/lua/shared/Translate/CN/Recipes.json'),encoding='utf-8'))
+d.pop('\$schema',None); print(len(d))
+" 2>/dev/null || echo '?')
+echo "  ★ 配方文件里 $n_recipes 条 / 译名表 $n_names 条（★ 都是现数、★ 不是写死的）"
+if [ $rc -eq 0 ] && echo "$out" | grep -q 'ALL RECIPES PARSED'; then
+  ok "$n_recipes 条解析全过"
+else
+  bad "探针未过 (exit=$rc)"
+fi
 
 echo "== 4) 涉流体配方的 -fluid 量 ≤ 每个被绑定容器的容量 =="
 # ★★ 判据来自引擎：`-fluid` 的量 <= 被绑定容器的容量（★ FluidContainer.getCapacity()）
