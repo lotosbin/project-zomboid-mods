@@ -41,6 +41,8 @@ from make_note_lib import (  # noqa: E402
     font, wrap, icon, paste_icon, new_card, footer, draw_row,
 )
 
+# ★★ 写进「事实来源」段的**仓库**路径也不写死（★ 10-24 纪律八第 ④ 层）
+RECIPE_PATH = "bin2_b42/Contents/mods/bin2_extension/%s" % mn.mod_version_dir()
 OUT_DEFAULT = os.path.join(HERE, "笔记素材-焊条")
 
 # 配方本体：照抄 bin2_Recipes.txt 的 Bin2MakeWeldingRods（卡片上的名字必须和脚本对得上）
@@ -273,7 +275,7 @@ def write_copy(out):
                 "（键=产出，值=消耗）都没有 `Base.WeldingRods`；`media/lua/**` 里只有战利品表"
                 "（`ProceduralDistributions.lua` / `Distributions.lua` / `VehicleDistributions.lua` / "
                 "`Distribution_*.lua` / `Foraging/Categories/Trash.lua`）与译名文件 —— **没有生产路径**\n")
-        f.write("- **配方本体**：`bin2_b42/Contents/mods/bin2_extension/42.19.0/media/scripts/recipes/"
+        f.write("- **配方本体**：`%s/media/scripts/recipes/" % RECIPE_PATH +
                 "bin2_Recipes.txt` 的 `Bin2MakeWeldingRods` —— `time = 50`、`timedAction = Making`、"
                 "`Tags = AnySurfaceCraft`、`category = Metalworking`、`SkillRequired = MetalWelding:1`；"
                 "`inputs`: `item 1 [Base.SteelBar]` + `item 4 [Base.Charcoal;Base.CharcoalCrafted;Base.Coke]` + "

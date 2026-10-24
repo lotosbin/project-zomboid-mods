@@ -34,7 +34,7 @@ ICON_DIR = os.path.join(HERE, "游戏图标素材")
 REPO_ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 
 
-def mod_version_dir(mod_name="bin2_extension"):
+def mod_version_dir(mod_name="bin2_extension", mod_dir=None):
     """★ 返回该模组目录里**游戏实际加载**的那个版本目录名（★ 不写死）
 
     ★ ★★ 为什么要算而不是手写（★ 10-24 纪律八的同型应用）：
@@ -44,6 +44,11 @@ def mod_version_dir(mod_name="bin2_extension"):
         的复刻、★ 在 `bin2_b42/tools/pz_gate_common.py`）⇒ 与游戏加载的一致。
       · ★ 并列版本号（★ 版本号相同但目录名不同）时引擎侧本身不确定 ⇒ 这里抛错、
         ★ 不默默挑一个。
+
+    ★ ★★ ★ `mod_dir`（★ 可选、★ 相对仓库根）：★ 另一个模组的版本目录不在
+    ★ `bin2_b42/Contents/mods/` 下（★ 如 NPC 扩展在 `bin2_npc_extension/Contents/mods/`）⇒
+    ★ **★ 引擎规则本身是通用的（★ 只看目录名与游戏版本区间、★ 不管是哪个模组）**
+    ★ ★ ★ 所以这里做成参数、★ 不为每个模组各写一份。
     """
     try:
         sys.path.insert(0, os.path.join(REPO_ROOT, "bin2_b42", "tools"))
@@ -58,7 +63,10 @@ def mod_version_dir(mod_name="bin2_extension"):
     if cur is None or mn is None:
         raise RuntimeError("★ 读不到版本区间（★ javap 失败？）")
 
-    mod_dir = os.path.join(REPO_ROOT, "bin2_b42", "Contents", "mods", mod_name)
+    if mod_dir is None:
+        mod_dir = os.path.join(REPO_ROOT, "bin2_b42", "Contents", "mods", mod_name)
+    else:
+        mod_dir = os.path.join(REPO_ROOT, mod_dir)
     best, ties = C.select_version_dir(mod_dir, mn, cur)
     if not best:
         raise RuntimeError(f"★ {mod_name} 下没有落在 [{mn},{cur}] 的版本目录")

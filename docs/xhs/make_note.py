@@ -41,6 +41,7 @@ ACCENT2 = (255, 190, 80)
 GOOD = (110, 210, 150)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+import make_note_lib as mn  # noqa: E402  ★ 取版本目录（★ 不写死、★ 见 make_note_lib.mod_version_dir）
 ICON_DIR = os.path.join(HERE, "游戏图标素材")
 
 FONT_CANDIDATES = [
@@ -190,6 +191,8 @@ bin2 扩展 v1.7.0 这次一次补齐了这 5 条：
 #僵尸毁灭工程 #僵毁 #projectzomboid #僵毁mod #B42 #生存游戏 #单机游戏 #游戏模组"""
 
 
+# ★★ 写进「事实来源」段的**仓库**路径也不写死（★ 10-24 纪律八第 ④ 层）
+RECIPE_PATH = "bin2_b42/Contents/mods/bin2_extension/%s" % mn.mod_version_dir()
 OUT_DEFAULT = os.path.join(HERE, "笔记素材")
 ARCHIVE_FILES = ["1-缺口.png", "2-配方-1.png", "3-配方-2.png", "4-说明.png", "文案.md"]
 
@@ -264,8 +267,8 @@ def _generate_to(out):
                 "`media/lua/shared/Translate/CN/ItemName.json`：铁块/钢块/铁片/钢片/**铁废料/钢废料**"
                 "（`IronScrap`=铁废料、`SteelScrap`=钢废料，不要写成「铁屑/钢屑」）\n")
         f.write("- 「新增 5 条」：git `aa9f32a` feat(bin2_extension): 补齐缺失配方 5 条,版本 1.7.0\n")
-        f.write("- 材料/产出/耗时/技能/中文名：`bin2_b42/Contents/mods/bin2_extension/42.19.0/"
-                "media/scripts/recipes/bin2_Recipes.txt` + `media/lua/shared/Translate/CN/Recipes.json`\n")
+        f.write("- 材料/产出/耗时/技能/中文名：`%s/media/scripts/recipes/bin2_Recipes.txt`"
+                " + `media/lua/shared/Translate/CN/Recipes.json`\n" % RECIPE_PATH)
         f.write("- 已上线：`appworkshop_108600.acf` timeupdated=1791812609（2026-10-12 21:43:29），"
                 "Steam 副本 mod.info 为 modversion=1.7.0\n")
         f.write("- 图标：`docs/xhs/游戏图标素材/`（pz_atlas 自 UI2.pack / UI.pack 导出，对应见 manifest.json）\n")

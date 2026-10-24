@@ -20,14 +20,22 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
+import make_note_lib as mn  # noqa: E402
 from make_note_lib import (  # noqa: E402
     W, H, CARD, FG, DIM, ACCENT, ACCENT2, GOOD,
     font, wrap, paste_icon, new_card, footer,
 )
 
 OUT_DEFAULT = os.path.join(HERE, "笔记素材-NPC招募")
+# ★★ 版本目录**不写死**（★ 10-24 纪律八）：★ 用引擎的选目录规则算、★ 与游戏加载的一致。
+#    ★ NPC 扩展在**另一个仓内目录**下（★ 不是 bin2_b42/Contents/mods/）⇒ 传 mod_dir。
+#    ★ 引擎规则本身通用（★ 只看目录名与游戏版本区间、★ 不管是哪个模组）⇒ 不为它另写一份。
+#    ★ 当前算出来是 42.21、★ 行为与写死时完全一致。
 MOD_INFO = os.path.join(HERE, "..", "..", "bin2_npc_extension",
-                        "Contents", "mods", "Bin2NPCExtension", "42.21", "mod.info")
+                        "Contents", "mods", "Bin2NPCExtension",
+                        mn.mod_version_dir("Bin2NPCExtension",
+                                           "bin2_npc_extension/Contents/mods/Bin2NPCExtension"),
+                        "mod.info")
 CHANGELOG = os.path.join(HERE, "..", "..", "bin2_npc_extension", "changelog.txt")
 
 
