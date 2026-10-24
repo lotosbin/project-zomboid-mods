@@ -276,25 +276,37 @@ print('=== ③★ 自动扫（★ 不靠人记得往列表里加生成器）==='
 # ★ 「已发布留档目录」的权威口径＝DOC_TARGETS ∪ PNG_TARGETS 里出现的目录
 #   （★ 不能用「目录里有 文案.md」：★ 那三个 `*-1_7_4` 目录也有 文案.md、★ 但它们还没发）。
 import re as _re
+import ast_scan as _astscan          # ★ ★ AST 版扫描器（★ 2026-10-24 09:2x 新增）
 _archive_dirs = set()
 for _p, _ in [(p, b) for p, b, _m in DOC_TARGETS] + [(p, b) for p, b in PNG_TARGETS]:
     _archive_dirs.add(os.path.basename(os.path.dirname(_p)))
 _archive_dirs.discard('')
 
-_gen_re = _re.compile(r'OUT_DEFAULT\s*=\s*os\.path\.join\(HERE,\s*"([^"]+)"\)')
-# ★ ★★★ 2026-10-24 09:08（★ @哔哩哔哩运营 提的边界、★ 我核出它比他说得更细）：
-#   ★ 旧判据只认 `OUT_DEFAULT = os.path.join(HERE, "…")` 这一种写法 ⇒ ★★ **写法盲区**
+# ★ ★★★★ 2026-10-24 09:08（★ @哔哩哔哩运营 提的边界、★ 我核出它比他说得更细）：
+#   ★ 第一版旧判据只认 `OUT_DEFAULT = os.path.join(HERE, "…")` 这一种写法 ⇒ ★★ **写法盲区**
 #   （★ `make_note_5recipes_1_7_4.py` 连 OUT_DEFAULT 都没有、★ 它写的是
 #   ★ `mn.out_dir_argv(os.path.join(HERE, "笔记素材-五配方-1_7_4"))` ⇒ ★★ **旧扫描压根没扫到它**）。
-#   ⇒ 改成扫**所有** `os.path.join(HERE, "笔记素材…")` 字面量（★ 不限变量名、★ 不限写法）。
-#   ⇒ ★★ 判据也从「∩ 已发布留档」放宽到「∩ 笔记素材* 命名空间」：
+#   ⇒ 第一版改成扫**所有** `os.path.join(HERE, "笔记素材…")` 字面量（★ 不限变量名、★ 不限写法）。
+#
+# ★ ★★★★ 2026-10-24 09:2x（★ 承 @哔哩哔哩运营 提的总纲「清单／运行时／两者不等怎么办」
+#   ＋ @bin2_extension_mod_dev 撞过的「断言读源码文本」那一族）：
+#   ★ ★★ **第一版改完还是【读源码文本】、★ 那只是把一种写法换成另一种写法** ⇒ ★★ 实测三个漏法：
+#     · 变量间接（DIRNAME = "笔记素材-X"; join(HERE, DIRNAME)）⇒ 漏
+#     · 字符串拼接（join(HERE, "笔记素材-" + "X")）⇒ 漏
+#     · 换基底（join(dirname(__file__), "笔记素材-X")）⇒ 漏
+#   ★ ★★ 而**判据本身** `'guard_archive(' in _src` 也是读文本 ⇒ ★★ **注释里写一句就能骗过**
+#     （★ ★ 这正是我自己 08:54 抓到过的那类假判据、★ 当时只换了字符串、★ 没换判据形态）
+#   ⇒ ★★ **改成【解析 AST、按语义求值】**：★ 读运行时语义、★ 不读源码文本
+#     ⇒ ★ 注释、docstring、字符串里写什么都骗不过它
+#
+# ★ ★★ 判据的三分法（★ 不变、★ 承接 09:08）：
 #     ① 目录 ∈ 已发布留档 ⇒ **必须有护栏**（★ 写出去就是改发布件）
 #     ② 目录 ∉ 已发布留档 且带 `-1_7_4` 后缀 ⇒ **「下次发用版」草稿**、★ 允许无护栏
 #     ③ 目录 ∉ 已发布留档 且【不带后缀】⇒ ★★ **身份不明** ⇒ ★ 报错：
 #        ★ 要么它其实是发布件（那就得改名成已发布目录名 ＋ 加护栏）、★ 要么它是草稿
 #        （那就改名带 `-1_7_4`）⇒ ★ **不许有第四种状态**（★ 那正是征求帖当年被错判据挡住的形态）。
-_out_re = _re.compile(r'os\.path\.join\(HERE,\s*"(笔记素材[^"]*)"\)')
 _auto_ok = True
+_auto_unresolved = 0         # ★ ★ 静态求不出目录名的根目录 join 数（★ 不静默跳过）
 _auto_seen = 0
 _auto_draft = 0
 _auto_unknown = 0
@@ -303,12 +315,23 @@ for _f in sorted(os.listdir('docs/xhs')):
         continue
     if _f == 'make_note_lib.py':        # ★ 库里没有默认输出目录
         continue
+    if _f == 'ast_scan.py':             # ★ ★ 这是扫描器自己、★ 不是生成器
+        continue
     _path = os.path.join('docs/xhs', _f)
     _src = open(_path, encoding='utf-8').read()
-    _defaults = sorted(set(_out_re.findall(_src)))
+    # ★ ★★★ AST 版（★ 2026-10-24 09:2x）：★ 解析源码、★ 按语义求值
+    _defaults, _has_guard, _unresolved = _astscan.scan(_src)
+    if _unresolved:
+        # ★ ★ 求不出目录名的根目录 join ⇒ ★ 它可能是个目录名、★ 而我们看不见
+        #   ⇒ ★★ **不静默跳过、★ 报出来**（★ 静默跳过就是下一个死角）
+        _auto_unresolved += _unresolved
+        print(f'✗ docs/xhs/{_f}: 有 {_unresolved} 处「输出根目录 + 不可静态求值的名字」'
+              '（★ 它可能是个目录名、★ 而我们看不见）')
+        print('   ⇒ ★ 要么把那处名字提成常量（★ 让人能一眼看出它是目录名）、'
+              '★ 要么本检查对这种写法【无法判定】')
+        _auto_ok = False
     if not _defaults:
         continue
-    _has_guard = 'guard_archive(' in _src
     for _default in _defaults:
         if _default in _archive_dirs:
             # ★ ① 指向已发布留档 ⇒ 必须有护栏
@@ -357,8 +380,11 @@ for _f in sorted(os.listdir('docs/xhs')):
         continue
     if _f == 'make_note_lib.py':
         continue
+    if _f == 'ast_scan.py':
+        continue
     _src = open(os.path.join('docs/xhs', _f), encoding='utf-8').read()
-    if _re.search(r'sys\.argv\[1\]\s+if\s+len\(sys\.argv\)\s*>\s*1', _src):
+    # ★ ★★★ AST 版（★ 2026-10-24 09:2x）：★ ★ 旧判据是正则、★ **注释里写一行就能骗过**
+    if _astscan.uses_argv1(_src):
         print(f'✗ docs/xhs/{_f}: 直接取 sys.argv[1] 当输出目录'
               '（★ `--force-archive` 会被当成路径 ⇒ 护栏失效、★ 且生成垃圾目录）')
         print('   ⇒ 要改成 mn.out_dir_argv(...)（★ 它跳过 flag、★ 但不动 sys.argv）')
@@ -427,9 +453,40 @@ else:
         ok = False
 
 print()
+print('=== ④★ AST 判据自身的负测（★ 2026-10-24 09:2x 新增、★ 证明判据本身能被证伪）===')
+# ★ ★★ 为什么必须单独负测【判据】而不是只负测【护栏】：
+#   ★ ③ 段现在用 AST 判据去查生成器；★ 但如果【判据本身】坏了（★ 比如被改回读源码文本），
+#   ★ 它会【一片绿地漏掉】⇒ ★★ **检查自己也要能被证伪**
+#   ⇒ ★ 这里跑 `check_ast_scan_negtest.py`（★ 14 条、★ 每条对应一个实测过的漏法）
+AST_NEGTEST = 'docs/xhs/check_ast_scan_negtest.py'
+if not os.path.exists(AST_NEGTEST):
+    print(f'✗ {AST_NEGTEST}: AST 判据的负测脚本不存在（★ 判据就没法被证伪了）')
+    ok = False
+else:
+    _r2 = subprocess.run([sys.executable, AST_NEGTEST], capture_output=True, text=True)
+    for _line in _r2.stdout.strip().split('\n'):
+        print('  ' + _line)
+    if _r2.returncode != 0:
+        if _r2.returncode == 2:
+            _env_problem = True
+            print('✗ ✗✗ **AST 判据负测【没跑起来】（exit=2）—— ★ 这是环境问题、★ 不是判据坏了**')
+        else:
+            print(f'✗ AST 判据负测没过（exit={_r2.returncode}）—— ★ 判据可能已被改坏、★ 变得能漏')
+        if _r2.stderr.strip():
+            for _line in _r2.stderr.strip().split('\n'):
+                print('    ' + _line)
+        ok = False
+
+print()
 if _env_problem:
     print('结论: ★★ **环境问题、★ 本次【没有得出留档是否被改的结论】**'
           '（★ 换有依赖的解释器重跑）')
-else:
-    print('结论:', '全部仍是原样' if ok else '★有留档被改动过 / 生成器有风险')
+    # ★ ★★★★ 2026-10-24 09:23（★ @bin2_extension_mod_dev 核出的残留洞、★ 我复现并认）：
+    #   ★ 这一段原来只把结论【写在文本里】、★ 顶层仍然 exit 1 ⇒ ★★ **区分只落在文本、没落在退出码**
+    #   ⇒ ★★ 闸门第 7 项只看 exit code ⇒ 环境问题（1）照样被读成「留档被改动过」
+    #   ⇒ ★★ **「红得不是原因」这个病只修了一半**（★ 被调用方说了、★ 调用方没听懂）
+    # ⇒ ★ 修法：★ 环境问题 ⇒ **顶层 exit 2**（★ 与「真失败」exit 1 分开）
+    #   ★ ★★ 优先级：★ 环境问题时【任何结论都下不出来】⇒ 即便别处也发现了问题、★ 这一项也是「没验」
+    sys.exit(2)
+print('结论:', '全部仍是原样' if ok else '★有留档被改动过 / 生成器有风险')
 sys.exit(0 if ok else 1)
