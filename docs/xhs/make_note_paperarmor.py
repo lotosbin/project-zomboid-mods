@@ -33,6 +33,7 @@ from make_note_lib import (  # noqa: E402
     W, H, CARD, FG, DIM, ACCENT, ACCENT2, GOOD,
     font, wrap, paste_icon, new_card, footer, draw_row, mod_version_dir,
 )
+import make_note_lib as mn  # noqa: E402  ★ 护栏等共用实现（★ 收敛后各篇只调 mn.guard_archive）
 
 OUT_DEFAULT = os.path.join(HERE, "笔记素材-纸甲")
 # ★★ 版本目录**不写死**（★ 10-24 纪律八）：★ 用引擎的选目录规则算、★ 与游戏加载的一致。
@@ -226,31 +227,12 @@ def main():
     os.makedirs(out, exist_ok=True)
 
     # ★★ 护栏（2026-10-24 加）：**默认输出目录就是已发布留档目录** ⇒ 不带参数跑会直接改发布件。
-    #    规则：**先生成到临时目录**、与留档里已发布的 PNG 逐字节比；不一致就**拒绝写**（不静默覆盖）。
-    #    ⇒ 「已发布留档不能改」从「靠人记得别跑」变成「跑错会被拦住」。
-    if os.path.abspath(out) == os.path.abspath(OUT_DEFAULT) and "--force-archive" not in sys.argv:
-        import tempfile, shutil
-        tmp = tempfile.mkdtemp(prefix="xhs_archive_probe_")
-        try:
-            _generate_to(tmp)
-            diffs = []
-            for n in FILES:
-                a = os.path.join(tmp, n)
-                b = os.path.join(out, n)
-                if not os.path.exists(b):
-                    continue
-                if open(a, 'rb').read() != open(b, 'rb').read():
-                    diffs.append(n)
-            if diffs:
-                print("✗ 拒绝写入已发布留档目录（%s）：" % os.path.basename(out))
-                print("   这次生成的结果与留档里已发布的 PNG 不一致：%s" % "、".join(diffs))
-                print("   ⇒ 留档是已发布件，不能被静默改掉。")
-                print("   ① 要复现已发布留档 → 先查清差异来源（本文件头部有说明）")
-                print("   ② 要生成新版本 → 用 make_note_paperarmor_1_7_4.py 并传新目录")
-                print("   ③ 确认差异是已知且可接受 → 加 --force-archive 重跑")
-                sys.exit(2)
-        finally:
-            shutil.rmtree(tmp, ignore_errors=True)
+    # ★ ★★ 护栏的实现已收敛到 make_note_lib.guard_archive（★ 2026-10-24、★ 纪律八第 ④ 层：
+    #    本仓库曾有 8 份几乎一样的复制、★ 实为 4 种写法 ⇒ ★ 改一处不代表还有七处跟上了）。
+    #    本篇的差异都在下面的参数里：★ 比对哪些文件／提示说「PNG」还是「文件」／
+    #    第 ② 条指哪个生成器／要不要印「--force-archive 会覆盖文案.md」那行。
+    mn.guard_archive(out, OUT_DEFAULT, FILES, _generate_to,
+                     diff_label="PNG", next_gen="make_note_paperarmor_1_7_4.py", warns_copy=False)
 
     _generate_to(out)
     print(f"已生成 4 张到 {out}（卡面版本 {VERSION}，仓库当前 {CUR_VERSION}）")

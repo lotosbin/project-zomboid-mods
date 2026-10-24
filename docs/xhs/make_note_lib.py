@@ -271,3 +271,68 @@ def recipes_card(out, fname, header_small, header_big, rs, baseline, gap, note_l
             yy += 46
     footer(d, footer_text)
     img.save(os.path.join(out, fname))
+
+
+def guard_archive(out, out_default, files, generate_to,
+                  diff_label="文件", next_gen=None, warns_copy=True):
+    """★★ 「已发布留档不许被静默改掉」护栏（★ 共用一份、★ 各篇传自己的文件集与提示）
+
+    ★ ★★ 为什么收敛成一份（★ 纪律八第 ④ 层：★ 「同一个值被几处读、★ 就要几处一起改」）：
+      · 收敛前本仓库有 **8 份**几乎一样的实现（★ `make_note.py`／`_rake`／`_paper`／
+        `_paperarmor`／`_salt`／`_weld`／`_npc`／`_recruit`）、★ 实为 **4 种写法**
+        （`ARCHIVE_FILES` 常量／`FILES + ["文案.md"]`／内联字面量／for 循环）⇒
+        ★★ **改了一处不代表还有七处跟上了**。
+      · 收敛的验收判据＝**收敛前后的输出逐字节一致**（★ 基线对照、★ 不是「看着对」）。
+
+    ★ ★★ 规则（★ 各篇原本就是这套、★ 收敛不改变它）：
+      · 默认输出目录 **就是** 已发布留档目录 ⇒ 不带参数跑会直接改发布件。
+      · ⇒ 先生成到**临时目录**、与留档**逐字节**比；不一致就**拒绝写**并 exit 2。
+      · `--force-archive` 才跳过这道检查（★ 用于「差异是已知且可接受」的情况）。
+
+    ★ ★★ 参数怎么定的（★ 每篇都不一样、★ 所以做成参数、★ 不为每篇各写一份）：
+      · `files`        —— 要比对的文件名列表（★ **只有生成器真的产出的文件才在里面**：
+                          `make_note.py` 的 `ARCHIVE_FILES` 含 `文案.md`；
+                          `_rake`／`_paper`／`_salt`／`_weld` ＝ `FILES + ["文案.md"]`；
+                          ★ `_paperarmor`／`_npc` **不生成** `文案.md` ⇒ 不比对它（★ 那是对的）；
+                          `_recruit` ＝ 单张 PNG）。
+      · `diff_label`   —— 提示里说「PNG 不一致」还是「文件不一致」（★ `_paperarmor` 用 PNG）。
+      · `next_gen`     —— 提示第 ② 条里指名用哪个生成器产新版（★ 不指名就写通用句）。
+      · `warns_copy`   —— 要不要印「`--force-archive` 会整份覆盖留档的 文案.md」那行
+                        （★ **只有真会覆盖 `文案.md` 的生成器才该印** ⇒ `_paperarmor` 不印）。
+
+    ★ ★★ 不做「差异详情」是有意的：★ 原 8 份都只报文件名、★ 这里保持一致
+      （★ 输出逐字节相同是验收判据、★ 改文案就得重采基线）。
+    """
+    if os.path.abspath(out) != os.path.abspath(out_default):
+        return
+    if "--force-archive" in sys.argv:
+        return
+
+    import tempfile
+    import shutil
+    tmp = tempfile.mkdtemp(prefix="xhs_archive_probe_")
+    try:
+        generate_to(tmp)
+        diffs = []
+        for n in files:
+            a = os.path.join(tmp, n)
+            b = os.path.join(out, n)
+            if not os.path.exists(b):
+                continue
+            if open(a, 'rb').read() != open(b, 'rb').read():
+                diffs.append(n)
+        if diffs:
+            print("✗ 拒绝写入已发布留档目录（%s）：" % os.path.basename(out))
+            print("   这次生成的结果与留档里已发布的%s不一致：%s" % (diff_label, "、".join(diffs)))
+            print("   ⇒ 留档是已发布件，不能被静默改掉。")
+            print("   ① 要复现已发布留档 → 先查清差异来源（本文件头部有说明）")
+            if next_gen:
+                print("   ② 要生成新版本 → 用 %s 并传新目录" % next_gen)
+            else:
+                print("   ② 要生成新版本 → 用另一个生成器并传新目录（别用本文件的默认目录）")
+            print("   ③ 确认差异是已知且可接受 → 加 --force-archive 重跑")
+            if warns_copy:
+                print("      ⚠ --force-archive 会**整份覆盖**留档的 文案.md（含头部标记块与补注）")
+            sys.exit(2)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)

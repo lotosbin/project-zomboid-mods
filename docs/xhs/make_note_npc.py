@@ -220,26 +220,12 @@ def main():
     os.makedirs(out, exist_ok=True)
 
     # ★★ 护栏（2026-10-24 加）：**默认输出目录就是已发布留档目录** ⇒ 不带参数跑会直接改发布件。
-    #    规则：先生成到临时目录、与留档逐字节比；不一致就拒绝写（exit 2）。
-    if os.path.abspath(out) == os.path.abspath(OUT_DEFAULT) and "--force-archive" not in sys.argv:
-        import tempfile, shutil
-        tmp = tempfile.mkdtemp(prefix="xhs_archive_probe_")
-        try:
-            _generate_to(tmp)
-            diffs = [n for n in FILES
-                     if os.path.exists(os.path.join(out, n))
-                     and open(os.path.join(tmp, n), 'rb').read() != open(os.path.join(out, n), 'rb').read()]
-            if diffs:
-                print("✗ 拒绝写入已发布留档目录（%s）：" % os.path.basename(out))
-                print("   这次生成的结果与留档里已发布的文件不一致：%s" % "、".join(diffs))
-                print("   ⇒ 留档是已发布件，不能被静默改掉。")
-                print("   ① 要复现已发布留档 → 先查清差异来源（本文件头部有说明）")
-                print("   ② 要生成新版本 → 用另一个生成器并传新目录（别用本文件的默认目录）")
-                print("   ③ 确认差异是已知且可接受 → 加 --force-archive 重跑")
-                print("      ⚠ --force-archive 会**整份覆盖**留档的 文案.md（含头部标记块与补注）")
-                sys.exit(2)
-        finally:
-            shutil.rmtree(tmp, ignore_errors=True)
+    # ★ ★★ 护栏的实现已收敛到 make_note_lib.guard_archive（★ 2026-10-24、★ 纪律八第 ④ 层：
+    #    本仓库曾有 8 份几乎一样的复制、★ 实为 4 种写法 ⇒ ★ 改一处不代表还有七处跟上了）。
+    #    本篇的差异都在下面的参数里：★ 比对哪些文件／提示说「PNG」还是「文件」／
+    #    第 ② 条指哪个生成器／要不要印「--force-archive 会覆盖文案.md」那行。
+    mn.guard_archive(out, OUT_DEFAULT, FILES, _generate_to,
+                     diff_label="文件", next_gen=None, warns_copy=True)
 
     _generate_to(out)
 

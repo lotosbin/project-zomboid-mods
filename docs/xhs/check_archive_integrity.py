@@ -73,14 +73,27 @@ GENERATOR_RULES = [
     ('docs/xhs/make_note_paperarmor.py', 'ARCHIVE_VERSION 必须 = 1.7.3',
      lambda s: None if 'ARCHIVE_VERSION = "1.7.3"' in s else 'ARCHIVE_VERSION 不是 1.7.3（或版本号又变成现读了）'),
     # ③ 留档生成器必须有「拒写护栏」（默认输出目录 = 留档目录 = 覆写地雷）
-    ('docs/xhs/make_note.py', '必须有拒写护栏', lambda s: None if 'force-archive' in s else '没有拒写护栏'),
-    ('docs/xhs/make_note_salt.py', '必须有拒写护栏', lambda s: None if 'force-archive' in s else '没有拒写护栏'),
-    ('docs/xhs/make_note_weld.py', '必须有拒写护栏', lambda s: None if 'force-archive' in s else '没有拒写护栏'),
-    ('docs/xhs/make_note_paper.py', '必须有拒写护栏', lambda s: None if 'force-archive' in s else '没有拒写护栏'),
-    ('docs/xhs/make_note_paperarmor.py', '必须有拒写护栏', lambda s: None if 'force-archive' in s else '没有拒写护栏'),
-    ('docs/xhs/make_note_rake.py', '必须有拒写护栏', lambda s: None if 'force-archive' in s else '没有拒写护栏'),
-    ('docs/xhs/make_note_recruit.py', '必须有拒写护栏', lambda s: None if 'force-archive' in s else '没有拒写护栏'),
-    ('docs/xhs/make_note_npc.py', '必须有拒写护栏', lambda s: None if 'force-archive' in s else '没有拒写护栏'),
+    #   ★ ★★ 2026-10-24 改判据（★ 收敛护栏时踩到的真教训）：
+    #       旧判据是「源码里含 'force-archive' 这个字符串」。★ 那是个**假判据** ——
+    #       护栏的实现搬到 make_note_lib.guard_archive 之后，生成器里只剩一行注释提到
+    #       「--force-archive」这个词，断言照样绿；★ ★ **护栏真被删掉它也照样绿**。
+    #       ⇒ 判据必须跟着【实现】走、★ 不能跟着【某个词】走。
+    #       新判据：生成器里必须**真的调用**共用的护栏（`guard_archive(`），
+    #       而共用护栏本身（make_note_lib.py）必须真的处理 `--force-archive`（★ 见 ⑤）。
+    ('docs/xhs/make_note.py', '必须有拒写护栏', lambda s: None if 'guard_archive(' in s else '没有拒写护栏'),
+    ('docs/xhs/make_note_salt.py', '必须有拒写护栏', lambda s: None if 'guard_archive(' in s else '没有拒写护栏'),
+    ('docs/xhs/make_note_weld.py', '必须有拒写护栏', lambda s: None if 'guard_archive(' in s else '没有拒写护栏'),
+    ('docs/xhs/make_note_paper.py', '必须有拒写护栏', lambda s: None if 'guard_archive(' in s else '没有拒写护栏'),
+    ('docs/xhs/make_note_paperarmor.py', '必须有拒写护栏', lambda s: None if 'guard_archive(' in s else '没有拒写护栏'),
+    ('docs/xhs/make_note_rake.py', '必须有拒写护栏', lambda s: None if 'guard_archive(' in s else '没有拒写护栏'),
+    ('docs/xhs/make_note_recruit.py', '必须有拒写护栏', lambda s: None if 'guard_archive(' in s else '没有拒写护栏'),
+    ('docs/xhs/make_note_npc.py', '必须有拒写护栏', lambda s: None if 'guard_archive(' in s else '没有拒写护栏'),
+    # ③★ 共用护栏本身（★ 8 个生成器共用一份、★ 纪律八第 ④ 层的最后一处残留已收敛）
+    ('docs/xhs/make_note_lib.py', '共用护栏必须在库里（guard_archive）',
+     lambda s: None if 'def guard_archive(' in s else '库里没有 guard_archive（★ 护栏没地方住）'),
+    ('docs/xhs/make_note_lib.py', '共用护栏必须真的处理 --force-archive（★ 不能只写在注释里）',
+     lambda s: None if 'def guard_archive(' in s and '"--force-archive" in sys.argv' in s
+     else '护栏里没有真的检查 --force-archive（★ 可能是只写在注释里、★ 那是假判据）'),
     # ④ 「下次发用」版本必须存在，且默认输出目录**不许**指向留档目录
     ('docs/xhs/make_note_5recipes_1_7_4.py', '必须存在（下次发用版）',
      lambda s: None if '笔记素材-五配方-1_7_4' in s else '输出目录没有指向新的「下次发用」目录'),
@@ -205,6 +218,26 @@ for path, label, fn in GENERATOR_RULES:
         print(f'✓ {path}: {label}')
     else:
         print(f'✗ {path}: {label} —— {err}')
+        ok = False
+
+print()
+print('=== ④ 护栏行为本身的负测（★ 证明它是能被证伪的检查、★ 而不是只会 exit 0 的检查）===')
+# ★ 为什么单独跑（★ 2026-10-24 收敛护栏时踩到的）：★ ③ 段只查「源码里有没有调护栏」、
+#   那是**存在性**、不是**行为**。★ 护栏真被改坏（不再 exit 2）时 ③ 段照样绿。
+#   ⇒ 这里跑它的负测脚本、★ 5 个场景必须全过。
+NEGTEST = 'docs/xhs/check_guard_archive_negtest.py'
+if not os.path.exists(NEGTEST):
+    print(f'✗ {NEGTEST}: 负测脚本不存在（★ 护栏就没法被证伪了）')
+    ok = False
+else:
+    r = subprocess.run([sys.executable, NEGTEST], capture_output=True, text=True)
+    for line in r.stdout.strip().split('\n'):
+        print('  ' + line)
+    if r.returncode != 0:
+        print(f'✗ 护栏负测没过（exit={r.returncode}）—— ★ 护栏可能已失去拦下的能力')
+        if r.stderr.strip():
+            for line in r.stderr.strip().split('\n'):
+                print('    ' + line)
         ok = False
 
 print()
