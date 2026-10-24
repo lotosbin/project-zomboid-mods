@@ -31,6 +31,41 @@ GOOD = (110, 210, 150)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ICON_DIR = os.path.join(HERE, "游戏图标素材")
+REPO_ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+
+
+def mod_version_dir(mod_name="bin2_extension"):
+    """★ 返回该模组目录里**游戏实际加载**的那个版本目录名（★ 不写死）
+
+    ★ ★★ 为什么要算而不是手写（★ 10-24 纪律八的同型应用）：
+      · 手写 "42.19.0" 的后果不是「报错」而是「**静默读旧目录**」——
+        下一个版本目录一加、生成器还在跑、但读的是旧配方 ⇒ 稿子与仓库对不上。
+      · ★ 这里直接复用**引擎的选目录规则**（`ZomboidFileSystem.getModVersionDirName`
+        的复刻、★ 在 `bin2_b42/tools/pz_gate_common.py`）⇒ 与游戏加载的一致。
+      · ★ 并列版本号（★ 版本号相同但目录名不同）时引擎侧本身不确定 ⇒ 这里抛错、
+        ★ 不默默挑一个。
+    """
+    try:
+        sys.path.insert(0, os.path.join(REPO_ROOT, "bin2_b42", "tools"))
+        import pz_gate_common as C  # noqa: E402
+    except ImportError as e:
+        raise RuntimeError(f"找不到 pz_gate_common.py（★ 闸门的引擎规则复刻）：{e}")
+
+    game_dir = C.game_dir()
+    if not game_dir:
+        raise RuntimeError("★ 找不到游戏目录（★ 设 PZ_GAME_DIR）")
+    cur, mn = C.game_version_ints(game_dir)
+    if cur is None or mn is None:
+        raise RuntimeError("★ 读不到版本区间（★ javap 失败？）")
+
+    mod_dir = os.path.join(REPO_ROOT, "bin2_b42", "Contents", "mods", mod_name)
+    best, ties = C.select_version_dir(mod_dir, mn, cur)
+    if not best:
+        raise RuntimeError(f"★ {mod_name} 下没有落在 [{mn},{cur}] 的版本目录")
+    if len(ties) > 1:
+        raise RuntimeError(
+            f"★ {mod_name} 的版本目录并列（★ {ties}）⇒ 引擎侧本身不确定、★ 不默默挑一个")
+    return best
 
 FONT_CANDIDATES = [
     "/System/Library/Fonts/PingFang.ttc",

@@ -31,11 +31,14 @@ from PIL import Image, ImageDraw, ImageFont
 
 from make_note_lib import (  # noqa: E402  共用画卡工具
     font, wrap, icon, paste_icon, new_card, footer, draw_row, recipes_card,
+    mod_version_dir,
 )
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# ★★ 版本目录**不写死**（★ 10-24 纪律八）：★ 用引擎的选目录规则算、★ 与游戏加载的一致。
+#    当前算出来是 42.19.0、★ 行为与写死时完全一致、★ 但下一个版本目录一加也不会静默读旧目录。
 MOD_INFO = os.path.join(HERE, "..", "..", "bin2_b42", "Contents", "mods",
-                        "bin2_extension", "42.19.0", "mod.info")
+                        "bin2_extension", mod_version_dir(), "mod.info")
 
 
 def mod_version():

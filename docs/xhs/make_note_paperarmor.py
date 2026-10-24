@@ -31,12 +31,14 @@ sys.path.insert(0, HERE)
 
 from make_note_lib import (  # noqa: E402
     W, H, CARD, FG, DIM, ACCENT, ACCENT2, GOOD,
-    font, wrap, paste_icon, new_card, footer, draw_row,
+    font, wrap, paste_icon, new_card, footer, draw_row, mod_version_dir,
 )
 
 OUT_DEFAULT = os.path.join(HERE, "笔记素材-纸甲")
+# ★★ 版本目录**不写死**（★ 10-24 纪律八）：★ 用引擎的选目录规则算、★ 与游戏加载的一致。
+#    当前算出来是 42.19.0、★ 行为与写死时完全一致、★ 但下一个版本目录一加也不会静默读旧目录。
 MOD_INFO = os.path.join(HERE, "..", "..", "bin2_b42", "Contents", "mods",
-                        "bin2_extension", "42.19.0", "mod.info")
+                        "bin2_extension", mod_version_dir(), "mod.info")
 
 # ★★ 2026-10-24（主模组线）：版本号**钉死**，不再从 mod.info 现读。
 # 理由：本文件是**已发布留档**（纸甲篇 noteId 6ad5b9a3…，2026-10-19 14:33 发）的生成器，
