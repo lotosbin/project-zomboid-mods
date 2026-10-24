@@ -4,18 +4,56 @@
 #   1) 版本号四处一致 (mod.info / workshop.txt 描述行 / 两份 Changelog 顶部)
 #   2) 工作树干净 (docs/server-ops/ 那三个是巡检脚本持续写的日志, 不算)
 #   3) 配方探针 16 条全过 (游戏自带解析器离线跑, 结尾 ALL RECIPES PARSED + exit 0)
-#   4) 所有涉流体配方的 -fluid 量一致 (1.7.4 起全是 0.5)
+#   4) 涉流体配方的 -fluid 量 <= 每个被绑定容器的容量 (★ 容量从游戏本体 item 数据读)
 #   5) 配方名与译名表双向无缺无多 (译名表的 $schema 键不算)
-#   6) 两份 Changelog 的 1.7.4 段逐字一致 (上传后工坊显示的是上传包里那一份)
+#   6) 两份 Changelog 的**当前版本段**逐字一致 (上传后工坊显示的是上传包里那一份)
 #   7) 已发布留档仍是原样 (docs/xhs/check_archive_integrity.py)
+#   8) 工坊页描述的提交串字节数 (★ 上限 8000 是字节)
+#
+# ★★★ 纪律八（2026-10-24）：「复刻引擎」不等于「复刻了 happy path」 ★★★
+#   ★★ 闸门里所有「看起来是事实」的值都必须**从源头读**、不许写死：
+#     · 版本目录名（42.19.0）   ⇒ 从引擎的选目录规则算（pz_gate_common.select_version_dir）
+#     · 版本区间（42000/42021） ⇒ 从 projectzomboid.jar 的字节码读
+#     · 当前版本号（1.7.4）     ⇒ 从 mod.info 的 modversion 读
+#     · Changelog 段边界        ⇒ 从两份 Changelog 的版本标题自动取
+#     · 锅容量（0.6/1.5）       ⇒ 从游戏本体 item 脚本的 Capacity 读
+#   ★★ 写死的后果：★ 上一个版本目录或下一个版本号一改、闸门就**静默失效**（★ 还在跑、但判的不是真东西）
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT" || exit 1
-MOD="bin2_b42/Contents/mods/bin2_extension/42.19.0"
-REC="$MOD/media/scripts/recipes/bin2_Recipes.txt"
 fail=0
 ok(){ echo "  ✓ $1"; }
 bad(){ echo "  ✗ $1"; fail=1; }
+
+# ★★ 引擎规则的复刻与本体数据的读取都放在 pz_gate_common.py（一处、★ 可逐条对着字节码核）
+export PZ_TOOLS_DIR="$(cd "$(dirname "$0")" && pwd)"
+
+# ★★ 自动选「上传包实际用的是哪个版本目录」——★ 复刻引擎的 getModVersionDirName
+MOD="$(python3 - <<'PY'
+import os,sys
+sys.path.insert(0, os.environ['PZ_TOOLS_DIR'])
+import pz_gate_common as C
+gd=C.game_dir()
+if not gd: print(""); raise SystemExit(0)
+cur,mn=C.game_version_ints(gd)
+if not cur or not mn: print(""); raise SystemExit(0)
+mod_dir='bin2_b42/Contents/mods/bin2_extension'
+sel,ties=C.select_version_dir(mod_dir,mn,cur)
+if sel and len(ties)>1:
+    print(f"★ ★★ 版本号并列、★ 引擎取哪个不确定：{ties}（★ 已取排序后最后一个 {sel}）", file=sys.stderr)
+print(os.path.join(mod_dir,sel) if sel else "")
+PY
+)"
+if [ -z "$MOD" ] || [ ! -d "$MOD" ]; then
+  echo "  ✗ 找不到 bin2_extension 的当前版本目录（★ 从 jar 读版本界失败、★ 或没有版本目录在区间内）"
+  MOD="bin2_b42/Contents/mods/bin2_extension"
+fi
+echo "  ★ 当前版本目录 = ${MOD#bin2_b42/Contents/mods/}（★ 从引擎的选目录规则算、★ 不是写死的）"
+REC="$MOD/media/scripts/recipes/bin2_Recipes.txt"
+
+# ★★ 当前版本号 —— 从 mod.info 的 modversion 读（★ 写死 1.7.4 就会过期）
+MODVER="$(grep -m1 '^modversion=' "$MOD/mod.info" 2>/dev/null | cut -d= -f2 | tr -d ' \r')"
+export MODVER MOD REC
 
 echo "== 1) 版本号 =="
 v_mod=$(grep -m1 '^modversion=' "$MOD/mod.info" | cut -d= -f2)
@@ -54,16 +92,70 @@ out=$(bash bin2_b42/tools/recipe_probe/run.sh "$REC" 2>&1); rc=$?
 echo "$out" | tail -1
 [ $rc -eq 0 ] && echo "$out" | grep -q 'ALL RECIPES PARSED' && ok "16 条解析全过" || bad "探针未过 (exit=$rc)"
 
-echo "== 4) 涉流体配方的量 =="
-badamt=$(grep -nE '^\s*-fluid' "$REC" | grep -vE '\-fluid 0\.5 ')
-[ -z "$badamt" ] && ok "全是 0.5" || { bad "有非 0.5 的:"; echo "$badamt"; }
+echo "== 4) 涉流体配方的 -fluid 量 ≤ 每个被绑定容器的容量 =="
+# ★★ 判据来自引擎：`-fluid` 的量 <= 被绑定容器的容量（★ FluidContainer.getCapacity()）
+# ★★ 容量**从游戏本体 item 脚本读**、不写死；★ 写死 0.5 的话、★ 游戏一改容量闸门就静默失效
+python3 - <<'PY'
+import os,re,sys
+sys.path.insert(0, os.environ['PZ_TOOLS_DIR'])
+import pz_gate_common as C
+gd=C.game_dir()
+if not gd:
+    print("  ✗ 找不到游戏目录、★ 读不到容器容量（★ 设 PZ_GAME_DIR）"); sys.exit(1)
+caps=C.item_capacities(gd)
+rec=os.environ['REC']
+lines=open(rec,encoding='utf-8').read().split('\n')
+bad=[]; checked=0; worst=[]
+for i,ln in enumerate(lines):
+    m=re.match(r'^\s*-fluid\s+([0-9]*\.?[0-9]+)\b(.*)$', ln)
+    if not m: continue
+    amt=float(m.group(1))
+    # ★★ 引擎的规则：-fluid 绑定的是**紧挨着的上一条 item 行**（★ 配方里 item 行带 tags[base:...]）
+    bound=[]
+    for j in range(i-1,-1,-1):
+        # ★★ item 行形如：item 1 [Base.Pot;Base.Saucepan] mode:keep flags[ItemCount]
+        #   ★★ 列表是**第一个**方括号组 ⇒ 不能用贪婪的 \[(.*)\]（★ 会跨到 flags[ItemCount] 那个 ])
+        mi=re.match(r'^\s*item\s+\d+\s+\[([^\]]*)\]', lines[j])
+        if mi:
+            bound=[t.strip() for t in mi.group(1).split(';') if t.strip()]
+            break
+        if re.match(r'^\s*item\s+\d+\b', lines[j]) and not mi:
+            bound=[]; break
+    if not bound:
+        bad.append((i+1, amt, '★ 找不到被绑定的 item 行')); continue
+    caps_for=[]
+    for b in bound:
+        # ★★ 配方里写 Base.Pot、★ 本体 item 数据里的键是 Pot ⇒ 去掉 Base. 前缀再查
+        cid=b.split('[')[-1].rstrip(']').strip()
+        key=cid.split('.')[-1] if '.' in cid else cid
+        c=caps.get(key)
+        if c is None:
+            bad.append((i+1, amt, f'★ {cid} 在本体 item 数据里没有 Capacity')); continue
+        caps_for.append((cid,c))
+    if not caps_for: continue
+    checked+=1
+    smallest=min(c for _,c in caps_for)
+    okall=all(amt<=c+1e-9 for _,c in caps_for)
+    worst.append((amt, smallest, [f'{cid}={c}' for cid,c in caps_for]))
+    if not okall:
+        bad.append((i+1, amt, '★ 超过最小容量: '+ "、".join(f'{cid}={c}' for cid,c in caps_for)))
+print(f"  ★ 涉流体配方 {checked} 条、★ 逐条比了每个被绑定容器的容量")
+for amt,smallest,cs in worst:
+    print(f"    · -fluid {amt} ≤ 最小容量 {smallest}（★ {'、'.join(cs)}）")
+if bad:
+    for ln,amt,why in bad: print(f"  ✗ 第 {ln} 行 -fluid {amt}: {why}")
+    sys.exit(1)
+print("  ✓ 每条的量都 ≤ 每个被绑定容器的容量")
+PY
+[ $? -eq 0 ] || fail=1
 
 echo "== 5) 配方名 ↔ 译名表 =="
 python3 - <<'PY'
-import json,re,sys
-d=json.load(open('bin2_b42/Contents/mods/bin2_extension/42.19.0/media/lua/shared/Translate/CN/Recipes.json',encoding='utf-8'))
+import json,re,sys,os
+mod=os.environ['MOD']
+d=json.load(open(os.path.join(mod,'media/lua/shared/Translate/CN/Recipes.json'),encoding='utf-8'))
 d.pop('$schema',None)
-s=open('bin2_b42/Contents/mods/bin2_extension/42.19.0/media/scripts/recipes/bin2_Recipes.txt',encoding='utf-8').read()
+s=open(os.environ['REC'],encoding='utf-8').read()
 n=re.findall(r'craftRecipe\s+(\w+)', s)
 miss=set(d)-set(n); extra=set(n)-set(d)
 print(f"  配方 {len(n)} 条 / 译名 {len(d)} 条")
@@ -73,15 +165,38 @@ print("  ✓ 双向无缺无多")
 PY
 [ $? -eq 0 ] || fail=1
 
-echo "== 6) 两份 Changelog 的 1.7.4 段逐字一致 =="
+echo "== 6) 两份 Changelog 的当前版本段逐字一致 =="
+# ★★ 段边界**从两份 Changelog 的版本标题自动取**（★ 不写死 1.7.4/1.7.3）
 python3 - <<'PY'
-def seg(p):
-    s=open(p,encoding='utf-8').read(); i=s.find('版本 1.7.4'); j=s.find('版本 1.7.3')
-    return s[i:j]
-a=seg('bin2_b42/Changelog.txt'); b=seg('bin2_b42/Contents/mods/bin2_extension/42.19.0/Changelog.txt')
+import os,re,sys
+modver=os.environ['MODVER']
+def seg(p, ver):
+    s=open(p,encoding='utf-8').read()
+    # ★ 取「版本 <ver>」标题到**下一个版本标题**为止
+    heads=[(m.start(), m.group(1)) for m in re.finditer(r'^版本\s+([0-9]+\.[0-9]+\.[0-9]+)', s, re.M)]
+    start=end=None
+    for k,(pos,v) in enumerate(heads):
+        if v==ver:
+            start=pos
+            end=heads[k+1][0] if k+1<len(heads) else len(s)
+            break
+    if start is None: return None, None
+    return s[start:end], [v for _,v in heads]
+a,ha=seg('bin2_b42/Changelog.txt', modver)
+b,hb=seg(os.path.join(os.environ['MOD'],'Changelog.txt'), modver)
+if a is None or b is None:
+    print(f"  ✗ 两份 Changelog 里找不到「版本 {modver}」段（★ 根有 {[v for v in ha][:3]}、★ 上传包有 {[v for v in hb][:3]}）")
+    sys.exit(1)
+print(f"  ★ 段 = 「版本 {modver}」（★ 从版本标题自动取、★ 不是写死的）")
 print(f"  根 {len(a)} 字符 / 上传包 {len(b)} 字符")
-print("  ✓ 逐字一致" if a==b else "  ✗ 不一致")
-raise SystemExit(0 if a==b else 1)
+if a!=b:
+    print("  ✗ 不一致")
+    # ★ 逐字定位第一个差异
+    for k in range(min(len(a),len(b))):
+        if a[k]!=b[k]:
+            print(f"  ✗ 第一个差异在第 {k} 字: 根={a[max(0,k-30):k+30]!r}  上传包={b[max(0,k-30):k+30]!r}"); break
+    sys.exit(1)
+print("  ✓ 逐字一致")
 PY
 [ $? -eq 0 ] || fail=1
 
@@ -104,66 +219,21 @@ python3 docs/xhs/check_archive_integrity.py >/dev/null 2>&1 && ok "留档未被�
 echo "== 8) 工坊页描述提交串字节数 =="
 python3 - <<'PY'
 import os,sys
+sys.path.insert(0, os.environ['PZ_TOOLS_DIR'])
+import pz_gate_common as C
 lines=open('bin2_b42/workshop.txt',encoding='utf-8').read().split('\n')
 desc='\n'.join(l[len('description='):] for l in lines if l.startswith('description='))
 
 # ★★ 复刻 SteamWorkshopItem.validateModFolder 的选版本规则（★ javap 逐条实锤）
 #   区间 = [ChooseGameInfo.getMinRequiredVersion(), Core.getGameVersion()]  ← ★★ 不写死、★ 从 jar 里读
-#   版本目录名 -> int：ZomboidFileSystem.getGameVersionIntFromName
-#     · s.split("\\.")  ⇒ ★★ 长度 1 ⇒ tryParseInt(s,0) * 1000（★ 所以纯 "42" ⇒ 42000）
-#     · 长度 >= 2      ⇒ major*1000 + min(minor,999)
+#   版本目录名 -> int：ZomboidFileSystem.getGameVersionIntFromName（★ 实现在 pz_gate_common.vint）
 #   ★★ 区间是闭区间、★ 且 validateModFolder **不抬高下界**（★ getModVersionDirName 才抬高、★ 两个方法别混用）
-def _jar_dir():
-    for c in (os.environ.get('PZ_GAME_DIR', ''),
-              os.path.expanduser('~/Library/Application Support/Steam/steamapps/common/ProjectZomboid/Project Zomboid.app/Contents/Java')):
-        if c and os.path.isfile(c + '/projectzomboid.jar'):
-            return c
-    return None
-
-def _game_version_ints(jar_dir):
-    """★ 从 projectzomboid.jar 的字节码里读出两个版本界（★ 不写死 ⇒ 游戏更新后不会悄悄过期）"""
-    import subprocess, re
-    def grab(cls):
-        try:
-            out = subprocess.run(['javap', '-p', '-c', '-cp', 'projectzomboid.jar', cls],
-                                 cwd=jar_dir, capture_output=True, text=True, timeout=60).stdout
-        except Exception:
-            return None
-        i = out.find('static {}')
-        if i < 0: return None
-        blk = out[i:]
-        m = re.search(r'GameVersion\."<init>":\(IILjava/lang/String;\)V', blk)
-        if not m: return None
-        seg = blk[:m.start()]
-        pairs = re.findall(r'\b(?:bipush|sipush)\s+(\d+)|iconst_(\d+)', seg)
-        vals = [int(a) if a else int(b) for a, b in pairs[-2:]]
-        return vals[0]*1000 + vals[1] if len(vals) == 2 else None
-    return grab('zombie.core.Core'), grab('zombie.gameStates.ChooseGameInfo')
-
-_JAR = _jar_dir()
-if not _JAR:
+gd = C.game_dir()
+if not gd:
     print("  ✗ 找不到 projectzomboid.jar（★ 设 PZ_GAME_DIR、★ 或装游戏）"); sys.exit(1)
-_cur, _min = _game_version_ints(_JAR)
-if not _cur or not _min:
-    print(f"  ✗ 从 jar 里读版本界失败（★ cur={_cur} min={_min}）"); sys.exit(1)
-MIN_VER, CUR_VER = _min, _cur
-
-def _tpi(s, d=0):
-    """★ 复刻 PZMath.tryParseInt(String,int)：★ 空/空白⇒默认值、★ 解析失败⇒默认值"""
-    if s is None or s.strip() == '': return d
-    try: return int(s.strip())
-    except ValueError: return d
-
-def vint(name):
-    """★ 复刻 ZomboidFileSystem.getGameVersionIntFromName（★ 注意 Java split 会丢掉尾部空串）"""
-    parts = name.split('.')
-    while len(parts) > 1 and parts[-1] == '':
-        parts.pop()
-    if len(parts) == 1:
-        return _tpi(parts[0], 0) * 1000          # ★★ 纯 "42" ⇒ 42000
-    if len(parts) >= 2:
-        return _tpi(parts[0],0)*1000 + min(_tpi(parts[1],0), 999)
-    return 0
+CUR_VER, MIN_VER = C.game_version_ints(gd)
+if not CUR_VER or not MIN_VER:
+    print(f"  ✗ 从 jar 里读版本界失败（★ cur={CUR_VER} min={MIN_VER}）"); sys.exit(1)
 
 ids = []
 for mod in sorted(os.listdir('bin2_b42/Contents/mods')):
@@ -176,7 +246,7 @@ for mod in sorted(os.listdir('bin2_b42/Contents/mods')):
         if v == 'common':
             vi = None
         else:
-            vi = vint(v)
+            vi = C.vint(v)
             if not (MIN_VER <= vi <= CUR_VER): continue   # ★ 闭区间、★ 不抬高下界
         mi = vp + '/mod.info'
         if not os.path.isfile(mi): continue
