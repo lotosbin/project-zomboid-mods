@@ -15,8 +15,10 @@
   ★ `zombie.core.Core.gameVersion` / `zombie.gameStates.ChooseGameInfo.minRequiredVersion`
 """
 
+import glob
 import os
 import re
+import shutil
 import subprocess
 
 # ---------------------------------------------------------------- 路径
@@ -176,3 +178,65 @@ def item_capacities(gdir):
                 if re.match(r'^\s*\}\s*$', line):
                     cur = None
     return caps
+
+
+# ---------------------------------------------------------------- 解释器选择（★ 环境依赖）
+
+def python_candidates():
+    """★ 候选解释器（★ 按优先级、★ 不写死单个路径）
+
+    ★ 顺序与仓库其它域一致（★ 见 `bin2_companion_alpaca/tools/check.sh` 的 `PY="${PY:-…}"`）：
+      ① 环境变量 `PY`（★ 显式指定、★ 最高优先）
+      ② 环境变量 `XHS_PYTHON`（★ @小红书运营 的负测脚本认这个）
+      ③ `~/.dsh/dsh-runtimes/*/dependencies/python/bin/python3`（★ 捆绑解释器、★ 本机自带 Pillow）
+      ④ `which python3` 之类（★ 挨个试）
+    """
+    cands = []
+    for var in ('PY', 'XHS_PYTHON'):
+        v = os.environ.get(var)
+        if v:
+            cands.append(v)
+    cands += sorted(glob.glob(os.path.expanduser(
+        '~/.dsh/dsh-runtimes/*/dependencies/python/bin/python3')))
+    for name in ('python3', 'python3.12', 'python3.11', 'python3.10'):
+        w = shutil.which(name)
+        if w:
+            cands.append(w)
+    seen, out = set(), []
+    for c in cands:
+        if c and c not in seen:
+            seen.add(c)
+            out.append(c)
+    return out
+
+
+def python_with_modules(modules):
+    """★ 找一个**能 import 指定模块**的解释器（★ 找不到就返回 None）
+
+    ★ ★★ 为什么要有这个（★ 2026-10-24 09:1x）：
+      ★ 闸门第 7 项调 `docs/xhs/check_archive_integrity.py`、★ 那条链上**有子进程要 import PIL**
+      ★ ⇒ 而本机系统 `python3` **没有 Pillow** ⇒ 负测子进程全 exit 1
+      ★ ⇒ 完整性检查把「缺依赖」报成「✗ 护栏负测没过」⇒ 闸门只看得懂 exit code
+      ★ ⇒ ★★ **最后被报成「留档被改动过」——★ 那是【红得不是原因】**
+
+    ★ ★★ 判据：**逐个候选实测**「能不能 import」⇒ ★ 不是看路径像不像、★ 是真的跑一次
+    ★ 返回 `(解释器, 错误说明)`；★ 解释器为 None 时、★ 错误说明里写清缺什么
+    """
+    mods = list(modules) or []
+    tried = []
+    for c in python_candidates():
+        if not os.path.isfile(c):
+            tried.append('%s（不存在）' % c)
+            continue
+        try:
+            r = subprocess.run([c, '-c', 'import ' + ', '.join(mods)],
+                               capture_output=True, text=True)
+        except Exception as e:                      # noqa: BLE001 —— 候选跑不起来也是候选的问题
+            tried.append('%s（%s: %s）' % (c, type(e).__name__, e))
+            continue
+        if r.returncode == 0:
+            return c, ''
+        err = (r.stderr or '').strip().split('\n')[-1] if r.stderr.strip() else 'exit=%d' % r.returncode
+        tried.append('%s（%s）' % (c, err))
+    return None, ('★ 没有任何解释器能 import %s。★ 试过：%s'
+                  % (', '.join(mods) or '（空）', '；'.join(tried) or '（无候选）'))

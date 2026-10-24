@@ -213,8 +213,52 @@ PY
 [ $? -eq 0 ] || fail=1
 
 echo "== 7) 已发布留档仍是原样 =="
-python3 docs/xhs/check_archive_integrity.py 2>&1 | tail -1
-python3 docs/xhs/check_archive_integrity.py >/dev/null 2>&1 && ok "留档未被改动" || bad "留档被改动过"
+# ★ ★★★ 2026-10-24 09:1x：★ 【两种红必须能分开】——★ @哔哩哔哩运营 报的
+#   ★ 「红＝护栏失效」vs「红＝机器没配好」——★ ★★ 以前这两种都记成「留档被改动过」，
+#   ★   而那条链上有子进程要 import PIL ⇒ 本机系统 python3 没有 Pillow ⇒ 负测全 exit 1
+#   ★ ⇒ ★★ 【红得不是原因】⇒ 闸门报的东西是假的。
+# ★ ★★ 三态（★ 判据是【退出码】、★ 不是猜）：
+#   ★ exit 0 ⇒ 留档未被改动（真结论）
+#   ★ exit 1 ⇒ 留档真被改动／或护栏真坏了（真结论）
+#   ★ exit 2 ⇒ ★★ 环境没配好、★ 这一项【没验】⇒ ★★ 绝不能报成「留档被改动过」
+#   ★   ——★ 也不静默跳过（★ 跳过＝没验）⇒ ★★ 明确报「环境未配好、这一项没验」＋ exit 非零
+export PZ_TOOLS_DIR="$(cd "$(dirname "$0")" && pwd)"
+ARCHIVE_RC=0
+ARCHIVE_OUT=$(python3 - <<'PY'
+import os, sys
+sys.path.insert(0, os.environ['PZ_TOOLS_DIR'])
+import pz_gate_common as C
+# ★ 找一个能 import PIL 的解释器（★ 那一链上的子进程要它）⇒ 找不到就报【环境未配好】
+py, err = C.python_with_modules(['PIL'])
+if not py:
+    # ★★★ 机器没配好 ⇒ 退出码 2 ⇒ 闸门据此分开记、★ 不记成「留档被改动过」
+    print('ENV_NOT_CONFIGURED: ' + err)
+    sys.exit(2)
+print('PYTHON: ' + py)
+PY
+)
+ARCHIVE_RC=$?
+if [ "$ARCHIVE_RC" -eq 2 ]; then
+  echo "  ✗✗✗ **环境未配好、★ 第 7 项【没验】**（★ 不是「留档被改动过」）"
+  echo "$ARCHIVE_OUT" | sed 's/^/    ★ /'
+  fail=1
+else
+  ARCHIVE_PY=$(echo "$ARCHIVE_OUT" | sed -n 's/^PYTHON: //p')
+  echo "  ★ 用解释器：$ARCHIVE_PY"
+  # ★ 跑两次太浪费、★ 一次就够（★ 输出与退出码一起拿）
+  ARCHIVE_OUT2=$("$ARCHIVE_PY" docs/xhs/check_archive_integrity.py 2>&1)
+  ARCHIVE_RC2=$?
+  echo "$ARCHIVE_OUT2" | tail -1 | sed 's/^/  ★ /'
+  if [ "$ARCHIVE_RC2" -eq 0 ]; then
+    ok "留档未被改动"
+  elif [ "$ARCHIVE_RC2" -eq 2 ]; then
+    echo "  ✗✗✗ **环境未配好、★ 第 7 项【没验】**（★ 不是「留档被改动过」）"
+    echo "$ARCHIVE_OUT2" | tail -5 | sed 's/^/    ★ /'
+    fail=1
+  else
+    bad "留档被改动过"
+  fi
+fi
 
 # ★★ 第 8 项（2026-10-24 新增）：工坊页描述的**提交串**字节数
 #   ★ 上限 8000 是**字节**不是字符（Steamworks k_cchPublishedDocumentDescriptionMax：
