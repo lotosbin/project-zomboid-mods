@@ -57,8 +57,12 @@ from make_note_lib import (  # noqa: E402
 )
 
 OUT_DEFAULT = os.path.join(HERE, "笔记素材-造纸-1_7_4")
+# ★★ 版本目录**不写死**（★ 10-24 纪律八）：★ 用引擎的选目录规则算、★ 与游戏加载的一致。
+#    当前算出来是 42.19.0、★ 行为与写死时完全一致、★ 但下一个版本目录一加也不会静默读旧目录。
 MOD_INFO = os.path.join(HERE, "..", "..", "bin2_b42", "Contents", "mods",
-                        "bin2_extension", "42.19.0", "mod.info")
+                        "bin2_extension", mn.mod_version_dir(), "mod.info")
+# ★★ 同理、★ 写进「事实来源」段的配方路径也不写死（★ 那是对内核对记录、★ 同样会静默过期）
+RECIPE_PATH = "bin2_b42/Contents/mods/bin2_extension/%s" % mn.mod_version_dir()
 
 
 def mod_version():
@@ -296,7 +300,7 @@ def write_copy(out):
                 "`ResultItem` / `itemMapper` 的键若引用它也会被命中 ⇒ **没有任何配方产出纸张**。"
                 "该配方 outputs 是 `item 1 Base.Firecracker_Crafted`，中文名「制作爆竹」"
                 "（`Recipes.json` 的 `MakeFirecracker`）\n")
-        f.write("- **配方本体**：`bin2_b42/Contents/mods/bin2_extension/42.19.0/media/scripts/recipes/"
+        f.write("- **配方本体**：`%s/media/scripts/recipes/" % RECIPE_PATH +
                 "bin2_Recipes.txt` 的 `Bin2MakePaper`（commit `f5a227a`）—— `time = 120`、"
                 "`timedAction = Making`、`Tags = AnySurfaceCraft;Cooking`、`category = Cooking`、"
                 "`SkillRequired = Cooking:1`、`xpAward = Cooking:5`；`inputs`: `item 1 [Base.Plank]` + "

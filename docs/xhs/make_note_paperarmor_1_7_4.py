@@ -31,14 +31,19 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
+import make_note_lib as mn  # noqa: E402
 from make_note_lib import (  # noqa: E402
     W, H, CARD, FG, DIM, ACCENT, ACCENT2, GOOD,
     font, wrap, paste_icon, new_card, footer, draw_row,
 )
 
 OUT_DEFAULT = os.path.join(HERE, "笔记素材-纸甲-1_7_4")
+# ★★ 版本目录**不写死**（★ 10-24 纪律八）：★ 用引擎的选目录规则算、★ 与游戏加载的一致。
+#    当前算出来是 42.19.0、★ 行为与写死时完全一致、★ 但下一个版本目录一加也不会静默读旧目录。
 MOD_INFO = os.path.join(HERE, "..", "..", "bin2_b42", "Contents", "mods",
-                        "bin2_extension", "42.19.0", "mod.info")
+                        "bin2_extension", mn.mod_version_dir(), "mod.info")
+# ★★ 同理、★ 写进「事实来源」段的配方路径也不写死（★ 那是对内核对记录、★ 同样会静默过期）
+RECIPE_PATH = "bin2_b42/Contents/mods/bin2_extension/%s" % mn.mod_version_dir()
 
 
 def mod_version():
@@ -253,7 +258,7 @@ def write_copy(out):
         for i, n in enumerate(FILES, 1):
             f.write("%d. %s\n" % (i, n))
         f.write("\n## 事实来源（都自己核过）\n\n")
-        f.write("- **配方本体**：`bin2_b42/Contents/mods/bin2_extension/42.19.0/media/scripts/recipes/"
+        f.write("- **配方本体**：`%s/media/scripts/recipes/" % RECIPE_PATH +
                 "bin2_Recipes.txt` —— `Bin2MakePaperArmorBody`：`time=100`、"
                 "`timedAction=CraftArmourPiece`、`category=Tailoring`、`SkillRequired=Tailoring:1`、"
                 "`Tags=AnySurfaceCraft`，输入 `item 12 [Base.SheetPaper2]` + `item 4 [Base.DuctTape]`，"
