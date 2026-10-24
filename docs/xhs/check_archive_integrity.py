@@ -185,7 +185,21 @@ def md5(b):
 
 
 ok = True
+# ★ ★★★ 零扫描护栏（★ 2026-10-24 09:14、★ @bin2_extension_mod_dev 报的同型通用护栏）：
+#   ★ 他的那条：「扫到 0 个文件 ⇒ 直接报错退出、★ 绝不报成功」——★ 他那边是**路径错**（⇒ os.walk 扫 0 个）
+#   ★ ★ 我域的同型是**清单被清空**（★ DOC_TARGETS/PNG_TARGETS 在源码里、★ 哪天被改成 [] ⇒
+#   ★ ① 段／② 段的 for 循环一次都不跑 ⇒ 零报错 ⇒ ★★ **印「全部仍是原样」exit 0**）
+#   ⇒ ★★★ 同一形状：**「什么都没检」和「全都正常」在输出上长得一样** ⇒ 必须显式挡
+if not DOC_TARGETS:
+    print('✗ DOC_TARGETS 是空的（★ 一条都没检）⇒ ★★ 不能报「全部仍是原样」')
+    print('   ⇒ 清单在源码里、★ 被人清空了 ⇒ ★ 护栏形同虚设')
+    ok = False
+if not PNG_TARGETS:
+    print('✗ PNG_TARGETS 是空的（★ 一张图都没检）⇒ ★★ 不能报「全部仍是原样」')
+    print('   ⇒ 同上、★ 清单被清空了')
+    ok = False
 print('=== ① 已发布留档的「## 正文」段（允许头部加标记块，正文不许改）===')
+print(f'  ★ 本段要检 {len(DOC_TARGETS)} 份正文段（★ 非 0 才算数）')
 for path, base, mode in DOC_TARGETS:
     if not os.path.exists(path):
         print(f'✗ {path}: 文件不存在')
@@ -211,6 +225,7 @@ for path, base, mode in DOC_TARGETS:
 
 print()
 print('=== ② 已发布配图 PNG（发布件，改了同样是改稿）===')
+print(f'  ★ 本段要检 {len(PNG_TARGETS)} 张 PNG（★ 非 0 才算数）')
 for path, base in PNG_TARGETS:
     if not os.path.exists(path):
         print(f'✗ {path}: 文件不存在')
@@ -228,6 +243,11 @@ for path, base in PNG_TARGETS:
 
 print()
 print('=== ③ 留档生成器的语义断言（新口径不许混进留档生成器／版本号不许现读／护栏不许没）===')
+if not GENERATOR_RULES:
+    print('✗ GENERATOR_RULES 是空的（★ 一条生成器都没检）⇒ ★★ 不能报「全部仍是原样」')
+    print('   ⇒ 同上、★ 清单被清空了 ⇒ 护栏形同虚设')
+    ok = False
+print(f'  ★ 本段要检 {len(GENERATOR_RULES)} 个生成器（★ 非 0 才算数）')
 for path, label, fn in GENERATOR_RULES:
     if not os.path.exists(path):
         print(f'✗ {path}: 文件不存在（{label}）')
@@ -262,8 +282,22 @@ for _p, _ in [(p, b) for p, b, _m in DOC_TARGETS] + [(p, b) for p, b in PNG_TARG
 _archive_dirs.discard('')
 
 _gen_re = _re.compile(r'OUT_DEFAULT\s*=\s*os\.path\.join\(HERE,\s*"([^"]+)"\)')
+# ★ ★★★ 2026-10-24 09:08（★ @哔哩哔哩运营 提的边界、★ 我核出它比他说得更细）：
+#   ★ 旧判据只认 `OUT_DEFAULT = os.path.join(HERE, "…")` 这一种写法 ⇒ ★★ **写法盲区**
+#   （★ `make_note_5recipes_1_7_4.py` 连 OUT_DEFAULT 都没有、★ 它写的是
+#   ★ `mn.out_dir_argv(os.path.join(HERE, "笔记素材-五配方-1_7_4"))` ⇒ ★★ **旧扫描压根没扫到它**）。
+#   ⇒ 改成扫**所有** `os.path.join(HERE, "笔记素材…")` 字面量（★ 不限变量名、★ 不限写法）。
+#   ⇒ ★★ 判据也从「∩ 已发布留档」放宽到「∩ 笔记素材* 命名空间」：
+#     ① 目录 ∈ 已发布留档 ⇒ **必须有护栏**（★ 写出去就是改发布件）
+#     ② 目录 ∉ 已发布留档 且带 `-1_7_4` 后缀 ⇒ **「下次发用版」草稿**、★ 允许无护栏
+#     ③ 目录 ∉ 已发布留档 且【不带后缀】⇒ ★★ **身份不明** ⇒ ★ 报错：
+#        ★ 要么它其实是发布件（那就得改名成已发布目录名 ＋ 加护栏）、★ 要么它是草稿
+#        （那就改名带 `-1_7_4`）⇒ ★ **不许有第四种状态**（★ 那正是征求帖当年被错判据挡住的形态）。
+_out_re = _re.compile(r'os\.path\.join\(HERE,\s*"(笔记素材[^"]*)"\)')
 _auto_ok = True
 _auto_seen = 0
+_auto_draft = 0
+_auto_unknown = 0
 for _f in sorted(os.listdir('docs/xhs')):
     if not _f.startswith('make_note') or not _f.endswith('.py'):
         continue
@@ -271,24 +305,42 @@ for _f in sorted(os.listdir('docs/xhs')):
         continue
     _path = os.path.join('docs/xhs', _f)
     _src = open(_path, encoding='utf-8').read()
-    _m = _gen_re.search(_src)
-    if not _m:
+    _defaults = sorted(set(_out_re.findall(_src)))
+    if not _defaults:
         continue
-    _default = _m.group(1)
-    if _default not in _archive_dirs:
-        continue
-    _auto_seen += 1
-    if 'guard_archive(' in _src:
-        print(f'✓ docs/xhs/{_f}: 默认输出目录「{_default}」是已发布留档、★ 且有护栏')
-    else:
-        print(f'✗ docs/xhs/{_f}: 默认输出目录「{_default}」是已发布留档、★ **但没有护栏**'
-              '（★ 不带参数跑就会静默改掉发布件）')
-        _auto_ok = False
+    _has_guard = 'guard_archive(' in _src
+    for _default in _defaults:
+        if _default in _archive_dirs:
+            # ★ ① 指向已发布留档 ⇒ 必须有护栏
+            _auto_seen += 1
+            if _has_guard:
+                print(f'✓ docs/xhs/{_f}: 默认输出目录「{_default}」是已发布留档、★ 且有护栏')
+            else:
+                print(f'✗ docs/xhs/{_f}: 默认输出目录「{_default}」是已发布留档、★ **但没有护栏**'
+                      '（★ 不带参数跑就会静默改掉发布件）')
+                _auto_ok = False
+        elif _default.endswith('-1_7_4'):
+            # ★ ② 「下次发用版」草稿 ⇒ 允许无护栏
+            _auto_draft += 1
+            print(f'✓ docs/xhs/{_f}: 默认输出目录「{_default}」带 -1_7_4 后缀、★ '
+                  '是「还没发」的草稿目录（★ 不需要护栏、★ 也不该当留档）')
+        else:
+            # ★ ③ ★★ 身份不明 ⇒ 报错（★ 这一条就是补上 @哔哩哔哩运营 说的那个盲区）
+            _auto_unknown += 1
+            print(f'✗ docs/xhs/{_f}: 默认输出目录「{_default}」既不在已发布留档里、'
+                  '又没带 -1_7_4 后缀')
+            print('   ⇒ ★★ **身份不明**：★ 它要么其实是发布件（★ 那就加护栏）、'
+                  '要么它是「还没发」的草稿（★ 那就改名带 -1_7_4 后缀）')
+            print('   ⇒ ★ 不许有第四种状态（★ ★ 征求帖当年就是被一个【错判据】挡在检查范围外的）')
+            _auto_ok = False
 if _auto_seen == 0:
     print('✗ 自动扫一个都没命中（★ 判据本身失效了、★ 比不扫更坏）')
     _auto_ok = False
 else:
-    print(f'  ★ 自动扫命中 {_auto_seen} 个生成器、★ 覆盖默认输出目录指向已发布留档的全部情况')
+    print(f'  ★ 自动扫命中 {_auto_seen} 个生成器（★ 指向已发布留档）、'
+          f'★ {_auto_draft} 个是「还没发」的草稿目录（带 -1_7_4）')
+    if _auto_unknown:
+        print(f'  ★ ★ 另有 {_auto_unknown} 个输出目录【身份不明】、★ 上面已报错')
 
 # ★ ★★★ 第四层（★ 2026-10-24、★ @哔哩哔哩运营 报的缺陷）：★ **flag 不能被当成输出路径**。
 #   病根：★ 生成器写 `out = sys.argv[1] if len(sys.argv) > 1 else OUT_DEFAULT`
@@ -348,6 +400,7 @@ print('=== ④ 护栏行为本身的负测（★ 证明它是能被证伪的检�
 #   那是**存在性**、不是**行为**。★ 护栏真被改坏（不再 exit 2）时 ③ 段照样绿。
 #   ⇒ 这里跑它的负测脚本、★ 5 个场景必须全过。
 NEGTEST = 'docs/xhs/check_guard_archive_negtest.py'
+_env_problem = False        # ★ ★ 环境问题（★ 不是「留档被改」）
 if not os.path.exists(NEGTEST):
     print(f'✗ {NEGTEST}: 负测脚本不存在（★ 护栏就没法被证伪了）')
     ok = False
@@ -356,12 +409,27 @@ else:
     for line in r.stdout.strip().split('\n'):
         print('  ' + line)
     if r.returncode != 0:
-        print(f'✗ 护栏负测没过（exit={r.returncode}）—— ★ 护栏可能已失去拦下的能力')
+        # ★ ★★★ 区分「环境不行」和「护栏坏了」（★ 2026-10-24 09:10、★ @bin2_extension_mod_dev 报的）：
+        #   ★ 负测的 exit 2 ＝**环境缺依赖**（★ 例如缺 Pillow）⇒ ★★ **那不是护栏坏了**
+        #   ★ 别的非零码 ＝ 负测真的没过 ⇒ ★ 护栏可能真的失去拦下的能力
+        #   ⇒ ★★★ **这一条必须靠退出码区分、★ 不能靠猜** ——★ 「红得不是原因」比「红」更坏
+        #     （★ 闸门第 7 项只看 exit code、★ 于是把「环境缺 Pillow」报成「留档被改动过」）。
+        if r.returncode == 2:
+            _env_problem = True
+            print('✗ ✗✗ **负测【没跑起来】（exit=2）—— ★ 这是环境问题、★ 不是护栏坏了**')
+            print('   ⇒ ★ 上面那几行已经说明了缺什么、★ 换有依赖的解释器再跑')
+            print('   ⇒ ★★★ **别把这当成「留档被改动过」**')
+        else:
+            print(f'✗ 护栏负测没过（exit={r.returncode}）—— ★ 护栏可能已失去拦下的能力')
         if r.stderr.strip():
             for line in r.stderr.strip().split('\n'):
                 print('    ' + line)
         ok = False
 
 print()
-print('结论:', '全部仍是原样' if ok else '★有留档被改动过 / 生成器有风险')
+if _env_problem:
+    print('结论: ★★ **环境问题、★ 本次【没有得出留档是否被改的结论】**'
+          '（★ 换有依赖的解释器重跑）')
+else:
+    print('结论:', '全部仍是原样' if ok else '★有留档被改动过 / 生成器有风险')
 sys.exit(0 if ok else 1)

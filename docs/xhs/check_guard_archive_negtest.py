@@ -23,6 +23,72 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
+# ★ ★★★ 解释器自检（★ 2026-10-24 09:10、★ @bin2_extension_mod_dev 报的闸门第 7 项红）：
+#   ★ 本脚本的探针会 `from make_note_lib import guard_archive` ⇒ ★ make_note_lib 顶部 `from PIL import …`
+#   ⇒ ★★ **缺 Pillow 时、子进程会 ModuleNotFoundError 退出** ⇒ 负测报「0/8 通过」
+#   ⇒ ★★ 而闸门第 7 项只看 exit code ⇒ 它把【环境缺依赖】报成「留档被改动过」
+#   ⇒ ★★★ **那是【红得不是原因】**：★ 护栏好好的、★ 是环境问题
+#   ⇒ ★★ 所以先自检、★ 缺依赖就**明确说缺哪个、怎么解决**、★ exit 2（★ 与「护栏坏了」区分开）。
+try:
+    from PIL import Image  # noqa: F401
+    _PIL_OK = True
+    _PIL_ERR = ''
+except Exception as _e:                     # ★ ImportError / OSError 都算（★ Pillow 装坏也会抛 OSError）
+    _PIL_OK = False
+    _PIL_ERR = '%s: %s' % (type(_e).__name__, _e)
+if not _PIL_OK:
+    # ★ ★★★ 换一个有 Pillow 的解释器重跑（★ 2026-10-24 09:12、★ 我域内解决、★ 闸门一行都不用改）
+    #   ★ 为什么要自动换：★ 闸门第 7 项用系统 `python3` 调检查脚本 ⇒ ★★ 「环境缺依赖」被报成
+    #     「留档被改动过」（★ ★ 红得不是原因）⇒ ★★ 换解释器跑、★ 结论才是真的
+    #   ★ 候选来源（★ 按优先级、★ 不写死单个路径）：
+    #     ① 环境变量 XHS_PYTHON（★ 显式指定、★ 最高优先）
+    #     ② ~/.dsh/dsh-runtimes/*/dependencies/python/bin/python3（★ 仓库其它域的约定、★ 见
+    #        bin2_companion_alpaca/tools/check.sh 的 PY="${PY:-…}"）
+    #     ③ shutil.which 找到的 python3（★ 挨个试、★ 看哪个能 import PIL）
+    #   ★ ★★ 无限递归护栏：★ 重跑时带 XHS_PIL_REEXEC=1（★ 换的解释器若也缺 PIL、★ 不再换、★ 直接报错）
+    _cands = []
+    if os.environ.get('XHS_PYTHON'):
+        _cands.append(os.environ['XHS_PYTHON'])
+    _glob = os.path.expanduser('~/.dsh/dsh-runtimes/*/dependencies/python/bin/python3')
+    import glob as _glob_mod
+    _cands += sorted(_glob_mod.glob(_glob))
+    for _name in ('python3', 'python3.12', 'python3.11', 'python3.10'):
+        import shutil as _shutil_mod
+        _w = _shutil_mod.which(_name)
+        if _w:
+            _cands.append(_w)
+    _picked = None
+    for _c in _cands:
+        if not _c or not os.path.isfile(_c):
+            continue
+        try:
+            _r = subprocess.run([_c, '-c', 'import PIL'], capture_output=True)
+        except Exception:
+            continue
+        if _r.returncode == 0:
+            _picked = _c
+            break
+    if _picked and not os.environ.get('XHS_PIL_REEXEC'):
+        print('⚠ 当前解释器缺 Pillow（%s）⇒ ★ **自动改用有 Pillow 的解释器重跑**：%s'
+              % (sys.executable, _picked))
+        _env = dict(os.environ)
+        _env['XHS_PIL_REEXEC'] = '1'
+        _env['XHS_PYTHON'] = _picked
+        try:
+            os.execve(_picked, [_picked, os.path.abspath(__file__)] + sys.argv[1:], _env)
+        except Exception as _e:
+            print('   ⇒ 换解释器失败：%s: %s' % (type(_e).__name__, _e))
+    # ★ 换不动（★ 没有候选、★ 或候选也缺 PIL、★ 或已经重跑过一次）⇒ ★★ **明确说缺什么**
+    print('✗ ✗✗ **环境缺 Pillow、★ 本负测没法跑**（★ 不是护栏坏了）')
+    print('   ⇒ 原因：%s' % _PIL_ERR)
+    print('   ⇒ 本脚本的探针要 import make_note_lib、★ 而它顶部有 `from PIL import …`')
+    print('   ⇒ ★★★ **别把这当成「护栏失效」**：★ 换一个有 Pillow 的解释器再跑')
+    print('   ⇒ 例：XHS_PYTHON=<带 Pillow 的 python3> python3 docs/xhs/check_guard_archive_negtest.py')
+    print('   ⇒ 或：/Users/liubinbin/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python/bin/python3'
+          ' docs/xhs/check_guard_archive_negtest.py')
+    sys.exit(2)
+
+
 # ★ 探针：★ out（实际输出目录）／out_default（留档目录）／files／额外参数都可变
 PROBE = r'''
 import os, sys
