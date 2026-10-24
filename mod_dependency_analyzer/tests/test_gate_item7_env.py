@@ -24,8 +24,51 @@ import re
 import subprocess
 import sys
 
+# ★ ★★ ROOT ＝ 本自测所在的那个仓库根（★ 不写死路径、★ 跟着 __file__ 走）
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 GATE = os.path.join(ROOT, 'bin2_b42', 'tools', 'upload_selfcheck.sh')
+
+
+def _has_git_baseline(root):
+    """★ ★★ 这个副本里【能不能查到留档的发布基线】（★ ★★ 决定断言②能不能成立）
+
+    ★ ★★ 背景（★ 2026-10-24 10:1x、★ ★★ 我自己踩的、★ 而且是 @小红书运营 09:51 那条同型）：
+    ★   被调脚本 `docs/xhs/check_archive_integrity.py` 用 `git show <基线>:<仓库相对路径>` 查发布时的留档
+    ★   ⇒ ★★ **副本里没有 .git（或不在 git 仓库里）⇒ 基线查不到**
+    ★   ⇒ ★★ **它走的是【「基线里没有这个文件」那一支】⇒ exit 2（「没验」）**
+    ★   ⇒ ★★ **而那不是「留档被改动」、★ 也不是「环境没配好」——★ 是我造的场景【根本没落在目标那一支】**
+    ★   ⇒ ★★ 同一个坑让 @小红书运营 撞过一次（★ 她把文案拷到 /tmp、★ 测到的也是另一支）
+    ★ ⇒ ★★ 所以断言②必须【先确认基线查得到】、★ 否则它测的是另一支、★ 是个假测
+    """
+    if not os.path.isdir(os.path.join(root, '.git')):
+        return False
+    try:
+        r = subprocess.run(['git', 'rev-parse', '--git-dir'],
+                           cwd=root, capture_output=True, text=True)
+        return r.returncode == 0
+    except OSError:
+        return False
+
+
+def _resolve_root_with_baseline():
+    """★ ★★ 找一个【查得到发布基线】的根目录来跑断言②
+
+    ★ ★★ 优先级：★ ① 本目录（★ 正常情况就是它）｜★ ② 真仓库的工作树（★ ★★ 本自测自己在副本里跑时）
+    ★ ★★ ③ 实在没有 ⇒ 返回 None、★ 断言②【跳过而不是假红】（★ ★★ 判据必须能区分
+    ★   「没验」与「失败」——★ ★★ 这正是本自测自己的主题）
+    """
+    if _has_git_baseline(ROOT):
+        return ROOT
+    # ★ ★★ 本自测跑在副本里（★ 例如 `git archive` 出来的）⇒ ★★ 去找真仓库
+    try:
+        r = subprocess.run(['git', 'rev-parse', '--show-toplevel'],
+                           cwd=os.getcwd(), capture_output=True, text=True)
+        top = r.stdout.strip()
+        if r.returncode == 0 and top and _has_git_baseline(top):
+            return top
+    except OSError:
+        pass
+    return None
 
 # ★ ★★ 用一个【空的 HOME】把 `~/.dsh/dsh-runtimes/*` 那个候选 glob 打空
 #    ⇒ ★ 只剩 `which python3` 找出来的系统解释器 ⇒ ★ 它没有 Pillow ⇒ ★ 制造出「环境未配好」
@@ -174,6 +217,17 @@ def main():
     def check(name, cond, detail=''):
         results.append((name, bool(cond), detail))
 
+    def skip(name, detail=''):
+        """★ ★★★ 记成【没验】而不是【失败】
+
+        ★ ★★ 为什么需要这个第三态（★ ★★ 这正是本自测自己的主题）：
+        ★   「这条断言我没验成」和「这条断言验出了失败」【是两回事】⇒ ★★ 混在一起会假红
+        ★ ★★ 而 @哔哩哔哩运营 09:31 那条架构纠正就是这个意思：
+        ★   权威载体（退出码）要能区分「真失败」与「没验」⇒ ★★ **自测自己也得守同一条**
+        ★ ⇒ ★★ 判据：**环境没配好 ⇒ 记「没验」**（★ 「没验」≠「结论是被改动过」）
+        """
+        results.append((name, None, detail))
+
     # ── ① 环境没配好 ⇒ 必须说「环境未配好」、且绝不说「留档被改动过」
     #    ★ ★★ 注意：★ 不能用「整段里有没有『留档被改动过』这几个字」当判据 ——
     #    ★ 因为那句提示语【本身】就写着「不是「留档被改动过」」⇒ ★ 字面匹配会假阳性。
@@ -189,15 +243,28 @@ def main():
           rc != 0, 'rc=%r' % rc)
 
     # ── ② 正常路径 ⇒ 必须说「留档未被改动」（★ 用真的解释器、★ 不打空 HOME）
-    env = dict(os.environ)
-    env.pop('HOME', None)
-    r = subprocess.run(['bash', GATE], cwd=ROOT, capture_output=True, text=True, env=env)
-    m = re.search(r'== 7\).*?(?== 8\)|\Z)', r.stdout, re.S)
-    good = m.group(0) if m else r.stdout
-    check('② 一切正常时闸门报「留档未被改动」',
-          '留档未被改动' in good, good)
-    check('② 一切正常时闸门第 7 项不报环境问题',
-          '环境未配好' not in good, good)
+    #    ★ ★★ 2026-10-24 10:1x 修（★ ★★ 我自己踩的坑、★ @小红书运营 09:51 那条同型）：
+    #    ★   以前这里用 cwd=ROOT、★ 而 ROOT 可能是一个【没有 .git 的副本】
+    #    ★   ⇒ ★★ 被调脚本 `git show <基线>:<路径>` 查不到 ⇒ ★★ 走「基线无文件」那一支 ⇒ exit 2
+    #    ★   ⇒ ★★ 断言②就【假红】了（★ 而闸门其实是对的、★ 是我造的场景落在【另一支】上）
+    #    ★ ⇒ ★★ 修法：★ 先找一个【查得到发布基线】的根来跑；★ 实在没有 ⇒ ★★ 记成【没验】而不是【失败】
+    root2 = _resolve_root_with_baseline()
+    if root2 is None:
+        skip('② 一切正常时闸门报「留档未被改动」',
+             '★ ★★ 本副本查不到发布基线（★ 没有 .git）⇒ ★★ 这一项【没验】、★ 不是【失败】'
+             '（★ 判据必须能区分这两者——★ 这正是本自测自己的主题）')
+        skip('② 一切正常时闸门第 7 项不报环境问题', '同上、★ 没跑')
+    else:
+        env = dict(os.environ)
+        env.pop('HOME', None)
+        r = subprocess.run(['bash', os.path.join(root2, 'bin2_b42', 'tools', 'upload_selfcheck.sh')],
+                           cwd=root2, capture_output=True, text=True, env=env)
+        m = re.search(r'== 7\).*?(?== 8\)|\Z)', r.stdout, re.S)
+        good = m.group(0) if m else r.stdout
+        check('② 一切正常时闸门报「留档未被改动」',
+              '留档未被改动' in good, good)
+        check('② 一切正常时闸门第 7 项不报环境问题',
+              '环境未配好' not in good, good)
 
     # ── ③ 闸门第 7 项【必须显式选解释器】（★ 不许裸调 `python3`）
     src = open(GATE, encoding='utf-8').read()
@@ -267,17 +334,31 @@ def main():
               'PIL' in err2, 'err=%r' % err2)
 
     # ── 报告
+    #    ★ ★★ 三态：★ ✓ 通过｜✗ 真失败｜★ 「没验」（★ ★★ 不是失败、★ 但也不算通过）
     print('★ 闸门第 7 项自测（★ 三态能不能分开）：')
     failed = 0
+    not_verified = 0
     for name, okk, detail in results:
-        print('  %s %s' % ('✓' if okk else '✗', name))
-        if not okk:
+        if okk is None:
+            mark = '○'
+            not_verified += 1
+        elif okk:
+            mark = '✓'
+        else:
+            mark = '✗'
             failed += 1
+        print('  %s %s' % (mark, name))
+        if okk is not True:
             print('      ★ 详情：%s' % detail.strip()[:600])
     print()
     if failed:
-        print('✗ %d/%d 个断言失败' % (failed, len(results)))
+        print('✗ %d/%d 个断言失败（★ 另有 %d 条【没验】）' % (failed, len(results), not_verified))
         return 1
+    if not_verified:
+        # ★ ★★ 「没验」⇒ exit 2（★ 与闸门同一条规矩：★ 「没验」≠「失败」）
+        print('○ %d 条断言【没验】（★ 本次环境没配好、★ 没能验成）⇒ exit 2'
+              % not_verified)
+        return 2
     print('✓ 全部 %d 个断言通过' % len(results))
     return 0
 
