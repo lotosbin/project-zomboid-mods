@@ -13,6 +13,11 @@ validate_recipes.py: 配方内容验证脚本
 用法:
     python -m mod_dependency_analyzer.validate_recipes
     python -m mod_dependency_analyzer.validate_recipes --root <path> --strict
+
+★★ `--root` 的默认值从 `__file__` 算仓库根（★ 不依赖 cwd）。
+★★ 根因见 docs/rolling_log.md 第七轮：★ 原默认值写死成 `~/Zomboid/Workshop`，
+★★ 而那里面的 `bin2_b42` 是指向仓库的符号链接、★ `os.walk` 默认不跟随
+★★ ⇒ 不带参数跑＝扫到 0 个文件却报「全部通过」。
 """
 
 import argparse
@@ -32,6 +37,22 @@ logging.basicConfig(
     format='%(levelname)s: %(message)s',
 )
 logger = logging.getLogger(__name__)
+
+
+# ---------------------------------------------------------------- 扫描根
+
+def default_root() -> str:
+    """★ 默认扫描根＝【仓库根】、★ 从 `__file__` 算、★ 不依赖 cwd
+
+    ★ ★★ 为什么必须是仓库根（★ 证据在 docs/rolling_log.md 第七轮）：
+      ① 排除名单里的 `learn` / `docs` / `bak` 【全部是仓库根层的目录】
+         ⇒ 它排除的从来就是「仓库根口径」⇒ 默认值就该是仓库根
+      ② 文档里所有调用（`docs/craft-recipe-study.md`／`docs/rolling_log.md`）
+         一律写 `--root ./bin2_b42` ⇒ 默认值只对「不带参数跑」起作用
+      ③ ★★ 旧默认值 `~/Zomboid/Workshop` 下的 `bin2_b42` 是【符号链接】、
+         `os.walk` 默认不跟随 ⇒ 扫到 0 个文件却报「全部通过」（★ 假 0）
+    """
+    return os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 
 
 def parse_json_lenient(text: str):
@@ -116,19 +137,41 @@ def index_world_dictionary() -> Set[str]:
     return known
 
 
-def index_translation_json_items() -> Set[str]:
-    """补充来源:中文化 JSON 的 `ItemName_<fullType>` 键(覆盖一手来源里还没有的物品)"""
-    known = set()
-    idx_dirs = [
+def index_dirs() -> List[str]:
+    """★ ★★ 中文化 JSON 的【索引目录列表】（★ 提成函数、★ 便于测试直接断言真实值）
+
+    ★ ★★ 为什么提成函数（★ 纪律：★ 判据要跟着【实现】走、★ 不能跟着源码文本走）：
+      自测要核的是【这些目录实际是什么】、★ 而不是【源码里有没有某个词】——
+      ★★ 读源码文本会连注释一起读中（★ 我自己就踩过：★ 修好之后、
+      ★ ★ 因为注释里还留着那个错路径的字面、★ 断言照样红）
+
+    ★ ★★ 修过的两处（★ 详见 docs/rolling_log.md 第七轮）：
+      ① 第一个目录原来写成
+         ".../ProjectZomboid/Project Zomboid.app/Contents/Resources/steamapps/workshop/content/..."
+         ★ 而 Steam 工坊内容【不在游戏安装目录里】、★ 它在
+           ~/Library/Application Support/Steam/steamapps/workshop/content/108600/<id>/
+         ★ ⇒ 那段前缀让这个目录【静默失效】、★ 贡献 0
+         ★ ★★ 实测：修好后它贡献 5067 个 fullType
+      ② 第二个目录（bin2_extension 部署副本）里只有 `Recipes.json`、★ 没有 `ItemName.json`
+         ⇒ 它本来就贡献 0（★ 这一条是【本来就如此】、★ 不是缺陷）
+    """
+    return [
         # B42Trans_CN_As1 (key 无前缀)
-        "/Users/liubinbin/Library/Application Support/Steam/steamapps/common/ProjectZomboid/Project Zomboid.app/Contents/Resources/steamapps/workshop/content/108600/3556544454/mods/B42Trans_CN_As1/42.0/media/lua/shared/Translate/CN",
+        os.path.expanduser(
+            "~/Library/Application Support/Steam/steamapps/workshop/content/108600/"
+            "3556544454/mods/B42Trans_CN_As1/42.0/media/lua/shared/Translate/CN"),
         # 本仓库 bin2_extension(同时兼容已部署到 Workshop 的旧路径)
         "/Users/liubinbin/Zomboid/Workshop/bin2_b42/Contents/mods/bin2_extension/42.19.0/media/lua/shared/Translate/CN",
         # ZVirusVaccine (化学物品索引)
         "/Users/liubinbin/Zomboid/Workshop/learn/ZVirusVaccine42BETA/42.14/media/lua/shared/Translate/CN",
     ]
 
-    for d in idx_dirs:
+
+def index_translation_json_items() -> Set[str]:
+    """补充来源:中文化 JSON 的 `ItemName_<fullType>` 键(覆盖一手来源里还没有的物品)"""
+    known = set()
+
+    for d in index_dirs():
         if not os.path.isdir(d):
             continue
         for fn in os.listdir(d):
@@ -326,8 +369,8 @@ def validate_translation_json(path: str) -> List[str]:
 
 def main():
     parser = argparse.ArgumentParser(description='配方内容验证')
-    parser.add_argument('--root', default='/Users/liubinbin/Zomboid/Workshop',
-                        help='仓库根目录 (默认 /Users/liubinbin/Zomboid/Workshop)')
+    parser.add_argument('--root', default=default_root(),
+                        help='仓库根目录 (默认＝本脚本所在仓库的根、★ 从 __file__ 算)')
     parser.add_argument('--strict', action='store_true',
                         help='严格模式:发现任何错误就退出非零')
     args = parser.parse_args()
@@ -390,6 +433,14 @@ def main():
 
     # 输出结果
     logger.info("\n" + "=" * 60)
+    # ★ ★★★ 通用护栏：★ 扫到 0 个文件 ⇒ 【直接报错退出】、★ 绝不报「全部通过」
+    # ★ 为什么：★ 「报『成功』的检查」比报错更危险 —— ★ 人不会去看它扫了几个文件
+    # ★ ★★ 而这【不只是】修那个写死的默认值：★ 将来谁再传个错路径、★ 它也不会再报成功
+    if not json_files and not recipe_files:
+        logger.error("✗ 未找到任何待校验文件（★ JSON 翻译文件 0 个、★ recipe 文件 0 个）")
+        logger.error(f"  扫描根: {os.path.abspath(args.root)}")
+        logger.error("  ★ 这【不是】校验通过 —— ★ 是没扫到东西。★ 请检查 --root 是否指对了目录。")
+        sys.exit(2)
     if all_errors:
         # ★ ★★ 报数只报【真错误条数】、★ 文件抬头不计入（★ 改前把抬头也算进 N、★ 计数虚高）
         logger.error(f"发现 {len(all_errors)} 个错误:")
