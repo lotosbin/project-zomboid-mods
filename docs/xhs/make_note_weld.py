@@ -71,7 +71,7 @@ bin2 扩展里有一条「制作焊条」：
 
 举个例子：原版最基础的「金属墙 (基础)」，材料一栏写着 4 个焊条 + 4 个丙烷喷灯 + 3 块小金属板，要金工 3 级 —— 想围个金属院子，焊条就是硬通货。
 
-一点要说清楚的：这条配方不是这次新版加的，模组里一直就有（工坊更新说明里也列着 Bin2MakeWeldingRods 制作焊条）。我这次只是把原版那一侧的缺口数清楚了，顺手写成一篇。
+一点要说清楚的：这条配方不是这次新版加的，模组里一直就有（工坊条目「新增便利配方」那节里就列着 Bin2MakeWeldingRods 制作焊条）。我这次只是把原版那一侧的缺口数清楚了，顺手写成一篇。
 
 模组：bin2 扩展（bin2_extension），工坊搜「bin2's B42 mods」，条目号 3628652563，需要 Build 42.21.0 以上。
 
@@ -206,7 +206,7 @@ def card4(out):
 
     y = 288
     items = [
-        ("不是这次新版加的", "模组里一直就有这条配方；工坊条目的更新说明里也列着 Bin2MakeWeldingRods「制作焊条」。"
+        ("不是这次新版加的", "模组里一直就有这条配方；工坊条目「新增便利配方」那节里就列着 Bin2MakeWeldingRods「制作焊条」。"
                              "这篇只是把原版那一侧的缺口数清楚了。"),
         ("不会变成刷材料", "焊条不能回炉（物品属性里没有可熔炼标签），1 钢条换 2 焊条是净消耗，不闭环。"),
         ("门槛比目标还低", "金工 1 级就能做，而最基础的金属墙要金工 3 级 —— 先能造焊条，才谈得上建金属据点。"),
@@ -290,7 +290,12 @@ def write_copy(out):
                 "与第一篇的写法一致；不要写「焊接」\n")
         f.write("- **配方中文名「制作焊条」**：模组自带 `media/lua/shared/Translate/CN/Recipes.json` 的 "
                 "`Bin2MakeWeldingRods`；线上工坊描述里那一行也写作 `Bin2MakeWeldingRods —— 制作焊条`"
-                "（2026-10-14 现取 `GetPublishedFileDetails` 核到）\n")
+                "（2026-10-14 现取 `GetPublishedFileDetails` 核到）"
+                "⇒ **它在哪一节**：工坊条目 3628652563 的 `description` 里 `[h2]新增便利配方` 那一节（"
+                "`bin2_b42/workshop.txt:14` 起的那张清单、第 19 行就是它）"
+                "⇒ ★★ **该条目【没有】「更新说明」这一节**（★ 6 个 `[h2]`：独立模组／新增便利配方／模组合集／"
+                "版本要求／中文化覆盖／链接-Links）⇒ ★★ **所以正文里不能说「工坊更新说明里也列着」**"
+                "（★ 玩家照这句话找不到那一节、★ 段名对不上）；★ **已改成「新增便利配方」那节** ✔\n")
         f.write("- **钢条的来源**：`recipes_blacksmith_bar.txt` 的 `Forge_Bar_From_Chunk`（中文名「用铁/钢块锻造铁/钢条」）"
                 "= 4 `tags[base:charcoal]` + 4 `[Base.IronChunk;Base.SteelChunk] mappers[metalType]` + 锤子 + 夹钳，"
                 "`Tags = PrimitiveForge`、`SkillRequired = Blacksmith:0`，mapper 里 `Base.SteelBar = Base.SteelChunk`"
