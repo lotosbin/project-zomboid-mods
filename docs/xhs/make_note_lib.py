@@ -273,6 +273,33 @@ def recipes_card(out, fname, header_small, header_big, rs, baseline, gap, note_l
     img.save(os.path.join(out, fname))
 
 
+def out_dir_argv(default, argv=None):
+    """★ 从命令行取「输出目录」，★ 但**不把 flag 当成路径**。
+
+    ★ ★★★ 为什么需要它（★ 2026-10-24、★ @哔哩哔哩运营 报的缺陷）：
+      · 9 个生成器原本都写 `out = sys.argv[1] if len(sys.argv) > 1 else OUT_DEFAULT`。
+      · ⇒ **`--force-archive` 这个 flag 会被 `argv[1]` 当成输出路径** ⇒ ★★ 两个后果：
+        ① 护栏的第一个早退（out ≠ 留档目录 ⇒ 放行）先命中 ⇒ **护栏一行都没跑**；
+        ② 生成器把成品写进一个**名叫 `--force-archive` 的垃圾目录**（★ exit 0、★ 产物看起来正常）。
+      · ⇒ ★★ **护栏自己报错时第 ③ 条印的是「确认差异是已知且可接受 → 加 --force-archive 重跑」**
+        ⇒ ★★ **而照这句话按字面执行是【无效的】**：★ out 变成那个 flag、★ 留档根本没被覆盖。
+
+    ★ ★★ 本函数怎么修（★ 关键是**只影响取路径、★ 不动 sys.argv 本身**）：
+      · 从 argv 里**跳过所有以 `-` 开头的参数**、★ 取第一个**不是** flag 的当路径；
+      · ★ **不把 flag 从 sys.argv 里删掉** —— 因为 `guard_archive()` 靠
+        `"--force-archive" in sys.argv` 判断要不要跳过检查（★ 删掉它护栏就看不见了）。
+      · ⇒ 跑 `python3 make_note_ask.py --force-archive` 时：★ out ＝ 默认留档目录
+        ⇒ 护栏的①不命中、★ ②命中 ⇒ **跳过检查、★ 真的覆盖留档** ⇒ ★ **指示终于有效**。
+    """
+    if argv is None:
+        argv = sys.argv
+    for a in argv[1:]:
+        if a.startswith('-'):
+            continue
+        return a
+    return default
+
+
 def guard_archive(out, out_default, files, generate_to,
                   diff_label="文件", next_gen=None, warns_copy=True):
     """★★ 「已发布留档不许被静默改掉」护栏（★ 共用一份、★ 各篇传自己的文件集与提示）

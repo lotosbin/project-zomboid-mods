@@ -14,7 +14,19 @@
   - 纸甲篇 `笔记素材-纸甲`（noteId 6ad5b9a3…，10-19 14:33 发）
   - 招人篇 `笔记素材-招人`（noteId 6ad24fbd…，10-17 01:06 发）
   - NPC 招募篇 `笔记素材-NPC招募`（noteId 6ad6078a…，10-19 20:06 发）
-  ★ `笔记素材-征集建议` 是征求帖、不是笔记发布件 ⇒ 不在本检查范围内。
+
+★★ ★★ 2026-10-24 补上征求帖 `笔记素材-征集建议`（★ 标题「你们想要什么模组？」）
+  ｜★★ **★ 它此前被【有意排除】、★ 而那个理由是错的** ——★ 原 L17 写「★ `笔记素材-征集建议` 是征求帖、
+  ｜　　不是笔记发布件 ⇒ 不在本检查范围内」⇒ ★★ **但它【就是】一篇已发布笔记的素材**：
+  ｜　　★ 10-13 13:23 已发布（★ 作者侧基线 浏览/赞/藏/评/享 ＝ 33/7/2/1/0、★ 公开页 7 条评论）
+  ｜　　★ 两条建议已入 `docs/社区建议/README.md`（★ 评论 id `6acdae2d…`／`6acdbb9b…`）
+  ｜★★ ⇒ ★★ **排除它 ＝ 它同时落在两处检查范围之外（★ 生成器没有护栏 ＋ 检查也不核它）**
+  ｜　　★ ★★ **这正是 @哔哩哔哩运营 2026-10-24 08:56 报的「核不到的死角」同型**：
+  ｜　　　　「台账 10 行、清单表 8 行、★ 那 2 行从来没人核过」⇒ ★★ **没进检查范围的那部分等于没核**
+  ｜★★ ★ **基线 commit ＝ `f3a7ba0`**（★ 10-13 10:21 提交、★ 早于 13:23 发布 3 小时、★ 是该目录唯一一次提交）
+  ｜　　★ 正文段 md5 `d397e625b3` 与当前一致、★ 4 张 PNG 逐字节一致（★ 已实测）
+  ｜　　★ ★ 提交信息写的是「发布前快照」★ **但实测证明它就是发布态**（★ 目录此后没被任何提交碰过、
+  ｜　　　　且生成器输出与它逐字节一致 ⇒ ★ 没有「发布后又被改过」的可能）
 
 ★ 基线 commit 的取法（不是"首提交"，是**发布当时**的仓库状态）：
   - 用 `git log -S <noteId> -- <file>` 找引入 noteId 的那个提交
@@ -38,6 +50,10 @@ DOC_TARGETS = [
     ('docs/xhs/笔记素材-纸甲/文案.md',    '6afce5b', 'body'),
     ('docs/xhs/笔记素材-招人/文案.md',    'b95ff8c', 'body'),
     ('docs/xhs/笔记素材-NPC招募/文案.md', '8781146', 'body'),
+    # ★ ★ 2026-10-24 补：★ 征求帖（第三篇）的留档**从来没进过这张表** ⇒ ★ 它落在检查范围之外
+    #   （★ 同型：@哔哩哔哩运营 2026-10-24 08:56 报的「台账 10 行、清单表 8 行、那 2 行没人核过」）。
+    #   ★ 基线 commit f3a7ba0 ＝ 「发布前快照」那次归档、★ 正文段与 4 张 PNG 都在里面。
+    ('docs/xhs/笔记素材-征集建议/文案.md', 'f3a7ba0', 'body'),
 ]
 
 # ★ 留档生成器的**语义断言**（不是全文比对）。
@@ -88,6 +104,9 @@ GENERATOR_RULES = [
     ('docs/xhs/make_note_rake.py', '必须有拒写护栏', lambda s: None if 'guard_archive(' in s else '没有拒写护栏'),
     ('docs/xhs/make_note_recruit.py', '必须有拒写护栏', lambda s: None if 'guard_archive(' in s else '没有拒写护栏'),
     ('docs/xhs/make_note_npc.py', '必须有拒写护栏', lambda s: None if 'guard_archive(' in s else '没有拒写护栏'),
+    # ★ ★ 2026-10-24 补：★ 征求帖是**第 9 个生成器**、★ 它原本既没护栏、★ 也不在这张列表里
+    #   ⇒ ★★ **列表是硬编码的 ⇒ 以后每加一个生成器都要记得往这儿加一条**（★ 死角成因本身）。
+    ('docs/xhs/make_note_ask.py', '必须有拒写护栏', lambda s: None if 'guard_archive(' in s else '没有拒写护栏'),
     # ③★ 共用护栏本身（★ 8 个生成器共用一份、★ 纪律八第 ④ 层的最后一处残留已收敛）
     ('docs/xhs/make_note_lib.py', '共用护栏必须在库里（guard_archive）',
      lambda s: None if 'def guard_archive(' in s else '库里没有 guard_archive（★ 护栏没地方住）'),
@@ -124,6 +143,11 @@ PNG_TARGETS = [
     ('docs/xhs/笔记素材-纸甲/2-纸胸甲.png',  '4f73a31'),
     ('docs/xhs/笔记素材-纸甲/3-纸护臂与海绵.png', '4f73a31'),
     ('docs/xhs/笔记素材-纸甲/4-说明.png',    '4f73a31'),
+    # ★ ★ 2026-10-24 补：★ 征求帖的 4 张卡**从来没进过这张表** ⇒ ★ 改了也没人知道
+    ('docs/xhs/笔记素材-征集建议/1-提问.png',       'f3a7ba0'),
+    ('docs/xhs/笔记素材-征集建议/2-做过什么.png',    'f3a7ba0'),
+    ('docs/xhs/笔记素材-征集建议/3-怎么提.png',      'f3a7ba0'),
+    ('docs/xhs/笔记素材-征集建议/4-会怎么处理.png',  'f3a7ba0'),
 ]
 
 
@@ -219,6 +243,104 @@ for path, label, fn in GENERATOR_RULES:
     else:
         print(f'✗ {path}: {label} —— {err}')
         ok = False
+
+print()
+print('=== ③★ 自动扫（★ 不靠人记得往列表里加生成器）===')
+# ★ ★★★ 为什么加这一段（★ 2026-10-24 补征求帖护栏时踩到的真教训）：
+#   ③ 段的「必须有拒写护栏」是**逐个生成器硬编码**的 ⇒ ★ **每加一个生成器都要记得往列表里加一条**
+#   ⇒ ★★ **列表本身就是死角的成因**。征求帖就是第 9 个：★ 没人「忘了」给它加护栏、★
+#   ★ 而是从一开始就没有人往列表里加过它（★ 而它的留档也被有意排除在 DOC_TARGETS 之外）。
+#   ⇒ 这里改成**自动扫**：★ 凡默认输出目录命中「已发布留档目录」的生成器、★ 必须真的调护栏。
+#   ⇒ ★★ **这样第 10 个生成器自动被覆盖、★ 不靠人记得**。
+#
+# ★ 「已发布留档目录」的权威口径＝DOC_TARGETS ∪ PNG_TARGETS 里出现的目录
+#   （★ 不能用「目录里有 文案.md」：★ 那三个 `*-1_7_4` 目录也有 文案.md、★ 但它们还没发）。
+import re as _re
+_archive_dirs = set()
+for _p, _ in [(p, b) for p, b, _m in DOC_TARGETS] + [(p, b) for p, b in PNG_TARGETS]:
+    _archive_dirs.add(os.path.basename(os.path.dirname(_p)))
+_archive_dirs.discard('')
+
+_gen_re = _re.compile(r'OUT_DEFAULT\s*=\s*os\.path\.join\(HERE,\s*"([^"]+)"\)')
+_auto_ok = True
+_auto_seen = 0
+for _f in sorted(os.listdir('docs/xhs')):
+    if not _f.startswith('make_note') or not _f.endswith('.py'):
+        continue
+    if _f == 'make_note_lib.py':        # ★ 库里没有默认输出目录
+        continue
+    _path = os.path.join('docs/xhs', _f)
+    _src = open(_path, encoding='utf-8').read()
+    _m = _gen_re.search(_src)
+    if not _m:
+        continue
+    _default = _m.group(1)
+    if _default not in _archive_dirs:
+        continue
+    _auto_seen += 1
+    if 'guard_archive(' in _src:
+        print(f'✓ docs/xhs/{_f}: 默认输出目录「{_default}」是已发布留档、★ 且有护栏')
+    else:
+        print(f'✗ docs/xhs/{_f}: 默认输出目录「{_default}」是已发布留档、★ **但没有护栏**'
+              '（★ 不带参数跑就会静默改掉发布件）')
+        _auto_ok = False
+if _auto_seen == 0:
+    print('✗ 自动扫一个都没命中（★ 判据本身失效了、★ 比不扫更坏）')
+    _auto_ok = False
+else:
+    print(f'  ★ 自动扫命中 {_auto_seen} 个生成器、★ 覆盖默认输出目录指向已发布留档的全部情况')
+
+# ★ ★★★ 第四层（★ 2026-10-24、★ @哔哩哔哩运营 报的缺陷）：★ **flag 不能被当成输出路径**。
+#   病根：★ 生成器写 `out = sys.argv[1] if len(sys.argv) > 1 else OUT_DEFAULT`
+#        ⇒ `python3 make_note_ask.py --force-archive` 里 argv[1] 就是那个 flag
+#        ⇒ ① 护栏的第一个早退（out≠留档 ⇒ 放行）先命中 ⇒ **护栏一行都没跑**
+#        ⇒ ② 生成器把成品写进一个**名叫 `--force-archive` 的垃圾目录**（★ exit 0、★ 看着完全正常）
+#        ⇒ ★★ **护栏报错时第 ③ 条教的「加 --force-archive 重跑」按字面执行是【无效的】**
+#   ⇒ 修法：★ 生成器改用 `mn.out_dir_argv(...)`（★ 它跳过 flag、★ 但**不动 sys.argv**、
+#     因为护栏靠 `"--force-archive" in sys.argv` 判断）。
+#   ⇒ ★★ 现有断言查不到这一类：★ ⑤ 段查的是【护栏内部】、★ 而病在【护栏与调用方之间】。
+_argv_bad = []
+for _f in sorted(os.listdir('docs/xhs')):
+    if not _f.startswith('make_note') or not _f.endswith('.py'):
+        continue
+    if _f == 'make_note_lib.py':
+        continue
+    _src = open(os.path.join('docs/xhs', _f), encoding='utf-8').read()
+    if _re.search(r'sys\.argv\[1\]\s+if\s+len\(sys\.argv\)\s*>\s*1', _src):
+        print(f'✗ docs/xhs/{_f}: 直接取 sys.argv[1] 当输出目录'
+              '（★ `--force-archive` 会被当成路径 ⇒ 护栏失效、★ 且生成垃圾目录）')
+        print('   ⇒ 要改成 mn.out_dir_argv(...)（★ 它跳过 flag、★ 但不动 sys.argv）')
+        _argv_bad.append(_f)
+if _argv_bad:
+    print(f'✗ 有 {len(_argv_bad)} 个生成器还在把 flag 当路径：{"、".join(_argv_bad)}')
+    _auto_ok = False
+else:
+    print('✓ 已核：★ 所有生成器都不再用 sys.argv[1] 当输出路径')
+    # ★ ★★ 行为层的把关在 ④ 段：★ 「把 out_dir_argv 改回错写法」⇒ ★ 负测第 6 类会失败
+    #   ⇒ ★ 完整性检查随之 exit 1（★ 已实测：★ 错写法下唯一的 ✘ 行就是「护栏负测没过」）。
+    print('  ★ 且 ④ 段的负测第 6 类会实测 out_dir_argv 的返回值（★ 改回错写法 ⇒ 它失败）')
+
+# ★ ★★★ 第三层（★ 治本的最后一块）：★ 「清单本身漏了」也要能被发现。
+#   上一版我算过差集：★ 磁盘 12 个 笔记素材* 目录、★ 已登记 9 个 ⇒ 未登记的正好是那 3 个
+#   `*-1_7_4`（★ 它们是「下次发用版、还没发」⇒ 合法未登记）。
+#   ⇒ 判据＝**除「下次发用版」外、★ 磁盘上每个 笔记素材* 目录都必须已登记**。
+#   ⇒ ★★ 这样「新增一篇已发布笔记却忘了登记」会当场报出来（★ 征求帖就是漏登记才出事的）。
+_disk_dirs = sorted(d for d in os.listdir('docs/xhs')
+                     if d.startswith('笔记素材') and os.path.isdir(os.path.join('docs/xhs', d)))
+_unregistered = [d for d in _disk_dirs
+                 if d not in _archive_dirs and not d.endswith('-1_7_4')]
+if _unregistered:
+    print(f'✗ 磁盘上有 {len(_unregistered)} 个 笔记素材* 目录、★ 但没登记进 DOC_TARGETS/PNG_TARGETS：'
+          f' {"、".join(_unregistered)}')
+    print('   ⇒ ★★ 「没登记」＝ 那一篇的发布件从来没人核过（★ 征求帖就是这么漏的）')
+    print('   ⇒ 要么补进清单（★ 附发布时的基线 commit）、★ 要么确认它还没发（★ 改名带 -1_7_4 后缀）')
+    _auto_ok = False
+else:
+    _pending = [d for d in _disk_dirs if d not in _archive_dirs]
+    print(f'✓ 磁盘上 {len(_disk_dirs)} 个 笔记素材* 目录：★ {len(_archive_dirs)} 个已登记、'
+          f'★ 未登记的 {len(_pending)} 个都是「下次发用版」'
+          + (f'（{"、".join(_pending)}）' if _pending else ''))
+ok = ok and _auto_ok
 
 print()
 print('=== ④ 护栏行为本身的负测（★ 证明它是能被证伪的检查、★ 而不是只会 exit 0 的检查）===')

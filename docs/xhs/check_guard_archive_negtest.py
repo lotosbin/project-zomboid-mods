@@ -82,6 +82,43 @@ def run_case(name, archive_a, has_md, extra, argv, want_exit, want, notwant):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def run_argv_case(name, argv, want_out, want_flag_still_there):
+    """★ 测 `out_dir_argv`（★ ★ 病在【护栏与调用方之间】、★ 而不在护栏内部）。
+
+    ★ 为什么单列一类（★ 2026-10-24、★ @哔哩哔哩运营 报的缺陷）：
+      · 护栏的报错信息第 ③ 条教的是「确认差异是已知且可接受 → 加 --force-archive 重跑」。
+      · 而生成器原本写 `out = sys.argv[1] if len(sys.argv) > 1 else OUT_DEFAULT`
+        ⇒ ★★ **`--force-archive` 被 argv[1] 当成了输出路径** ⇒ 护栏第一个早退就放行
+        ⇒ ★★ **那句指示按字面执行是【无效的】**、★ 而且会生成一个垃圾目录。
+      · ⇒ 本例断言两件事：★ ① 取路径时**跳过 flag**（得到默认目录）
+                            ② **sys.argv 里那个 flag 还在**（★ 否则护栏看不见它、★ 就不会跳过检查）
+    """
+    code = (
+        "import sys\n"
+        "sys.path.insert(0, %r)\n"
+        "from make_note_lib import out_dir_argv\n"
+        "sys.argv = %r\n"
+        "print('OUT=' + out_dir_argv('DEFAULT_DIR'))\n"
+        "print('FLAG_STILL=' + str('--force-archive' in sys.argv))\n"
+    ) % (HERE, argv)
+    p = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=HERE)
+    out = ""
+    flag = ""
+    for line in p.stdout.split("\n"):
+        if line.startswith("OUT="):
+            out = line[4:]
+        if line.startswith("FLAG_STILL="):
+            flag = line[11:]
+    ok = (p.returncode == 0 and out == want_out
+          and flag == ("True" if want_flag_still_there else "False"))
+    print("  %-34s exit=%d out=%r flag_in_argv=%s %s"
+          % (name, p.returncode, out, flag, "✔" if ok else "✘"))
+    if not ok:
+        print("      stdout:", p.stdout.strip()[:220])
+        print("      stderr:", p.stderr.strip()[:220])
+    return ok
+
+
 CASES = [
     ("差异存在⇒exit2", b"OLD", False,
      "diff_label='文件', next_gen=None, warns_copy=True",
@@ -100,10 +137,19 @@ CASES = [
      [], 0, "PASSED-THROUGH", "不一致"),
 ]
 
+# ★ ★★ 第 6 类（★ 新缺陷、★ 2026-10-24）：★ 取路径时 flag 不得被当成路径、★ 且不得从 sys.argv 消失。
+ARGV_CASES = [
+    ("flag 不会被当成输出路径", ["make_note.py", "--force-archive"], "DEFAULT_DIR", True),
+    ("flag 在前、路径在后⇒用路径", ["make_note.py", "--force-archive", "OUT_DIR"], "OUT_DIR", True),
+    ("没有 flag⇒用默认目录", ["make_note.py"], "DEFAULT_DIR", False),
+]
+
 
 def main():
     print("★ guard_archive 负测（★ 5 例）：")
     results = [run_case(*c) for c in CASES]
+    print("★ out_dir_argv 负测（★ %d 例、★ 取路径不得把 flag 当路径）：" % len(ARGV_CASES))
+    results += [run_argv_case(*c) for c in ARGV_CASES]
     print("★ %d/%d 通过" % (sum(results), len(results)))
     sys.exit(0 if all(results) else 1)
 

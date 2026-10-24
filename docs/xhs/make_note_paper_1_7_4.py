@@ -352,7 +352,7 @@ def write_copy(out):
 
 
 def main():
-    out = sys.argv[1] if len(sys.argv) > 1 else OUT_DEFAULT
+    out = mn.out_dir_argv(OUT_DEFAULT)
     os.makedirs(out, exist_ok=True)
 
     problems = check_icons()

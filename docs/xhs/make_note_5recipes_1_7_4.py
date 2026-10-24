@@ -33,6 +33,7 @@ from make_note_lib import (  # noqa: E402  共用画卡工具
     font, wrap, icon, paste_icon, new_card, footer, draw_row, recipes_card,
     mod_version_dir,
 )
+import make_note_lib as mn  # noqa: E402  ★ 取输出目录用（★ 别把 --force-archive 当路径）
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # ★★ 版本目录**不写死**（★ 10-24 纪律八）：★ 用引擎的选目录规则算、★ 与游戏加载的一致。
@@ -219,7 +220,7 @@ bin2 扩展 v1.7.0 这次一次补齐了这 5 条：
 
 
 def main():
-    out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "笔记素材-五配方-1_7_4")
+    out = mn.out_dir_argv(os.path.join(HERE, "笔记素材-五配方-1_7_4"))
     os.makedirs(out, exist_ok=True)
 
     missing = set()

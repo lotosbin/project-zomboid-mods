@@ -323,9 +323,18 @@ def write_copy(out):
         f.write("- [ ] 话题必须是**真话题**（走建议下拉），不能只在正文里写 # 文字\n")
 
 
-def main():
-    out = sys.argv[1] if len(sys.argv) > 1 else OUT_DEFAULT
+def _generate_to(out):
+    """把 4 张卡与文案写到 out（★ 抽出来是为了让护栏能先在临时目录里试生成一遍）。"""
     os.makedirs(out, exist_ok=True)
+    card1(out)
+    card2(out)
+    card3(out)
+    card4(out)
+    write_copy(out)
+
+
+def main():
+    out = mn.out_dir_argv(OUT_DEFAULT)
 
     problems = check_icons()
     if problems:
@@ -334,11 +343,22 @@ def main():
             print("   -", p)
         sys.exit(1)
 
-    card1(out)
-    card2(out)
-    card3(out)
-    card4(out)
-    write_copy(out)
+    # ★★ 护栏（2026-10-24 补）：**默认输出目录就是已发布留档目录** ⇒ 不带参数跑会直接改发布件。
+    # ★ ★★ 护栏的实现收敛在 make_note_lib.guard_archive（★ 纪律八第 ④ 层：★ 同一个值被几处读、
+    #    就要几处一起改 ⇒ ★ 收敛前本仓库有 8 份几乎一样的复制、★ 改一处不代表还有七处跟上了）。
+    # ★ ★★★ ★ 这一篇为什么之前漏（★ 2026-10-24 补护栏时实查出来的）：
+    #    ★ 我那次收敛的是**「已有护栏的 8 个生成器」**（make_note／_npc／_paper／_paperarmor／
+    #    _rake／_recruit／_salt／_weld）⇒ ★★ **征求帖 make_note_ask.py 是第 9 个、★ 它原本就没有护栏**。
+    #    ★ ★★ 而**征求帖的留档也从没进过 check_archive_integrity.py 的 DOC_TARGETS/PNG_TARGETS**
+    #    ⇒ ★★★ **所以它同时落在两处检查范围之外：★ 生成器没有护栏、★ 检查也不核它**
+    #    ⇒ ★★ 「8 份重复收敛成 1 份」这句话是对的、★ **但它让人以为「护栏已覆盖全部生成器」**
+    #    ⇒ ★★★ **教训：★ 「我收敛了 N 份重复」≠「全部都覆盖了」⇒ ★ 要问的是「还有第 N+1 份吗」**
+    #    （★ 同型：@哔哩哔哩运营 2026-10-24 08:56 报的「台账 10 行、清单表 8 行、
+    #    ★ 那 2 行从来没人核过」——★ 同一个根：**没进检查范围的那部分等于没核**）。
+    mn.guard_archive(out, OUT_DEFAULT, FILES + ["文案.md"], _generate_to,
+                     diff_label="文件", next_gen=None, warns_copy=True)
+
+    _generate_to(out)
 
     print("已生成：", out)
     for n in FILES + ["文案.md"]:

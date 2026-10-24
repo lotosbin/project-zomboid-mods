@@ -216,7 +216,7 @@ def _generate_to(out):
 
 
 def main():
-    out = sys.argv[1] if len(sys.argv) > 1 else OUT_DEFAULT
+    out = mn.out_dir_argv(OUT_DEFAULT)
     os.makedirs(out, exist_ok=True)
 
     # ★★ 护栏（2026-10-24 加）：**默认输出目录就是已发布留档目录** ⇒ 不带参数跑会直接改发布件。
