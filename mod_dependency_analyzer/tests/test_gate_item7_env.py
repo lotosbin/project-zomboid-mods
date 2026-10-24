@@ -49,6 +49,124 @@ def make_empty_home():
     os.makedirs(EMPTY_HOME, exist_ok=True)
 
 
+# ★ ★★★ 两个【行为断言】的辅助函数（★ 2026-10-24 09:4x、★ @小红书运营 09:36 的纠正）
+#   ★ ★★ 背景：★ 我上一版那条兜底断言读的是【闸门源码文本】、★ 而且绑死了变量名 `ARCHIVE_VERDICT`
+#   ★   ＋ 一句措辞「没验」⇒ ★★ 兜底实现一换、★ 它就假红（★ 而行为其实是对的）
+#   ★ ⇒ ★★ 改成【行为断言】：★ 造一个被调脚本、★ 跑真闸门、★ 看闸门【实际说了什么】
+def _isolated_repo():
+    """★ 用【只拷必要目录】的方式造一份【隔离副本】⇒ ★★ 主仓一个字节都不会被碰
+
+    ★ ★★ 不用 `git archive`：★ 它要求 cwd 是 git 仓库、★ 而本自测自己就在副本里跑时没有 .git
+    ★ ⇒ ★★ 改成只拷【闸门跑第 7 项真正需要的那些目录】
+    """
+    import shutil
+    import tempfile
+    d = tempfile.mkdtemp(prefix='pzgate_iso_')
+    # ★ 闸门第 7 项要：★ 闸门脚本 ＋ 共用模块 ＋ 被调脚本 ＋ 已发布留档（★ 它要比对那些文件）
+    os.makedirs(os.path.join(d, 'bin2_b42', 'tools'), exist_ok=True)
+    os.makedirs(os.path.join(d, 'docs', 'xhs'), exist_ok=True)
+    for rel in ('bin2_b42/tools/upload_selfcheck.sh',
+                'bin2_b42/tools/pz_gate_common.py'):
+        shutil.copy(os.path.join(ROOT, rel), os.path.join(d, rel))
+    # ★ 已发布留档目录（★ 整个拷、★ 因为被调脚本要逐个比对那些正文与图）
+    src = os.path.join(ROOT, 'docs', 'xhs')
+    for name in os.listdir(src):
+        s = os.path.join(src, name)
+        if os.path.isdir(s) and name.startswith('笔记素材'):
+            shutil.copytree(s, os.path.join(d, 'docs', 'xhs', name))
+    return d
+
+
+def _run_gate_in(root, env_extra=None):
+    env = dict(os.environ)
+    if env_extra:
+        env.update(env_extra)
+    r = subprocess.run(['bash', os.path.join(root, 'bin2_b42', 'tools', 'upload_selfcheck.sh')],
+                       cwd=root, capture_output=True, env=env)
+    # ★ ★★ 闸门输出里可能有非 UTF-8 字节（★ 别项会读游戏 jar）⇒ ★★ 解码要容错、★ 别让自测自己崩
+    out = r.stdout.decode('utf-8', errors='replace')
+    m = re.search(r'== 7\).*?(?== 8\)|\Z)', out, re.S)
+    return (m.group(0) if m else out), r.returncode
+
+
+def _replace_archive_script(root, new_body):
+    """★ 把隔离副本里的被调脚本整个换成给定的内容"""
+    p = os.path.join(root, 'docs', 'xhs', 'check_archive_integrity.py')
+    with open(p, 'w', encoding='utf-8') as f:
+        f.write(new_body)
+
+
+def gate_says_not_verified_with_wording(wording):
+    """★ ★★ 行为断言①：★ 换掉被调脚本的措辞、★ 闸门的判定必须【不受影响】
+
+    ★ 造一个【印这句措辞、且 exit 2】的被调脚本
+    ★ ⇒ ★★ 若闸门真按措辞判、★ 它会读成「留档被改动过」；★ 若闸门按退出码判、★ 它读成「没验」
+    ★ ⇒ ★★ 判据＝【闸门实际说了什么】、★ 不是【源码里有没有某几个字】
+    """
+    root = _isolated_repo()
+    try:
+        _replace_archive_script(root, (
+            "import sys\n"
+            "print('结论: %s')\n"
+            "sys.exit(2)\n" % wording
+        ))
+        seg, rc = _run_gate_in(root)
+        reports_changed = bool(re.search(r'^\s*[✗x]\s*留档被改动过\s*$', seg, re.M))
+        says_not_verified = ('没验' in seg) or ('环境未配好' in seg)
+        ok = says_not_verified and not reports_changed
+        return ok, ('says_not_verified=%r reports_changed=%r rc=%r\n%s'
+                    % (says_not_verified, reports_changed, rc, seg))
+    finally:
+        import shutil
+        shutil.rmtree(root, ignore_errors=True)
+
+
+def gate_says_not_verified_no_verdict_line():
+    """★ ★★ 行为断言②：★ 被调脚本【exit 1 但不印「结论:」那一行】⇒ 闸门必须说「没验」
+
+    ★ ★★ 这是「读不出来 ≠ 结论是被改动过」的兜底方向
+    ★   （★ @哔哩哔哩运营 09:31 报的洞 2：★ 旧版落 else ⇒ 报「留档被改动过」）
+    ★ ★★ exit 1 ＋ 无结论行 ⇒ 契约被破坏（★ 不知道是真失败还是脚本坏了）⇒ ★★ 记成「没验」
+    """
+    root = _isolated_repo()
+    try:
+        _replace_archive_script(root, (
+            "import sys\n"
+            "print('（★ 这个脚本故意不印「结论:」那一行）')\n"
+            "sys.exit(1)\n"
+        ))
+        seg, rc = _run_gate_in(root)
+        reports_changed = bool(re.search(r'^\s*[✗x]\s*留档被改动过\s*$', seg, re.M))
+        says_not_verified = ('没验' in seg) or ('环境未配好' in seg)
+        ok = says_not_verified and not reports_changed
+        return ok, ('says_not_verified=%r reports_changed=%r rc=%r\n%s'
+                    % (says_not_verified, reports_changed, rc, seg))
+    finally:
+        import shutil
+        shutil.rmtree(root, ignore_errors=True)
+
+
+def gate_says_not_verified_unknown_exit():
+    """★ ★★ 行为断言③：★ 退出码【既不是 0 也不是 1】（★ 例如脚本不存在时 bash 给 127）
+    ★   ⇒ ★★ 闸门必须说「没验」、★ 绝不能说「留档被改动过」"""
+    root = _isolated_repo()
+    try:
+        _replace_archive_script(root, (
+            "import sys\n"
+            "print('结论: 全部仍是原样')\n"
+            "sys.exit(127)\n"
+        ))
+        seg, rc = _run_gate_in(root)
+        reports_changed = bool(re.search(r'^\s*[✗x]\s*留档被改动过\s*$', seg, re.M))
+        says_not_verified = ('没验' in seg) or ('环境未配好' in seg)
+        ok = says_not_verified and not reports_changed
+        return ok, ('says_not_verified=%r reports_changed=%r rc=%r\n%s'
+                    % (says_not_verified, reports_changed, rc, seg))
+    finally:
+        import shutil
+        shutil.rmtree(root, ignore_errors=True)
+
+
 def main():
     make_empty_home()
     results = []
@@ -92,14 +210,34 @@ def main():
 
     # ── ③★ ★★ 同一个屏幕【不能同时印两个互相矛盾的结论】
     #   ★ ★★ 「一个结论只有一个权威载体、★ 其余表述必须从它派生」——
-    #   ★   被调脚本的【结论行】是权威、★ 退出码是它的机器可读副本；★ 两者可能不一致
-    #   ★   （★ 例如它印「环境问题」却 exit 1）⇒ ★★ 闸门若只信退出码、
-    #   ★   同一屏上就会同时出现「环境问题」和「✗ 留档被改动过」⇒ ★★ 自相矛盾
+    #   ★   权威载体＝【退出码】；★ 文本只是从它派生的表述 ⇒ ★★ 两者不会不一致
     seg_c, _ = run_gate()
-    has_env = '环境未配好' in seg_c
+    has_env = ('没验' in seg_c) or ('环境未配好' in seg_c)
     has_changed = bool(re.search(r'^\s*[✗x]\s*留档被改动过\s*$', seg_c, re.M))
-    check('③★ 同一屏上【不】同时出现「环境未配好」和「✗ 留档被改动过」',
+    check('③★ 同一屏上【不】同时出现「没验」和「✗ 留档被改动过」',
           not (has_env and has_changed), seg_c)
+
+    # ── ③★★ 权威载体＝【退出码】⇒ ★★ 闸门【不】该按措辞判断
+    #   ★ ★★ 理由（★ @哔哩哔哩运营 09:31）：★ 文本是【人读的】——★ 可以被改格式、★ 可以被漏印
+    #   ★   ⇒ ★★ 拿它当权威、★ 闸门就会被措辞牵着走 ⇒ ★★ 退出码才是稳定的载体
+    #   ★ ★★ 这条也必须做成【行为断言】：★ @小红书运营 09:36 指出、★ 我上一版那条
+    #   ★   读的是闸门源码文本、★ 而且绑死了变量名和一句措辞 ⇒ ★★ 兜底实现一改、★ 它就假红
+    #   ★ ⇒ ★★ 判据改成【实际行为】：★ 换掉被调脚本的措辞、★ 闸门的判定必须【不受影响】
+    #   ★   （★ 这才是「闸门不认措辞」的真正含义）
+    beh, beh_detail = gate_says_not_verified_with_wording('检查自身不可信、★ 本次【没有得出留档是否被改的结论】')
+    check('③★★ 换掉被调脚本的措辞后闸门的判定【不受影响】（★ 闸门不认措辞）',
+          beh, beh_detail)
+
+    # ── ③★★★ 「结论行读不出来」时的兜底方向＝【报「没验」】、★ 不是【报「留档被改动过」】
+    #   ★ ★★ 这条同样必须是【行为断言】⇒ ★★ 造一个【exit 1 但不印结论行】的被调脚本
+    beh2, beh2_detail = gate_says_not_verified_no_verdict_line()
+    check('③★★★ 「结论行读不出来」时闸门报的是【没验】而不是【留档被改动过】',
+          beh2, beh2_detail)
+
+    # ── ③★★★★ 退出码【既不是 0 也不是 1】（★ 例如脚本不存在时 bash 给 127）⇒ 也必须是「没验」
+    beh3, beh3_detail = gate_says_not_verified_unknown_exit()
+    check('③★★★★ 退出码是未知值（★ 127）时闸门报的是【没验】',
+          beh3, beh3_detail)
 
     # ── ④ 共用模块的候选函数真在、★ 且真能选出带 Pillow 的解释器
     sys.path.insert(0, os.path.join(ROOT, 'bin2_b42', 'tools'))
