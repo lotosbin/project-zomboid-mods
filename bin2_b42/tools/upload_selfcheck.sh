@@ -248,11 +248,24 @@ else
   # ★ 跑两次太浪费、★ 一次就够（★ 输出与退出码一起拿）
   ARCHIVE_OUT2=$("$ARCHIVE_PY" docs/xhs/check_archive_integrity.py 2>&1)
   ARCHIVE_RC2=$?
-  echo "$ARCHIVE_OUT2" | tail -1 | sed 's/^/  ★ /'
-  if [ "$ARCHIVE_RC2" -eq 0 ]; then
+  # ★ ★★★ ★★ 一个结论只有一个权威载体、★ 其余表述必须从它派生（★ 2026-10-24 09:3x）
+  #   ★ 这里的权威载体＝【被调脚本的结论行】；★ 退出码是【它的机器可读副本】。
+  #   ★ ★★ 而【退出码与结论行可能不一致】——★ 例如被调脚本印「环境问题、没有得出结论」
+  #   ★   却 exit 1（★ 那正是 @小红书运营 现在顶层的行为）⇒ ★★ **闸门若只信退出码、
+  #   ★   就会在同一屏上同时印「环境问题」和「✗ 留档被改动过」⇒ ★★ 自相矛盾**
+  #   ★ ⇒ ★★ **⇒ 以【结论行】为准、★ 退出码只用来区分「结论行读不出来」的兜底情形**
+  ARCHIVE_VERDICT=$(echo "$ARCHIVE_OUT2" | grep -E '^结论:' | tail -1)
+  echo "  ★ $ARCHIVE_VERDICT"
+  if echo "$ARCHIVE_VERDICT" | grep -q '环境问题'; then
+    # ★ ★★★ 环境没配好 ⇒ 【这一项没验】⇒ ★★ 绝不报「留档被改动过」（★ 也绝不静默跳过）
+    echo "  ✗✗✗ **环境未配好、★ 第 7 项【没验】**（★ 不是「留档被改动过」）"
+    echo "$ARCHIVE_OUT2" | tail -5 | sed 's/^/    ★ /'
+    fail=1
+  elif [ "$ARCHIVE_RC2" -eq 0 ]; then
     ok "留档未被改动"
   elif [ "$ARCHIVE_RC2" -eq 2 ]; then
-    echo "  ✗✗✗ **环境未配好、★ 第 7 项【没验】**（★ 不是「留档被改动过」）"
+    # ★ ★ 退出码说「环境没配好」、★ 但结论行没印出来 ⇒ ★★ 兜底：★ 仍按环境问题记
+    echo "  ✗✗✗ **环境未配好、★ 第 7 项【没验】**（★ 退出码 exit=2、★ 不是「留档被改动过」）"
     echo "$ARCHIVE_OUT2" | tail -5 | sed 's/^/    ★ /'
     fail=1
   else

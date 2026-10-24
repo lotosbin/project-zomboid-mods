@@ -90,6 +90,17 @@ def main():
           'ARCHIVE_RC2" -eq 2' in src or 'ARCHIVE_RC" -eq 2' in src,
           'no exit-2 branch')
 
+    # ── ③★ ★★ 同一个屏幕【不能同时印两个互相矛盾的结论】
+    #   ★ ★★ 「一个结论只有一个权威载体、★ 其余表述必须从它派生」——
+    #   ★   被调脚本的【结论行】是权威、★ 退出码是它的机器可读副本；★ 两者可能不一致
+    #   ★   （★ 例如它印「环境问题」却 exit 1）⇒ ★★ 闸门若只信退出码、
+    #   ★   同一屏上就会同时出现「环境问题」和「✗ 留档被改动过」⇒ ★★ 自相矛盾
+    seg_c, _ = run_gate()
+    has_env = '环境未配好' in seg_c
+    has_changed = bool(re.search(r'^\s*[✗x]\s*留档被改动过\s*$', seg_c, re.M))
+    check('③★ 同一屏上【不】同时出现「环境未配好」和「✗ 留档被改动过」',
+          not (has_env and has_changed), seg_c)
+
     # ── ④ 共用模块的候选函数真在、★ 且真能选出带 Pillow 的解释器
     sys.path.insert(0, os.path.join(ROOT, 'bin2_b42', 'tools'))
     import pz_gate_common as C
