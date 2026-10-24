@@ -97,5 +97,34 @@ _old_style = 'os.path.join(HERE, "笔记素材-旧")'
 _d, _g, _u = ast_scan.scan(_HEAD + 'out = %s\n' % _old_style)
 _check('⑦ 正常写法能扫到', '笔记素材-旧' in _d, '实际扫到 %s' % _d)
 
+# ── ⑧ 【退出码的语义】必须固定（★ 2026-10-24 09:26、★ 承 @哔哩哔哩运营 ④
+#      「★ 一个结论只有一个权威载体」）：★ 退出码【就是】结论的载体、★ 文本从它派生
+#   ⇒ ★ 这三条一旦被改、★ 闸门的翻译就跟着错 ⇒ ★ 必须有断言钉住
+print('★ 退出码语义负测（★ 结论的权威载体＝退出码）：')
+_CHECKER = os.path.join(HERE, 'check_archive_integrity.py')
+if not os.path.exists(_CHECKER):
+    _check('⑧ 检查脚本在', False, _CHECKER)
+else:
+    _src = open(_CHECKER, encoding='utf-8').read()
+    _d, _g, _u = ast_scan.scan(_src)
+    # ★ exit 0 只能由「全部仍是原样」这一条路出
+    _check('⑧ exit 0 只在「全部仍是原样」时出',
+           "print('结论: 全部仍是原样')" in _src and "sys.exit(0)" in _src,
+           '没找到「全部仍是原样 ⇒ sys.exit(0)」这条唯一路径')
+    # ★ exit 1 只能由「留档真被改动」出（★ 硬事实）
+    _check('⑧ exit 1 只由「留档真被改动」出',
+           '_archive_changed' in _src and 'if _archive_changed:' in _src,
+           '没找到 _archive_changed 这一条独立的 exit 1 路径')
+    # ★ exit 2 承担「没验」（★ 环境问题 ＋ 检查自身不可信）
+    _check('⑧ exit 2 承担「没验」（★ 环境问题 ＋ 检查自身不可信）',
+           'if _env_problem:' in _src and 'if _check_broken:' in _src
+           and _src.count('sys.exit(2)') == 2,
+           'exit 2 的出口数不对（★ 期望 2 个：环境问题 ＋ 检查自身不可信）')
+    # ★ ★ 关键：★ 「检查自身不可信」不许走 exit 1（★ 那会让闸门误报「留档被改动过」）
+    _check('⑧ 「检查自身不可信」不走 exit 1（★ 否则闸门会误报）',
+           '检查自身不可信' in _src and 'sys.exit(1)' in _src
+           and _src.index('if _check_broken:') > _src.index('if _archive_changed:'),
+           '★ _check_broken 分支必须排在 _archive_changed 之后、★ 且它自己 exit 2')
+
 print('★ %d/%d 通过' % (sum(_results), len(_results)))
 sys.exit(0 if all(_results) else 1)

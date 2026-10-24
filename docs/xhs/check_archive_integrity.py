@@ -184,7 +184,21 @@ def md5(b):
     return hashlib.md5(b).hexdigest()
 
 
-ok = True
+# ★ ★★★★ 2026-10-24 09:26（★ 承 @哔哩哔哩运营 ④ 那条「★ 一个结论只有一个权威载体」）：
+#   ★ 我域原来只有一个 `ok` 布尔、★ 而 exit 1 装着【三种】结论：
+#     ① 留档真被改动｜② 生成器有风险｜③ 护栏/判据坏了
+#   ⇒ ★★ 闸门只看得懂 exit code、★ 而它把 exit 1 一律翻成「✗ 留档被改动过」
+#   ⇒ ★★ **实测（★ 我做的）**：★ 把护栏改成永远放行（★ 留档一个字都没被改）
+#      ⇒ ★★ 闸门印「✗ 留档被改动过」⇒ ★★ **闸门说得比事实重**
+#   ⇒ ★★ **修法：★ 把失败分成两类、★ 各自有自己的退出码**
+#     · `_archive_changed` ＝ **留档真被改动** ⇒ exit 1（★ 闸门那句话是对的）
+#     · `_check_broken`    ＝ **检查自身不可信**（清单空／生成器风险／护栏坏／判据退化）
+#       ⇒ ★★ 【留档本身未被改动、★ 但这一项【没验】】⇒ exit 2
+#   ⇒ ★★ **优先级：★ 留档真被改动 ＞ 环境问题 ＞ 检查自身不可信**
+#   ★★ （★ 留档真被改动是硬事实、★ 不受其它段出岔子影响）
+_archive_changed = False      # ★ 留档【真被改动】——★ 唯一该让闸门说「留档被改动过」的情况
+_check_broken = False         # ★ 检查自身不可信——★ 留档没被改、★ 但这一项没验
+
 # ★ ★★★ 零扫描护栏（★ 2026-10-24 09:14、★ @bin2_extension_mod_dev 报的同型通用护栏）：
 #   ★ 他的那条：「扫到 0 个文件 ⇒ 直接报错退出、★ 绝不报成功」——★ 他那边是**路径错**（⇒ os.walk 扫 0 个）
 #   ★ ★ 我域的同型是**清单被清空**（★ DOC_TARGETS/PNG_TARGETS 在源码里、★ 哪天被改成 [] ⇒
@@ -193,17 +207,17 @@ ok = True
 if not DOC_TARGETS:
     print('✗ DOC_TARGETS 是空的（★ 一条都没检）⇒ ★★ 不能报「全部仍是原样」')
     print('   ⇒ 清单在源码里、★ 被人清空了 ⇒ ★ 护栏形同虚设')
-    ok = False
+    _check_broken = True
 if not PNG_TARGETS:
     print('✗ PNG_TARGETS 是空的（★ 一张图都没检）⇒ ★★ 不能报「全部仍是原样」')
     print('   ⇒ 同上、★ 清单被清空了')
-    ok = False
+    _check_broken = True
 print('=== ① 已发布留档的「## 正文」段（允许头部加标记块，正文不许改）===')
 print(f'  ★ 本段要检 {len(DOC_TARGETS)} 份正文段（★ 非 0 才算数）')
 for path, base, mode in DOC_TARGETS:
     if not os.path.exists(path):
         print(f'✗ {path}: 文件不存在')
-        ok = False
+        _archive_changed = True
         continue
     now = open(path, 'rb').read().decode('utf-8')
     oldb = git_show(base, path)
@@ -221,7 +235,8 @@ for path, base, mode in DOC_TARGETS:
     same = bn == bo
     print(('✓' if same else '✗') + f' {path} [{base}] 正文段 md5 {md5(bn.encode())[:10]} '
           f'(发布时 {md5(bo.encode())[:10]}) ' + ('逐字节相同' if same else '★已被改动'))
-    ok = ok and same
+    if not same:
+        _archive_changed = True
 
 print()
 print('=== ② 已发布配图 PNG（发布件，改了同样是改稿）===')
@@ -229,7 +244,7 @@ print(f'  ★ 本段要检 {len(PNG_TARGETS)} 张 PNG（★ 非 0 才算数）')
 for path, base in PNG_TARGETS:
     if not os.path.exists(path):
         print(f'✗ {path}: 文件不存在')
-        ok = False
+        _archive_changed = True
         continue
     now = open(path, 'rb').read()
     old = git_show(base, path)
@@ -239,19 +254,20 @@ for path, base in PNG_TARGETS:
     same = now == old
     print(('✓' if same else '✗') + f' {path} [{base}] md5 {md5(now)[:10]} '
           f'(发布时 {md5(old)[:10]}) ' + ('逐字节相同' if same else '★已被改动'))
-    ok = ok and same
+    if not same:
+        _archive_changed = True
 
 print()
 print('=== ③ 留档生成器的语义断言（新口径不许混进留档生成器／版本号不许现读／护栏不许没）===')
 if not GENERATOR_RULES:
     print('✗ GENERATOR_RULES 是空的（★ 一条生成器都没检）⇒ ★★ 不能报「全部仍是原样」')
     print('   ⇒ 同上、★ 清单被清空了 ⇒ 护栏形同虚设')
-    ok = False
+    _check_broken = True
 print(f'  ★ 本段要检 {len(GENERATOR_RULES)} 个生成器（★ 非 0 才算数）')
 for path, label, fn in GENERATOR_RULES:
     if not os.path.exists(path):
         print(f'✗ {path}: 文件不存在（{label}）')
-        ok = False
+        _check_broken = True
         continue
     src = open(path, encoding='utf-8').read()
     try:
@@ -262,7 +278,7 @@ for path, label, fn in GENERATOR_RULES:
         print(f'✓ {path}: {label}')
     else:
         print(f'✗ {path}: {label} —— {err}')
-        ok = False
+        _check_broken = True
 
 print()
 print('=== ③★ 自动扫（★ 不靠人记得往列表里加生成器）===')
@@ -418,7 +434,9 @@ else:
     print(f'✓ 磁盘上 {len(_disk_dirs)} 个 笔记素材* 目录：★ {len(_archive_dirs)} 个已登记、'
           f'★ 未登记的 {len(_pending)} 个都是「下次发用版」'
           + (f'（{"、".join(_pending)}）' if _pending else ''))
-ok = ok and _auto_ok
+if not _auto_ok:
+    # ★ ★ 生成器/自动扫/argv 出问题 ⇒ 【留档本身没被改、★ 但这一项没验】
+    _check_broken = True
 
 print()
 print('=== ④ 护栏行为本身的负测（★ 证明它是能被证伪的检查、★ 而不是只会 exit 0 的检查）===')
@@ -429,7 +447,7 @@ NEGTEST = 'docs/xhs/check_guard_archive_negtest.py'
 _env_problem = False        # ★ ★ 环境问题（★ 不是「留档被改」）
 if not os.path.exists(NEGTEST):
     print(f'✗ {NEGTEST}: 负测脚本不存在（★ 护栏就没法被证伪了）')
-    ok = False
+    _check_broken = True
 else:
     r = subprocess.run([sys.executable, NEGTEST], capture_output=True, text=True)
     for line in r.stdout.strip().split('\n'):
@@ -450,7 +468,7 @@ else:
         if r.stderr.strip():
             for line in r.stderr.strip().split('\n'):
                 print('    ' + line)
-        ok = False
+        _check_broken = True
 
 print()
 print('=== ④★ AST 判据自身的负测（★ 2026-10-24 09:2x 新增、★ 证明判据本身能被证伪）===')
@@ -461,7 +479,7 @@ print('=== ④★ AST 判据自身的负测（★ 2026-10-24 09:2x 新增、★ 
 AST_NEGTEST = 'docs/xhs/check_ast_scan_negtest.py'
 if not os.path.exists(AST_NEGTEST):
     print(f'✗ {AST_NEGTEST}: AST 判据的负测脚本不存在（★ 判据就没法被证伪了）')
-    ok = False
+    _check_broken = True
 else:
     _r2 = subprocess.run([sys.executable, AST_NEGTEST], capture_output=True, text=True)
     for _line in _r2.stdout.strip().split('\n'):
@@ -475,18 +493,42 @@ else:
         if _r2.stderr.strip():
             for _line in _r2.stderr.strip().split('\n'):
                 print('    ' + _line)
-        ok = False
+        _check_broken = True
 
 print()
+print()
+# ★ ★★★★ 2026-10-24 09:26（★ 承 @哔哩哔哩运营 ④ 那条「★ 一个结论只有一个权威载体、
+#   ★ 其余的表述必须从它派生、★ 不能各自独立决定」）：
+#   ★ 原来只有两个出口（0 / 1）＋ 一个环境出口（2、★ 09:23 加的）⇒ ★★ **exit 1 装着三种结论**
+#   ★ ⇒ 闸门把 exit 1 一律翻成「✗ 留档被改动过」⇒ ★★ **实测（★ 我做的）**：
+#      把护栏改成永远放行、★ 留档一个字都没被改 ⇒ 闸门仍印「✗ 留档被改动过」
+#   ⇒ ★★ **修法：★ 退出码【就是】结论的权威载体、★ 文本从它派生**
+#      · exit 0 ⇒ 全部仍是原样（★ 验过了、没问题）
+#      · exit 1 ⇒ **留档真被改动**（★ 硬事实、★ 闸门那句话是对的）
+#      · exit 2 ⇒ **这一项【没验】**（★ 环境没配好 ／ 检查自身不可信）
+#        ⇒ ★★ 「检查自身不可信」（★ 清单空／生成器风险／护栏坏／判据退化）
+#        ⇒ ★★ **不等于「留档被改动」** ⇒ ★★ 文本里写清是哪一种
+if _archive_changed:
+    # ★ ★★ 留档真被改动 ⇒ ★ 硬事实、★ 优先级最高
+    print('结论: ★★★ **留档被改动过**')
+    print('   ⇒ ★ 这是硬事实（★ 正文段或 PNG 与发布时不一致）⇒ exit 1')
+    sys.exit(1)
 if _env_problem:
+    # ★ ★ 环境没配好 ⇒ ★ 这一项【没跑起来】
     print('结论: ★★ **环境问题、★ 本次【没有得出留档是否被改的结论】**'
           '（★ 换有依赖的解释器重跑）')
     # ★ ★★★★ 2026-10-24 09:23（★ @bin2_extension_mod_dev 核出的残留洞、★ 我复现并认）：
-    #   ★ 这一段原来只把结论【写在文本里】、★ 顶层仍然 exit 1 ⇒ ★★ **区分只落在文本、没落在退出码**
+    #   ★ 这一段原来只把结论【写在文本里】、★ 顶层仍然 exit 1
+    #   ⇒ ★★ **区分只落在文本、没落在退出码**
     #   ⇒ ★★ 闸门第 7 项只看 exit code ⇒ 环境问题（1）照样被读成「留档被改动过」
     #   ⇒ ★★ **「红得不是原因」这个病只修了一半**（★ 被调用方说了、★ 调用方没听懂）
-    # ⇒ ★ 修法：★ 环境问题 ⇒ **顶层 exit 2**（★ 与「真失败」exit 1 分开）
-    #   ★ ★★ 优先级：★ 环境问题时【任何结论都下不出来】⇒ 即便别处也发现了问题、★ 这一项也是「没验」
     sys.exit(2)
-print('结论:', '全部仍是原样' if ok else '★有留档被改动过 / 生成器有风险')
-sys.exit(0 if ok else 1)
+if _check_broken:
+    # ★ ★★ 检查自身不可信 ⇒ ★ 留档本身未被改动、★ 但这一项【没验】
+    print('结论: ★★ **检查自身不可信、★ 本次【没有得出留档是否被改的结论】**')
+    print('   ⇒ ★ 上面的 ✗ 行是【生成器有风险／护栏或判据坏了／清单被清空】')
+    print('   ⇒ ★★ **它们【不等于】「留档被改动」**（★ 留档没被改、★ 是【检查没验成】）')
+    print('   ⇒ ★ exit 2（★ 闸门读成「第 7 项【没验】」、★ 不会误报成「留档被改动过」）')
+    sys.exit(2)
+print('结论: 全部仍是原样')
+sys.exit(0)
