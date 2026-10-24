@@ -115,11 +115,21 @@ else:
     _check('⑧ exit 1 只由「留档真被改动」出',
            '_archive_changed' in _src and 'if _archive_changed:' in _src,
            '没找到 _archive_changed 这一条独立的 exit 1 路径')
-    # ★ exit 2 承担「没验」（★ 环境问题 ＋ 检查自身不可信）
-    _check('⑧ exit 2 承担「没验」（★ 环境问题 ＋ 检查自身不可信）',
+    # ★ exit 2 承担「没验」（★ 环境问题 ＋ 检查自身不可信 ＋ 崩溃）
+    #   ★ ★★ 三个出口：★ 环境没配好｜检查自身不可信｜★ 脚本崩了（★ excepthook）
+    #   ⇒ ★★ 【崩了】必须映射成 exit 2、★ 因为 exit 1 的语义是「留档真被改动」
+    _check('⑧ exit 2 承担「没验」（★ 环境问题 ＋ 检查自身不可信 ＋ 崩溃）',
            'if _env_problem:' in _src and 'if _check_broken:' in _src
-           and _src.count('sys.exit(2)') == 2,
-           'exit 2 的出口数不对（★ 期望 2 个：环境问题 ＋ 检查自身不可信）')
+           and 'sys.excepthook' in _src
+           and _src.count('sys.exit(2)') == 3,
+           'exit 2 的出口数不对（★ 期望 3 个：环境问题 ＋ 检查自身不可信 ＋ 崩溃）')
+    # ★ ★★ 「崩了 ⇒ exit 2」这条本身要钉住（★ 崩了被读成「留档被改动过」是又一个「红得不是原因」）
+    _check('⑧ 脚本崩了 ⇒ exit 2（★ 绝不能是 1、★ 1＝「留档真被改动」）',
+           'sys.excepthook = _excepthook' in _src
+           and 'def _excepthook' in _src
+           and _src.index('def _excepthook') < _src.index('sys.excepthook = _excepthook')
+           and _src.count('sys.exit(2)') >= 3,
+           '★ 没找到 excepthook 的安装（★ 或安装位置在定义之前）')
     # ★ ★ 关键：★ 「检查自身不可信」不许走 exit 1（★ 那会让闸门误报「留档被改动过」）
     _check('⑧ 「检查自身不可信」不走 exit 1（★ 否则闸门会误报）',
            '检查自身不可信' in _src and 'sys.exit(1)' in _src

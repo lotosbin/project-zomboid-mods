@@ -35,7 +35,22 @@
 
 用法: python3 docs/xhs/check_archive_integrity.py
 """
-import subprocess, hashlib, sys, os
+import subprocess, hashlib, sys, os, traceback
+
+# ★ ★★★★ 2026-10-24 09:3x（★ @哔哩哔哩运营 09:31 ②【洞 2】那一族、★ 我自己撞上同型）：
+#   ★ 本脚本是【顶层直线结构】（★ 没有 main() 包装）⇒ ★ 任何未捕获异常 ⇒ Python 默认 exit 1
+#   ⇒ ★★ **exit 1 的语义是「留档真被改动」** ⇒ ★★ **崩溃被闸门读成「留档被改动过」**
+#   ⇒ ★★ **又一个「红得不是原因」**（★ 闸门说得比事实重）
+# ⇒ ★ 修法：★ 装一个 excepthook、★ 把未捕获异常映射成 **exit 2**（★ 「这一项【没跑起来】」）
+#   ★ ★★ 依据：★ 退出码是结论的权威载体、★ 而「崩了」属于【没验】、★ 不属于「留档被改」
+#   ★ ★★ 且【崩溃】与【环境问题】同属「没跑起来」⇒ ★ 同一个 exit 2、★ 闸门那句「没验」对两者都对
+def _excepthook(exc_type, exc, tb):
+    print('结论: ★★ **检查自身崩了、★ 本次【没有得出留档是否被改的结论】**')
+    print('   ⇒ ★ 未捕获异常、★ 这一项【没跑起来】⇒ exit 2（★ 不是「留档被改动过」）')
+    traceback.print_exception(exc_type, exc, tb)
+    sys.exit(2)
+
+sys.excepthook = _excepthook
 
 # (路径, 基线 commit, 比较方式)
 #   'body'  = 比 ## 正文 段（允许头部加标记块/补注）
