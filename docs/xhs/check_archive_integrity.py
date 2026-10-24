@@ -195,6 +195,31 @@ def git_show(rev, path):
     return p.stdout if p.returncode == 0 else None
 
 
+def git_baseline_reason(rev, path):
+    """★ `git show <rev>:<path>` 取不到时、★ **分清是哪一种原因**（★ 2026-10-24 10:2x）。
+
+    ★ ★★ 为什么必须分（★ @bin2_extension_mod_dev ③ 报的同型、★ 我域实测）：
+      · 原来的文案一律说「基线里没有这个文件（★ 后来新建的、★ 不算改动）」
+      · ★★ 而【无 .git 的副本】里那句是【错的解释】——★ 那里是【根本没有基线可查】
+      · ⇒ ★★ **结论碰巧一样（＝没验）、★ 但解释错会让人去查错的方向**
+
+    ★ 返回：★ ('none', None) ＝ 取到了
+            ★ ('not_repo', 文本) ｜★ ('no_rev', 文本) ｜★ ('no_file', 文本)
+    """
+    p = subprocess.run(['git', 'rev-parse', '--git-dir'],
+                       capture_output=True, text=True)
+    if p.returncode != 0:
+        return ('not_repo',
+                '★ 这里不是 git 仓库（★ 没有 .git）⇒ ★ 基线根本查不到（★ 不是「文件不在基线里」）')
+    q = subprocess.run(['git', 'cat-file', '-e', f'{rev}^{{commit}}'],
+                       capture_output=True, text=True)
+    if q.returncode != 0:
+        return ('no_rev',
+                f'★ 基线 commit `{rev}` 在这个仓库里不存在（★ 基线写错了）⇒ ★ 这一项没验')
+    return ('no_file',
+            f'★ 基线 `{rev}` 里有这个 commit、★ 但那个文件不在里面 ⇒ ★ 留档是基线之后才新建的（★ 合法）')
+
+
 def md5(b):
     return hashlib.md5(b).hexdigest()
 
@@ -239,7 +264,8 @@ for path, base, mode in DOC_TARGETS:
     if oldb is None:
         # ★ ★ 2026-10-24 09:5x：★ 留档在基线之后才新建（★ 合法）⇒ ★ 但【不能静默跳过】
         #   ——★ 静默跳过＝这一项没验、★ 而闸门会把它算成「留档未被改动」
-        print(f'? {path}: 基线 {base} 里没有这个文件（★ 后来新建的、★ 不算改动）')
+        _why, _txt = git_baseline_reason(base, path)
+        print(f'? {path}: 基线 {base} 取不到 ⇒ {_txt}')
         print('   ⇒ ★ ★ 但这一项【没有比过】、★ 记成「没验」（★ 不静默跳过）')
         _check_broken = True
         continue
@@ -277,7 +303,9 @@ for path, base in PNG_TARGETS:
     old = git_show(base, path)
     if old is None:
         # ★ ★ 2026-10-24 09:5x：★ 同上（★ PNG 同型）——★ 合法但不能静默跳过
-        print(f'? {path}: 基线 {base} 里没有这个文件（★ 这一项【没有比过】、★ 记成「没验」）')
+        _why, _txt = git_baseline_reason(base, path)
+        print(f'? {path}: 基线 {base} 取不到 ⇒ {_txt}')
+        print('   ⇒ ★ 这一项【没有比过】、★ 记成「没验」（★ 不静默跳过）')
         _check_broken = True
         continue
     same = now == old
