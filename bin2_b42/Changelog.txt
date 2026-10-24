@@ -7,7 +7,7 @@ link2 = Ko-Fi = https://steamcommunity.com/linkfilter/?u=https://ko-fi.com/lotos
 版本 1.7.4 (2026-10-24) —— 未发布,待上传
 - 订正: 工坊页 6 处「锤子」改成官方名「铁匠锤」——「锤子」在游戏里【压根没有这个字面】
   - 原因: 本体物品名表(Translate/CN/ItemName.json)里含「锤子」的物品名 = 0 条
-    ⇒ 玩家在工坊页的「所需物品」下拉里搜「锤子」0 命中(那个面搜的是具体物品名)
+    ⇒ 玩家在【合成面板】的「所需物品」里搜「锤子」0 命中(那个面搜的是具体物品名)
   - 影响面: 螺母与螺栓 / 螺丝 / 圆锯片 / 手锯条 四条配方的锤位
     (tags[base:hammer;base:smithinghammer;base:ballpeenhammer]), 以及 L34 描述原版
     「组装超长工具」(AssembleLongerImplement) 装配配方时的那句「+ 锤子」
