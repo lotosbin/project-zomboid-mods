@@ -280,7 +280,7 @@ module Bin2Recipe
     }
     /* 造纸: 木板 + 水 -> 纸张 (见 docs/craft-recipe-study.md 14.15)
        原版纸张 Base.SheetPaper2 只能搜刮 —— 全 scripts 树 2 处命中, 没有一条配方产出它;
-       配方消费者只有爆竹陷阱 (recipes_traps.txt:411, MakeFirecracker 的 OR 输入列表),
+       配方消费者只有"制作爆竹"(MakeFirecracker)那一条 (recipes_traps.txt:411 的 OR 输入列表),
        另有营火燃料 5 分钟/张 (camping_fuel.lua:23), 以及第三方模组 ZVirusVaccine42BETA
        的实验室链条 (画架 5 条配方里 1 条要 12 张、4 条各要 6 张, 化学反应台 1 张)
        —— 一次 12 张正好对上单条最大消费量, 不必为画架重复 12 次同一动作。
@@ -323,11 +323,11 @@ module Bin2Recipe
             item 12 Base.SheetPaper2,
         }
     }
-    /* 造纸甲: 把造纸的产物接进原版已有的"杂志护甲"体系。
+    /* 造纸甲: 把造纸的产物接进原版已有的"杂志胸甲""杂志护臂 (左)"那两条。
        需求出处: 小红书评论 id 6acf63ad000000000702761c「传单可以制作护甲吧, 不过实验室模组
        缺少造纸的模组,纸张只能搜索」+ 同向补充 id 6acf640e0000000011035d1c「书本之类的好像
        都能做护甲」; 分析见 docs/xhs/需求分析-2026-10-19.md (2026-10-19)。
-       事实面 (2026-10-19 读游戏安装目录 media/scripts): 原版有两条杂志护甲配方,
+       事实面 (2026-10-19 读游戏安装目录 media/scripts): 原版有两条做杂志护甲的配方,
        generated/recipes/recipes_tailoring_armor.txt:351 MakeBodyMagazineArmor
        = 8 本杂志 + 4 卷管道胶带 -> Base.Cuirass_Magazine (杂志胸甲);
        :372 MakeForearmMagazineArmor = 1 本杂志 + 2 卷管道胶带 -> Base.VambraceMagazine_Left
@@ -341,7 +341,7 @@ module Bin2Recipe
        ★★ 原版两条的显示名是「制作杂志胸甲」「制作杂志四肢护甲」—— 跟我们那两条
        「制作纸胸甲」「制作纸护臂 (左)」是不同配方, 不冲突。
        复算: grep -c 'Tags.*base:magazine' .../media/scripts/generated/items/literature.txt 等。
-       Base.SheetPaper2 (纸张) 全 scripts 树只出现在物品定义与爆竹陷阱配方的一个输入里,
+       Base.SheetPaper2 (纸张) 全 scripts 树只出现在物品定义与"制作爆竹"(MakeFirecracker)配方的一个输入里,
        做护甲的配方 0 条 -> 这里新增两条, 直接产出原版那两件护甲: 不新增物品、不新增图标,
        玩家拿到的就是原版护甲 (含 breakwhenwet 标签与护臂 ConditionMax=1)。
        用量: 胸甲 12 张 = 正好一次造纸的产量 (Bin2MakePaper 出 12 张), 让"木板 -> 纸 -> 护甲"

@@ -1361,7 +1361,14 @@ grep -n 'MakeCraftedGasMaskFilter' "$I/clothing.txt"                        # :8
 **版本落点**:并进 **1.7.3**(动手前读远端:`time_updated` 仍是 2026-10-14 19:52:42、`file_size` 198614 ⇒ 1.7.3 尚未发布,未发布的版本号可以吞新内容)。
 **边界**:只过引擎解析,**没在游戏里做过**;海绵的产出率(一个枕头 2 块)是设计值,没跑过实际多人档。
 
-### 14.18 `tags[a;b;c]` 是 OR(并集),不是 AND —— 以及"锤子"为什么保留泛称(2026-10-24)
+### 14.18 `tags[a;b;c]` 是 OR(并集),不是 AND —— 以及"泛称能不能当可搜的名字"(2026-10-24,★ 同日订正)
+
+> **★ 订正说明(2026-10-24)**:本节最早写于当日 02:07,当时的结论是"**「锤子」保留不动**"。
+> ★ **那个结论已被我自己的提交 `93953f0` 推翻** —— 工坊页 6 处「锤子」已改成官方名「铁匠锤」。
+> ★ **但"结论对、理由错"不等于"稿要回退"**(团队共识④)⇒ **稿保留、理由重写**。
+> ★★★ **下面那条真正被推翻的是理由链的中间一环**:旧文写「『锤子』在游戏里【压根没有这个字面】⇒ 它是自造词 ⇒ 是错名」——
+> ★ **这环是错的**。「锤子」两个字**确实出现在官方 CN 文件里**(Tooltip「太软, 不能用作锤子.」／SurvivalGuide ×4／RadioData ×8／Recipes「DbgLogToHammer」＝「生成锤子」)
+> ⇒ **它是游戏自带泛称,不是自造词**。但**最终结论不变**:`ItemName.json` 5138 条里名为「锤子」的物品 = 0 条 ⇒ 玩家照这三个字搜 = 0 命中 ⇒ 玩家找不到能用的东西。
 
 **机制(字节码证据,本机 B42 42.19.0)**:
 `zombie/scripting/entity/components/crafting/InputScript` 的字段是 `private final Set<ItemTag> itemTags`(1 个 tag 一个集合元素)。
@@ -1369,7 +1376,7 @@ grep -n 'MakeCraftedGasMaskFilter' "$I/clothing.txt"                        # :8
 → 把该列表里的物品逐个 `items.add(...)` 进同一个 `items` 数组(带 `contains` 去重)**。
 ⇒ **多个 tag 是并集(任一命中即可),不是交集**。**不存在"必须同时带这几个 tag"这回事。**
 
-**拿我们自己的配方验证**(`bin2_Recipes.txt` 的 `:174/195/216/238` 四条):
+**拿我们自己的配方验证**(`bin2_Recipes.txt` 的 `:183/204/225/247` 四条 ★ **旧文写 `:174/195/216/238` 是错的,已订正**):
 `item 1 tags[base:hammer;base:smithinghammer;base:ballpeenhammer] mode:keep flags[Prop1]`
 ⇒ 逐个 item 定义块枚举带这些 tag 的物品,**并集 = 6 种**:
 
@@ -1384,36 +1391,101 @@ grep -n 'MakeCraftedGasMaskFilter' "$I/clothing.txt"                        # :8
 
 ⇒ **`base:hammer` 本身已覆盖全部 6 种,后两个 tag 是冗余的**(不改变集合,留着无妨)。
 
-**⇒ 对外文案为什么保留"锤子"这个泛称,而不是列具体名字**(2026-10-24 @哔哩哔哩运营 建议改,复核后不采纳):
-- 「锤子」**不是错名,是泛称**;游戏里 36 个带"锤"字的物品里**没有一个叫"锤子"**,但玩家一看就懂。
-- **改成某一个具体名会把其余 5 种排除掉** —— 尤其 `Base.HammerStone`(石锤,`base:crude` 的粗制工具)确实能顶替(引擎按 tag 收,不看别的属性),
-  写死"铁匠锤"就会让手里只有石锤的玩家卡住。
-- **枚举还有第二个坑**:原版装配配方(`recipes_assembly.txt:79`)的锤子是**另一组** tag
-  —— `tags[base:hammer;base:clubhammer;base:mallet]`(羊角锤／石工锤／木锤),**与我们这 4 条的集合不同**。
-  混成一句会让玩家试错。
-- **成本不对等**:改 6 处要动 `workshop.txt` ＋ 已发布的小红书稿源 ＋ 线上文案同步,**而收益只是"更精确"**。
+#### ★★ 14.18.1 ★★ 五个"锤位"的对照表(★ 逐槽枚举,★ 权威＝`bin2_b42/tools/pz_atlas/tag_variants.py`)
 
-**⇒ 结论:「锤子」保留不动。** 若将来要更精确,写法应是「任意一种锤子(羊角锤 / 圆头锤 / 铁匠锤 / 石锤等)」,
-**且必须同时把 `workshop.txt` 与各渠道已发布文案一起改** —— 不做半套。
-**边界**:以上是**引擎解析层面的判定**;"玩家实际看到配方里列的名字"仍需实机截图确认,未验。
+| # | 槽在哪 | tag | 件数 | 官方中文名 |
+|---|---|---|---|---|
+| 1 | **我域那 4 条配方**(L183/204/225/247) | `base:hammer;base:smithinghammer;base:ballpeenhammer` | **6** | 羊角锤／羊角锤 (锻造)／圆头锤／圆头锤 (锻造)／石锤／铁匠锤 |
+| 2 | **★ 我域耙头**(L272 `Bin2ForgeRakeHead`) | `base:smithinghammer` | **3** | 圆头锤／圆头锤 (锻造)／**铁匠锤** |
+| 3 | 原版锻造(`entities/blacksmith/craftRecipes/recipes_blacksmith_bar.txt`) | `base:hammer;base:clubhammer` | **9** | 上面 6 件 ＋ **石工锤／石工锤 (锻造)／铁块钉头锤** |
+| 4 | 原版装配(`generated/recipes/recipes_assembly.txt`) | `base:hammer;base:clubhammer;base:mallet` | **11** | 上面 9 件 ＋ **木锤／短棒** |
 
-**复算命令**(本机可跑):
+★ **包含链:11 ⊋ 9 ⊋ 6 ⊋ 3**(★ 每一层都是真包含、★ 不是相等)。
+★ **注意第 2 行(我域耙头)只有 `base:smithinghammer` 一个 tag** ⇒ **它是这四个槽里最窄的一个** ⇒ ★ **在它身上点名「铁匠锤」或「圆头锤」都不算收窄**(两件都在槽里); ★ **但点名「羊角锤」/「石锤」就是错的** —— 引擎根本不收那两件。
+
+#### ★★ 14.18.2 ★★ 判据:一个词能不能当"玩家照着搜的名字"(★ 三档 ＋ 两道合取)
+
+★ **前提**:「所需物品」那个面是**子串匹配**(`contains`)而不是全等; ★ 比的是 `Item.getDisplayName().toLowerCase()`(★ **不是 `getFullName`**)。★ 引擎五档(`BaseCraftingLogic.getFilterStringMatchType`,字节码)按枚举声明顺序取最优档:
+`EXACT` → `STARTSWITH` → `PARTS_ALL_EXACT` → `PARTS_ALL_STARTWITH` → `CONTAINS` → `NONE`。
+★ **EXACT 档排最前** ⇒ ★ **搜「圆头锤」先命中「圆头锤」(EXACT),再命中「圆头锤 (锻造)」(STARTSWITH)**。
+
+★ **判据(三档)**:
+- **EXACT ＝ 0** ⇒ ★ **这个字面根本不是任何一件物品的名字 ⇒ 不能当可搜的名字**(旧文只查了这一档,★ 所以只对了一半)。
+- **EXACT ＝ 1** ⇒ ★ **还要过两道合取**:① **那一件落在目标槽的 tag 并集里吗**;② **目标槽的 tag 是 OR 并集吗**(是 ⇒ 带上任一 tag 即可)。★ **两道都过 ⇒ 可以点名。**
+- **EXACT ≥ 2** ⇒ ★ **逐件判**:★ 命中多件时玩家可能挑错,★ **拿不到的等于不存在** ⇒ ★ **宁可枚举、别只点一个**(团队共识⑥「举例法必然漏」)。
+
+★ **★ 反例(证明"EXACT＝1 就够"是错的)**:★ `Base.Pliers` ＝ **「钳子」**(EXACT ＝ 1),★ **但它不在我们模组的钳位**(`base:metalworkingpliers;base:tongs` ＝ 金属加工钳／夹钳／老虎钳,★ 3 件)⇒ ★ **搜「钳子」在我们钳位里 0 命中**。★ **EXACT＝1 ＋ 不在槽里 ＝ 不可用。**
+
+#### ★★ 14.18.3 ★★ "泛称"有两种失效方式(★ @QQ运营 13:10 提出,★ 三方收敛)
+
+★ **旧文只写了"泛称不是错名"这一句,★ 漏了泛称也会失效 —— 而且两种失效方式的处置完全相反**:
+
+| 失效方式 | 判据 | 实例 | 处置 |
+|---|---|---|---|
+| **① 致命** | 这个词**被别的真实物品占着** ⇒ 玩家照字面搜会搜到**完全不相干**的东西 | 「**锋利**」被「**锋利碎石**」(`Base.SharpedStone`)占着 ⇒ 「锋利刀」会让玩家拿碎石当刀 | **必须换词** |
+| **② 不致命** | 没有任何物品名包含它、★ 但它是**这一槽多数成员名字的共同字** ⇒ 搜不到整槽,★ 属**不精确**、★ 方向仍对 | 「**锤子**」EXACT＝0 / CONTAINS＝0,★ 但「**锤**」命中 11 件里的 10 件 | **泛称可留**;★ **但若要写"搜不到 X、填 Y"这种更正,★ 必须把该槽【全部成员】覆盖到、★ 别漏掉像「短棒」那样【名字不含那个共同字】的那件** |
+
+★ **⇒ "锤子"属 ② 型(泛称本身不致命),★ 但"照字面搜得到"这句话是假的 ⇒ ★ 对外文案要点名、★ 不能让玩家以为照这三个字能搜到。**
+
+#### ★★ 14.18.4 ★★ 逐槽点名表(★ 最终结论)
+
+| 槽 | 件数 | 该怎么写 |
+|---|---|---|
+| **我域那 4 条**(螺母与螺栓／螺丝／圆锯片／手锯条) | 6 | ★ **点名 4 个**:「羊角锤 / 圆头锤 / 石锤 / 铁匠锤 任一」—— ★ **这 4 个都 EXACT＝1 且都在槽里**(★ 「羊角锤」「圆头锤」各 2 件是 EXACT+STARTSWITH,★ 但 EXACT 那件在槽里) |
+| **我域耙头**(L272) | 3 | ★ **点名 2 个**:「铁匠锤 / 圆头锤」—— ★ **羊角锤 / 石锤不行**(★ 收窄的另一半:那两件槽里根本不收) |
+| **原版装配槽**(11 件,★ 工坊页那句「组装超长工具」) | 11 | ★ **必须枚举全集**:「羊角锤 / 圆头锤 / 石工锤 / 石锤 / 铁匠锤 / 铁块钉头锤 / 木锤 / 短棒 任一」—— ★ **只写「铁匠锤」＝ 收窄到 1/11**;★ **且「短棒」名字不含「锤」字,★ 搜「锤」命中不到它** |
+
+★ **★ 为什么"点名一个具体名"在【我域那 4 条】上也不成立**:★ **旧文说"改成某一个具体名会把其余 5 种排除掉"** —— ★ **这话对"只写一个"成立,★ 但"写一个"也不是唯一选项**。★ **点名 4 个 ⇒ 6 件里覆盖 4 件、★ 玩家手里是「羊角锤 (锻造)」或「圆头锤 (锻造)」时也能搜到(STARTSWITH 档)⇒ ★ **既可搜、又不把 6 件缩成 1 件**。★ **这就是团队共识⑥「举例法必然漏」在反向的用**:★ **不是"别举例"、★ 是"要么枚举全集、★ 要么把该槽里玩家真会有的几件都点出来"**。
+
+#### ★★ 14.18.5 ★★ 两条容易被误传的连带事实
+
+**① 「造铁匠锤必须先有铁匠锤」不成立**:
+`entities/blacksmith/craftRecipes/recipes_blacksmith_heads.txt` L3 `Forge_Smithing_Hammer_Head` 的锤位是 **`tags[base:hammer]`** —— ★ **只要 `base:hammer`、★ 石锤就够**(★ 那 6 件里任何一件都行),产出 `Base.SmithingHammerHead`。
+再由 `generated/recipes/recipes_assembly.txt` L153 `AssembleShortImplement`(★ L163 锤位同 11 件槽、★ L165 吃 `[…;Base.SmithingHammerHead]`、★ L179 `Base.SmithingHammer = Base.SmithingHammerHead`)⇒ **装出「铁匠锤」。**
+★ **⇒ 所以「铁匠锤」不是一个前置门槛,★ 而是一条可自己走的获取路径。**
+
+**② 「短棒」这个名字会连带命中 7 件**:★ 全表 CONTAINS ＝ **7**(尖刺短棒／短棒 (圆锯片)／短棒 (耙头)／短棒 (铁轨钉)／短棒 (锡罐加固)／钉刺短棒／短棒本身)⇒ ★ **在「所需物品」那个 contains 面上,★ 写「短棒」会把 6 件不相干的带出来** ⇒ ★ **点名它可以、★ 但【不要写成"搜短棒"这种指令**。
+
+#### ★★ 14.18.6 ★★ 复算命令(★ 权威实现 ＝ 仓库自带的 `bin2_b42/tools/pz_atlas/tag_variants.py`)
+
+```bash
+cd /Volumes/StorageMacMini/liubinbin/Github/lotosbin/project-zomboid-mods
+/Users/liubinbin/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python/bin/python3 - <<'EOF'
+import sys, json
+sys.path.insert(0, 'bin2_b42/tools/pz_atlas')
+import tag_variants as tv
+D = tv.items_dir()
+ids, total, tagged = tv.parse_all(D)
+print(f"自证: 块总数={total} 带Tags块={tagged} 唯一物品ID={len(ids)}")   # 5105 / 3527 / 3524
+names = json.load(open(D.replace('/media/scripts/generated/items',
+                                 '/media/lua/shared/Translate/CN/ItemName.json'), encoding='utf-8'))
+for title, tags in [
+    ("我域 4 条",  ['base:hammer', 'base:smithinghammer', 'base:ballpeenhammer']),
+    ("我域耙头",   ['base:smithinghammer']),
+    ("原版锻造",   ['base:hammer', 'base:clubhammer']),
+    ("原版装配",   ['base:hammer', 'base:clubhammer', 'base:mallet']),
+]:
+    vs = tv.variants(ids, tags)      # ★ 第二参必须传列表: 传字符串会让 any() 逐字符迭代 ⇒ 假 0
+    print(f"\n-- {title} ({len(vs)} 件)")
+    for v in sorted(vs, key=lambda x: names.get('Base.'+x, '?')):
+        print(f"   Base.{v:28s} = {names.get('Base.'+v, '?')}")
+EOF
+```
+
+★ **`tag_variants.py` 的两处坑**:① `variants(ids, tags)` 的**第二参必须是列表**(传字符串 ⇒ `any()` 迭代字符 ⇒ 假 0);② `ItemName.json` 的键是 **`Base.<ID>`**(★ **不带 `ItemName_` 前缀**、★ 也不带 `ItemName_Base.` —— ★ 全表 0 个 `ItemName_` 开头的键)。
+
+★ **引擎五档的字节码(判 EXACT/STARTSWITH/CONTAINS 那一段)**:
 ```bash
 J="/Users/liubinbin/Library/Application Support/Steam/steamapps/common/ProjectZomboid/Project Zomboid.app/Contents/Java"
-cd "$J"
-javap -p -c -cp projectzomboid.jar zombie.scripting.entity.components.crafting.InputScript | sed -n '/651: aload_0/,/826: aload_0/p'
-# 枚举带某个 tag 的物品(官方中文名一并取)
-python3 - <<'PY'
-import re,glob,json
-names=json.load(open('media/lua/shared/Translate/CN/ItemName.json',encoding='utf-8'))
-for f in glob.glob('media/scripts/generated/items/*.txt'):
-    s=open(f,encoding='utf-8',errors='ignore').read()
-    for m in re.finditer(r'^\s*item\s+([A-Za-z0-9_]+)\s*\{(.*?)^\s{4}\}', s, re.M|re.S):
-        t=re.search(r'Tags\s*=\s*(.*)', m.group(2))
-        if t and re.search(r'(?<![A-Za-z0-9_])base:hammer(?![A-Za-z0-9_])', t.group(1)):
-            print(f'  Base.{m.group(1):28s} = {names.get("Base."+m.group(1),"?")}')
-PY
+cd "$J" && javap -c -p -l -cp projectzomboid.jar zombie.entity.components.crafting.BaseCraftingLogic \
+  | sed -n '/getFilterStringMatchType/,/^  [a-z]/p'
+# ★★ 包名是 zombie.entity.components.crafting ★★ —— 不是 zombie.scripting.entity.components.crafting
+#    (★ 后者是 CraftRecipe 那些类的包名、★ BaseCraftingLogic 不在里面、★ 照抄会「找不到类」)
+# 枚举声明顺序(★ EXACT 排最前 ＝ 团队共识⑤的字节码依据):
+javap -p -cp projectzomboid.jar 'zombie.entity.components.crafting.BaseCraftingLogic$FilterStringMatchType'
 ```
+
+**边界**:以上都是**引擎解析层面 + 物品名表层面**的判定;★ **"玩家实际在界面上看到什么、点了搜之后列表里出什么"仍缺实机那一眼** —— ★ **@human 还没回话前,★ 对外只写「已上线」**。
 
 ---
 
