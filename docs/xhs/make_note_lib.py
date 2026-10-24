@@ -300,6 +300,47 @@ def out_dir_argv(default, argv=None):
     return default
 
 
+def _md_published(text):
+    """★ 取一篇笔记的【已发布内容】＝（标题段正文, 正文段正文）。
+
+    ★ ★★ 为什么只取这两段（★ 2026-10-24、★ @小红书运营 修护栏时核出）：
+      · 已发布留档的 `文案.md` 里有【发布后人工追加的记录层】——★ 标记块、事实订正、
+        「发布前待核」的勾选与结论。★ ★★ 那些**不是发布内容**、★ 生成器也产不出来。
+      · ⇒ ★★ 拿【全文】逐字节比 ⇒ **恒假判据**（★ 每篇已发布留档都比不过）
+      · ⇒ ★★ 而【真正要保护的是发布内容】：★ 玩家在平台上实际看到的那部分
+        （★ 标题 ＋ 正文 ＋ 配图）。
+
+    ★ ★★ 返回 None ＝ 文本里找不到那两段 ⇒ ★ 调用方回退到【全文逐字节比】
+      （★ 负测里用的就是这种极简文本、★ 回退路径必须保持原行为）。
+    """
+    lines = text.split("\n")
+
+    def _section(prefix):
+        start = None
+        for i, l in enumerate(lines):
+            if l.strip().startswith(prefix):
+                start = i + 1
+                break
+        if start is None:
+            return None
+        out = []
+        for l in lines[start:]:
+            if l.startswith("## "):
+                break
+            out.append(l)
+        while out and out[0].strip() == "":
+            out.pop(0)
+        while out and out[-1].strip() == "":
+            out.pop()
+        return "\n".join(out)
+
+    title = _section("## 标题")
+    body = _section("## 正文")
+    if title is None or body is None:
+        return None
+    return title, body
+
+
 def guard_archive(out, out_default, files, generate_to,
                   diff_label="文件", next_gen=None, warns_copy=True):
     """★★ 「已发布留档不许被静默改掉」护栏（★ 共用一份、★ 各篇传自己的文件集与提示）
@@ -340,18 +381,37 @@ def guard_archive(out, out_default, files, generate_to,
     tmp = tempfile.mkdtemp(prefix="xhs_archive_probe_")
     try:
         generate_to(tmp)
-        diffs = []
+        # ★ ★★ 2026-10-24（★ @小红书运营 修）：★ 差异要【分类】、★ 不能一律当成「不一致」
+        #   · published_diffs ＝ **已发布的内容**真的变了（★ 写入会改掉玩家看到的文字/图）⇒ 必须拒
+        #   · record_diffs    ＝ 只有【发布后人工追加的记录层】不同（★ 生成器产不出来）⇒ 也要拒
+        #     （★ 写入会抹掉那层）★ 但【不能教人加 --force-archive】⇒ ★★ 那会连记录层一起抹
+        published_diffs = []
+        record_diffs = []
         for n in files:
             a = os.path.join(tmp, n)
             b = os.path.join(out, n)
-            if not os.path.exists(b):
+            if not os.path.exists(a) or not os.path.exists(b):
                 continue
-            if open(a, 'rb').read() != open(b, 'rb').read():
-                diffs.append(n)
-        if diffs:
+            if open(a, 'rb').read() == open(b, 'rb').read():
+                continue
+            if n.endswith(".md"):
+                try:
+                    pa = _md_published(open(a, encoding="utf-8").read())
+                    pb = _md_published(open(b, encoding="utf-8").read())
+                except Exception:
+                    pa = pb = None
+                if pa is not None and pb is not None:
+                    if pa == pb:
+                        record_diffs.append(n)
+                    else:
+                        published_diffs.append(n)
+                    continue
+            published_diffs.append(n)
+        if published_diffs:
             print("✗ 拒绝写入已发布留档目录（%s）：" % os.path.basename(out))
-            print("   这次生成的结果与留档里已发布的%s不一致：%s" % (diff_label, "、".join(diffs)))
-            print("   ⇒ 留档是已发布件，不能被静默改掉。")
+            print("   这次生成的结果与留档里【已发布的内容】不一致（%s）：%s"
+                  % (diff_label, "、".join(published_diffs)))
+            print("   ⇒ 写入会改掉玩家已经看到的文字/图 ⇒ 留档是已发布件，不能被静默改掉。")
             print("   ① 要复现已发布留档 → 先查清差异来源（本文件头部有说明）")
             if next_gen:
                 print("   ② 要生成新版本 → 用 %s 并传新目录" % next_gen)
@@ -360,6 +420,18 @@ def guard_archive(out, out_default, files, generate_to,
             print("   ③ 确认差异是已知且可接受 → 加 --force-archive 重跑")
             if warns_copy:
                 print("      ⚠ --force-archive 会**整份覆盖**留档的 文案.md（含头部标记块与补注）")
+            sys.exit(2)
+        if record_diffs:
+            print("✗ 拒绝写入已发布留档目录（%s）：" % os.path.basename(out))
+            print("   这次生成的结果与留档【全文】不同、★ 但【已发布的内容】一致：%s"
+                  % "、".join(record_diffs))
+            print("   ⇒ 留档里还有【发布后人工追加的记录层】（★ 标记块／事实订正／已勾选的待核项）、")
+            print("     ★ 生成器产不出来 ⇒ **写入会把那层抹掉** ⇒ 已拒写。")
+            if next_gen:
+                print("   ★ 要生成下一版 → 用 %s 并传新目录（★ 别用本文件的默认目录）" % next_gen)
+            else:
+                print("   ★ 要生成下一版 → 用另一个生成器并传新目录（★ 别用本文件的默认目录）")
+            print("   ★ ★ 这里【不给 --force-archive 那条路】：★ 那会把记录层一起抹掉。")
             sys.exit(2)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

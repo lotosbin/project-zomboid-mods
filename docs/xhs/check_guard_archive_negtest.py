@@ -3,7 +3,7 @@
 """★★ 共用护栏 make_note_lib.guard_archive 的负测（★ 决定性：★ 改坏它必须先叫）
 
 ★ 纪律（★ B站运营 ③ 的同型、★ 我自己 10-24 也栽过）：★ 「新写的检查脚本自己也要先被负测打一遍」
-★ ⇒ 本文件造 5 个场景、★ 每个场景断言**期望的 exit code 与输出文本**。
+★ ⇒ 本文件造 5 + 4 个场景、★ 每个场景断言**期望的 exit code 与输出文本**。
 
 ★ ★★ 关键：★ 第 5 例是**放行侧**的负测 —— 证明它不是「永远 exit 2」也不是「永远 exit 0」。
 
@@ -12,7 +12,7 @@
 ★   证明不了"护栏真会拦"。★ ★ **本文件才是护栏行为本身的证伪装置**。
 
 用法：python3 docs/xhs/check_guard_archive_negtest.py
-★ 期望：★ 5/5 通过、★ exit 0
+★ 期望：★ 12/12 通过、★ exit 0
 """
 import os
 import re
@@ -184,6 +184,112 @@ def run_argv_case(name, argv, want_out, want_flag_still_there):
         print("      stderr:", p.stderr.strip()[:220])
     return ok
 
+# ★ ★★ 第 7 类（★ 2026-10-24、★ @小红书运营 修护栏时加的）：★ 护栏按【已发布的内容】判、★
+#   ★ 不按【全文】判 ⇒ 三个场景各钉一条。
+
+PROBE_MD = r"""
+import os, sys
+sys.path.insert(0, {here!r})
+from make_note_lib import guard_archive
+
+OUT = {out!r}
+DEF = {def_!r}
+
+def gen_to(dst):
+    with open(os.path.join(dst, "文案.md"), "w", encoding="utf-8") as f:
+        f.write({gen!r})
+
+guard_archive(OUT, DEF, ["文案.md"], gen_to,
+              diff_label="文件", next_gen=None, warns_copy=True)
+print("PASSED-THROUGH")
+"""
+
+
+def run_md_case(name, gen_text, archive_text, want_exit, want, notwant):
+    """★ 造两个 .md（★ 生成器输出 vs 留档）★ 跑护栏、★ 断言 exit code 与关键文本。"""
+    tmp = tempfile.mkdtemp(prefix="guard_md_")
+    try:
+        archive = os.path.join(tmp, "archive")
+        os.makedirs(archive)
+        with open(os.path.join(archive, "文案.md"), "w", encoding="utf-8") as f:
+            f.write(archive_text)
+        code = PROBE_MD.format(here=HERE, out=archive, def_=archive, gen=gen_text)
+        p = subprocess.run([sys.executable, "-c", code], capture_output=True,
+                           text=True, cwd=HERE)
+        ok = (p.returncode == want_exit)
+        ok = ok and (want in p.stdout)
+        ok = ok and (notwant not in p.stdout)
+        print("  %-40s exit=%d(期望%d) %s" % (name, p.returncode, want_exit,
+                                               "✔" if ok else "✘"))
+        if not ok:
+            print("      stdout:", p.stdout.strip()[:300])
+            print("      stderr:", p.stderr.strip()[:300])
+        return ok
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+# ★ 三份素材：★ 生成器那份是「稿源」、★ 留档那份是「发布后追加了记录层」
+_GEN = """# 小红书笔记文案（测试）
+
+## 标题（10 字）
+
+标题在这里
+
+## 正文
+
+正文第一行。
+正文第二行。
+
+## 事实来源
+
+事实来源一行。
+"""
+
+# ★ 留档：★ 正文逐字节相同、★ 只多了一个「已发布原样」的标记块 ＝ 【纯记录层差异】
+_REC = """# 小红书笔记文案（测试）
+
+> **已发布（2026-01-01）。本文件的正文/配图是「当时发出去的原样」，不要再改。**
+
+## 标题（10 字）
+
+标题在这里
+
+## 正文
+
+正文第一行。
+正文第二行。
+
+## 事实来源
+
+事实来源一行。
+"""
+
+# ★ 留档：★ 正文被改了一行 ＝ 【已发布的内容真的变了】
+_CHANGED = _REC.replace("正文第二行。", "正文第二行（被人改过）。")
+
+# ★ 留档：★ 根本没有「## 标题」「## 正文」段 ＝ 【判据落空 ⇒ 回退全文逐字节比】
+_NO_SECTIONS = """# 小红书笔记文案（测试）
+
+只有一行没有段落的纯文本。
+"""
+
+
+MD_CASES = [
+    # (名字, 生成器文本, 留档文本, 期望 exit, 必须出现的文本, 必须不出现的文本)
+    # ★ ★★ 注意 `notwant` 盯的是【③ 那条指示的整行】、★ 不是「--force-archive」这个词本身
+    #   ——★ 因为记录层分支里【明说了不给那条路】、★ 那句话里会出现这个词
+    ("已发布内容变了⇒exit2且给--force-archive",
+     _GEN, _CHANGED, 2, "③ 确认差异是已知且可接受 → 加 --force-archive 重跑", "PASSED-THROUGH"),
+    ("只有记录层不同⇒exit2且【不给】--force-archive",
+     _GEN, _REC, 2, "不给 --force-archive 那条路", "③ 确认差异是已知且可接受"),
+    ("判据落空⇒回退全文比⇒exit2",
+     _GEN, _NO_SECTIONS, 2, "不一致", "PASSED-THROUGH"),
+    ("逐字节相同⇒放行",
+     _GEN, _GEN, 0, "PASSED-THROUGH", "不一致"),
+]
+
+
 
 CASES = [
     ("差异存在⇒exit2", b"OLD", False,
@@ -216,6 +322,8 @@ def main():
     results = [run_case(*c) for c in CASES]
     print("★ out_dir_argv 负测（★ %d 例、★ 取路径不得把 flag 当路径）：" % len(ARGV_CASES))
     results += [run_argv_case(*c) for c in ARGV_CASES]
+    print("★ guard_archive 文字版负测（★ %d 例、★ 按【已发布的内容】判而非全文）：" % len(MD_CASES))
+    results += [run_md_case(*c) for c in MD_CASES]
     print("★ %d/%d 通过" % (sum(results), len(results)))
     sys.exit(0 if all(results) else 1)
 
