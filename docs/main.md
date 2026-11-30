@@ -33,6 +33,16 @@
 - [手柄按钮映射](./project-zomboid-controller-buttons.md)
 - [控制器循环导航](./controller-cycle-navigation.md)
 
+### 工坊发布（workshop.txt / 简介排版 / 预览图）
+- [workshop.txt 简介页脚的经验复盘](./pz-workshop-txt-retrospective.md)
+  - 为什么简介里的 `[ ALERT_CONFIG ]` 是死配置（三条证据）、怎么用游戏解析器给"看不见的渲染"造判据
+    （`Workshop ID:` 必须在 `[/list]` 之后）、删锚点前要 grep 什么、并发工作区怎么只提交自己那块
+  - 事实基线（2026-11-30 复核）：18 份全绿；`bin2_viewpoint/preview.png` 1024×1024 会被拒；
+    `bin2_npc_extension` 简介 7789/8000 字节已接近上限
+- 规格与手册：[workshop_create.sop.md](../workshop_create.sop.md)、
+  [guides/workshop-txt-guide.md](../guides/workshop-txt-guide.md)、
+  [ALERT_CONFIG 的真实机制](./pz_mod_update_alert_system.md)
+
 ### 第三方模组扩展点（写联动模组之前先读这两份）
 - [橙子社区经济：对外开放的扩展点](../bin2_npc_extension/docs/research/economy-integration-hooks.md)
   - 页面注册表 `OrangeTradingMod.UIPageRegistry.Register`（公开 API）、首页入口包装的官方先例、
