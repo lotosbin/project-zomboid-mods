@@ -258,18 +258,31 @@ submitDesc      = 145 chars / 217 bytes   (Steam 上限 8000 字节，这里已�
 
 #### 3.5.3 Steam BBCode 常用标签（平台侧能力，不是 PZ 功能）
 
+**官方列表确认的**（来源见本节末尾，2026-11-30 抓取官方排版说明页）：
+
 | 标签 | 效果 |
 | --- | --- |
 | `[b]…[/b]` `[i]…[/i]` `[u]…[/u]` `[strike]…[/strike]` | 粗体 / 斜体 / 下划线 / 删除线 |
 | `[h1]…[/h1]` `[h2]` `[h3]` | 标题（自动换行、字号递减） |
 | `[list]` + 每行 `[*]条目` + `[/list]`；`[olist]` | 无序 / 有序列表（**每项各占一行 `description=`**） |
 | `[url=链接]文字[/url]`、`[url]链接[/url]` | 链接（**页脚三条链接就用这个**；站外链接 Steam 会自己加跳转提示，**不用**手写 `steamcommunity.com/linkfilter/?u=` 前缀） |
-| `[img]图片URL[/img]` | 图片（必须是公网可达的 URL） |
-| `[quote]…[/quote]`、`[code]…[/code]` | 引用块、代码块 |
+| `[quote=作者]…[/quote]`、`[code]…[/code]` | 引用块（作者名可选）、定宽代码块（保留空格） |
 | `[spoiler]…[/spoiler]` | 折叠的剧透块 |
 | `[hr][/hr]` | 分隔线 |
 | `[noparse]…[/noparse]` | 原样显示标记本身 |
-| `[previewyoutube=视频ID][/previewyoutube]` | 内嵌 YouTube |
+| `[table]` `[tr]` `[th]` `[td]`（可加 `noborder=1` / `equalcells=1`） | 表格 |
+| **裸 URL 自动小组件**：YouTube 视频 / Steam 商店页 / 工坊或 UGC 链接 | 直接粘链接就出预览卡，**不需要**任何标签 |
+
+**官方列表里没有、别依赖的**（写了可能只是显示原文）：
+
+| 写法 | 说明 |
+| --- | --- |
+| `[img]图片URL[/img]` | 社区里常见，但**官方列表未列**；要用图请上传后到页面上实测 |
+| `[previewyoutube=视频ID][/previewyoutube]` | 官方列表未列；官方推荐的做法是**直接粘 YouTube 链接**（上一张表最后一行） |
+
+来源：Steam 社区「Text Formatting」帮助页 <https://steamcommunity.com/comment/Guide/formattinghelp>
+（2026-11-30 抓取）。该页说的是"评论与帖子"的标记；工坊简介共用同一套 BBCode 渲染器，
+但**页面没有明写这一点** —— 所以"能渲染"的最终验收仍然是**上传后打开工坊页看一眼**。
 
 **长度上限**：Steamworks 定义 `k_cchPublishedDocumentDescriptionMax = 8000`，单位是**字节**（UTF-8），
 不是字符 —— 一个汉字占 3 字节，所以纯中文简介约 2600 字封顶，而且这个额度要和 BBCode 标记、
@@ -610,7 +623,9 @@ ls ~/Library/Application\ Support/Steam/steamapps/common/ProjectZomboid/Project\
 
 * 仓库内：`modify.sop.md`（版本变更）· `tranlate.sop.md`（翻译补丁）·
   `docs/pz_mod_update_alert_system.md`（ALERT_CONFIG 的真实机制与反汇编结论）·
-  `docs/pz_b42_15_translation_guide.md`（B42.15+ JSON 翻译）
+  `docs/pz_b42_15_translation_guide.md`（B42.15+ JSON 翻译）·
+  `docs/pz-workshop-txt-richtext-retrospective.md`（富文本怎么定案、批量改写怎么防丢事实）·
+  `docs/pz-workshop-txt-retrospective.md`（简介页脚改造那一轮：判断 / 复核 / 提交）
 * 反汇编来源：`projectzomboid.jar` → `zombie/core/znet/SteamWorkshopItem.class`（`readWorkshopTxt` /
   `getSubmitDescription` / `getVisibilityInteger` / `validatePreviewImage`）、
   `zombie/core/znet/SteamWorkshop.class`（`SubmitWorkshopItem` → `n_SetItemDescription`）、

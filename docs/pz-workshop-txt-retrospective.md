@@ -10,6 +10,7 @@
 | --- | --- |
 | 6 个合法键 / `visibility` / `tags` 白名单 / 上传流程 | `workshop_create.sop.md` §2、§3、§8 |
 | 简介排版骨架与两套富文本方言 | `workshop_create.sop.md` §3.4–§3.5、`guides/workshop-txt-guide.md` |
+| 富文本怎么定案、17 份怎么批量改写（含 `[ ALERT_CONFIG ]` 的真实来历） | [`pz-workshop-txt-richtext-retrospective.md`](./pz-workshop-txt-richtext-retrospective.md) |
 | `[ ALERT_CONFIG ]` 到底谁在读（反汇编结论） | `docs/pz_mod_update_alert_system.md` |
 | 一键校验（游戏自己的解析器） | `bin2_workshop_upload_fix/tools/pz_workshop_probe/check_all.sh` |
 
@@ -46,7 +47,10 @@
 ## 2. "社区约定"跨文件抄写时，要连带确认消费者是否也跨了文件
 
 这个多余块是**复制出来的**：`[ ALERT_CONFIG ]` 本来只属于 `Changelog.txt`；
-2026-10-05 那轮"统一优化"把它照抄进了 `workshop.txt`，于是 18 份全部长了一根多余的手指。
+2026-10-04 的 `a4490eb`（"为既有模组工坊描述补作者链接"）把它补进了 11 个既有物品的 `workshop.txt`，
+同日的模组提交又把它带进新建的物品，于是 18 份全部长了一根多余的手指
+（2026-10-05 的统一改写只是**原样保留**，归因见
+[`pz-workshop-txt-richtext-retrospective.md`](./pz-workshop-txt-richtext-retrospective.md) §7）。
 
 **规矩**：复制一段约定时，把"谁读它"一起复制。找不到消费者，就不要往界面里加。
 

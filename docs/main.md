@@ -39,6 +39,12 @@
     （`Workshop ID:` 必须在 `[/list]` 之后）、删锚点前要 grep 什么、并发工作区怎么只提交自己那块
   - 事实基线（2026-11-30 复核）：18 份全绿；`bin2_viewpoint/preview.png` 1024×1024 会被拒；
     `bin2_npc_extension` 简介 7789/8000 字节已接近上限
+- [workshop.txt 富文本：从字节码定案到 17 份批量改写](./pz-workshop-txt-richtext-retrospective.md)
+  - 一个 `description=` 三种载体（Steam 页面 BBCode / 游戏内 `<LINE>` / 向导纯文本）—— 先分家再回答；
+    平台渲染无法本地复现时，把验收降到"透传是否逐字保留"
+  - 批量改写三步：先跑基线检查（它会先报"不该存在的文件"）→ 字段不变量断言
+    （`id` / `visibility` / `version` / `title`）→ 事实标记差分（URL / 标识符 / 数字，每个丢失项必须解释一次）
+  - 更正一处归因：`[ ALERT_CONFIG ]` 是 2026-10-04 `a4490eb` 搬进 `workshop.txt` 的，不是 10-05 的统一改写
 - 规格与手册：[workshop_create.sop.md](../workshop_create.sop.md)、
   [guides/workshop-txt-guide.md](../guides/workshop-txt-guide.md)、
   [ALERT_CONFIG 的真实机制](./pz_mod_update_alert_system.md)

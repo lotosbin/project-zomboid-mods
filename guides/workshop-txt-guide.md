@@ -132,18 +132,26 @@ bin2_workshop_upload_fix/tools/pz_workshop_probe/check_all.sh
 
 ### Steam BBCode 常用标签（工坊页面侧）
 
+官方排版说明页确认的（2026-11-30 抓取）：
+
 | 标签 | 效果 |
 | --- | --- |
 | `[b]…[/b]` `[i]…[/i]` `[u]…[/u]` `[strike]…[/strike]` | 粗体 / 斜体 / 下划线 / 删除线 |
 | `[h1]…[/h1]` `[h2]` `[h3]` | 标题（自动换行、字号递减） |
 | `[list]` + 每行 `[*]条目` + `[/list]`；`[olist]` | 无序 / 有序列表（**每项各占一行 `description=`**） |
 | `[url=链接]文字[/url]`、`[url]链接[/url]` | 链接 |
-| `[img]图片URL[/img]` | 图片（必须是公网可达的 URL） |
-| `[quote]…[/quote]`、`[code]…[/code]` | 引用块、代码块 |
+| `[quote=作者]…[/quote]`、`[code]…[/code]` | 引用块（作者可选）、定宽代码块 |
 | `[spoiler]…[/spoiler]` | 折叠的剧透块 |
 | `[hr][/hr]` | 分隔线 |
 | `[noparse]…[/noparse]` | 原样显示标记本身 |
-| `[previewyoutube=视频ID][/previewyoutube]` | 内嵌 YouTube |
+| `[table]` `[tr]` `[th]` `[td]`（可加 `noborder=1` / `equalcells=1`） | 表格 |
+| 裸 URL（YouTube / Steam 商店 / 工坊链接） | 自动生成预览小组件 |
+
+官方列表里**没有**、别依赖：`[img]图片URL[/img]`、`[previewyoutube=视频ID][/previewyoutube]`
+（要放视频就**直接粘 YouTube 链接**）。
+
+来源：<https://steamcommunity.com/comment/Guide/formattinghelp>（该页讲的是评论与帖子，
+工坊简介共用同一套渲染器，但页面未明写 —— 最终仍以"上传后看一眼"为准）。
 
 一条带排版的真实写法（注意空行只能靠空的 `description=`、缩进写在 `=` 之后）：
 
