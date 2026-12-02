@@ -1,0 +1,19 @@
+{
+  "Tooltip_SuChemVirucideSolution": "次氯酸钠与双氧水在化学实验台上反应，灌进注射器。压制体内病毒活性 24 小时。",
+  "Tooltip_SuChemNoxVaccine": "用抗体、白细胞和纯水合成疫苗原液。清除体内病毒，并获得 36 小时免疫。",
+  "Tooltip_SuChemGrowthFactorSerum": "把抗体与血浆重新混合，得到能加速各类伤口愈合的生长因子原液。",
+  "Tooltip_SuChemBrainSedative": "脑脊液兑纯水稀释成温和的镇静剂。注射后 24 小时不再焦虑，也不再恐惧。",
+  "Tooltip_SuChemSteroidTincture": "硫酸铵与双氧水缩合成类固醇药剂。24 小时内肌肉不会疲劳。",
+  "Tooltip_SuChemFrenzyInject": "抗抑郁药与双氧水低温反应出的针剂，能让人进入狂暴状态；药效过后会极度虚弱。",
+  "Tooltip_SuChemSymbiosisSerum": "把感染者的血与病原体熬成血清，涂上后会散发出丧尸的气味。",
+  "Tooltip_SuWorkEpinephrine": "常见药片与抗抑郁药压粉，用酒精棉片收成一支肾上腺素。1 小时体力无限，之后极度虚弱。",
+  "Tooltip_SuWorkEphedrine": "从抗抑郁药里提取麻黄碱。能强力止血。",
+  "Tooltip_SuWorkOpioidTincture": "安眠药与医用酒精配成的注射剂。24 小时内感觉不到任何疼痛。",
+  "Tooltip_SuWorkCaffeineShot": "维生素与常见药片压粉后兑水。注射后立刻驱散疲劳，但 24 小时后会很疲倦。",
+  "Tooltip_SuWorkTaurineDrink": "维生素压粉兑水调成的一杯运动饮料。恢复体力、缓解疲劳与压力。",
+  "Tooltip_SuWorkGabaSupplement": "安眠药与消毒剂合成 γ-氨基丁酸，能把压力值砍掉一半。",
+  "Tooltip_SuWorkZomStopCapsule": "β 阻断剂与安眠药压成一颗胶囊，可延缓丧尸化。",
+  "Tooltip_SuWorkZomStopDose": "双倍的 β 阻断剂与安眠药，延缓丧尸化的效果更久。",
+  "Tooltip_SuWorkAntidote": "消毒剂与安眠药配成的解毒药，能压住呕吐与恶心。",
+  "Tooltip_SuWorkColdMedicine": "常见药片压粉后用酒精绷带密封。做成速效感冒药，在室内效果更好。"
+}

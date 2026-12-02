@@ -1,0 +1,417 @@
+/*
+ * bin2_ZVirusVaccine42BETA_S —— 药剂配方桥接
+ *
+ * 作用：把「药剂buff」（SuBuffPotion，作者 苏别黎丶S）里的 17 种药剂，
+ *       接入「僵尸病毒疫苗」（ZVirusVaccine42BETA，作者 ЯΞxx / Demonius 等）的实验室体系。
+ *
+ * 实现方式：不改动上游模组，只在自己的脚本里声明 craftRecipe，
+ *           并使用上游在 media/registries.lua 里注册好的工位标签：
+ *           ZVirusVaccine42BETA:ChemistrySet —— 化学实验台
+ *           ZVirusVaccine42BETA:Workbench    —— 实验室工作台
+ *           上游的工位实体用 CraftBench 组件收这些标签：
+ *           entity_LabChemistrySet.txt → Recipes = ZVirusVaccine42BETA:ChemistrySet
+ *           entity_LabWorkbench.txt    → Recipes = ZVirusVaccine42BETA:Workbench
+ *
+ * 关于解锁：上游的学习途径写死在它自己的研究书物品上（物品定义里的 LearnedRecipes 字段），
+ *          本模组无法把新配方写进那些书，所以这里统一 NeedToBeLearn = False：
+ *          把「材料」当成门槛 —— 抗体、白细胞、血浆、纯水、次氯酸钠、双氧水、硫酸铵
+ *          这些原料本身就需要走完整的实验室链条才能凑齐。
+ *
+ * 关于容器：上游的液体都装在「装满」的烧瓶（LabFlask）或试管（LabTestTube）里，
+ *          其 OnCreate 用 addFluid(名称, 容量) 灌满，所以下面用 flags[IsFull] 匹配。
+ */
+
+module Base
+{
+	/* ==================== 化学实验台：需要真实实验材料的注射剂 ==================== */
+
+	/* 病毒抑制剂：次氯酸钠 + 双氧水 */
+	craftRecipe SuChemVirucideSolution
+	{
+		time = 300,
+		timedAction = MixingChm,
+		category = Chemistry,
+		Tags = ZVirusVaccine42BETA:ChemistrySet,
+		SkillRequired = Doctor:4,
+		xpAward = Doctor:20,
+		Tooltip = Tooltip_SuChemVirucideSolution,
+		inputs
+		{
+			item 1 [LabItems.LabFlask] mode:destroy flags[IsFull],
+			-fluid 0.2 [SodiumHypochlorite],
+			item 1 [LabItems.LabFlask] mode:destroy flags[IsFull],
+			-fluid 0.2 [HydrogenPeroxide],
+			item 1 [LabItems.LabSyringe],
+		}
+		outputs
+		{
+			item 1 Base.SuViralInhibitor,
+		}
+	}
+
+	/* 诺克斯病毒疫苗：抗体 + 白细胞 + 纯水 */
+	craftRecipe SuChemNoxVaccine
+	{
+		time = 420,
+		timedAction = MixingChm,
+		category = Chemistry,
+		Tags = ZVirusVaccine42BETA:ChemistrySet,
+		SkillRequired = Doctor:5,
+		xpAward = Doctor:25,
+		Tooltip = Tooltip_SuChemNoxVaccine,
+		inputs
+		{
+			item 1 [LabItems.LabTestTube] mode:destroy flags[IsFull],
+			-fluid 0.2 [Antibodies],
+			item 1 [LabItems.LabFlask] mode:destroy flags[IsFull],
+			-fluid 0.2 [Leukocytes],
+			item 1 [LabItems.LabFlask] mode:destroy flags[IsFull],
+			-fluid 0.2 [PurifiedWater],
+			item 1 [LabItems.LabSyringe],
+		}
+		outputs
+		{
+			item 1 Base.SuZombieVaccine,
+		}
+	}
+
+	/* 重组人组织生长因子：抗体 + 血浆 */
+	craftRecipe SuChemGrowthFactorSerum
+	{
+		time = 360,
+		timedAction = MixingChm,
+		category = Chemistry,
+		Tags = ZVirusVaccine42BETA:ChemistrySet,
+		SkillRequired = Doctor:4,
+		xpAward = Doctor:20,
+		Tooltip = Tooltip_SuChemGrowthFactorSerum,
+		inputs
+		{
+			item 1 [LabItems.LabTestTube] mode:destroy flags[IsFull],
+			-fluid 0.2 [Antibodies],
+			item 1 [LabItems.LabFlask] mode:destroy flags[IsFull],
+			-fluid 0.2 [BloodPlasma],
+			item 1 [LabItems.LabSyringe],
+		}
+		outputs
+		{
+			item 1 Base.SuGrowthFactor,
+		}
+	}
+
+	/* 脑脊液镇静剂：脑脊液注射器 + 纯水 */
+	craftRecipe SuChemBrainSedative
+	{
+		time = 300,
+		timedAction = MixingChm,
+		category = Chemistry,
+		Tags = ZVirusVaccine42BETA:ChemistrySet,
+		SkillRequired = Doctor:4,
+		xpAward = Doctor:20,
+		Tooltip = Tooltip_SuChemBrainSedative,
+		inputs
+		{
+			item 1 [LabItems.CmpSyringeWithBrainFluidLow],
+			item 1 [LabItems.LabFlask] mode:destroy flags[IsFull],
+			-fluid 0.2 [PurifiedWater],
+		}
+		outputs
+		{
+			item 1 Base.SuSedative,
+		}
+	}
+
+	/* 类固醇药剂（群勃龙）：硫酸铵 + 双氧水 */
+	craftRecipe SuChemSteroidTincture
+	{
+		time = 360,
+		timedAction = MixingChm,
+		category = Chemistry,
+		Tags = ZVirusVaccine42BETA:ChemistrySet,
+		SkillRequired = Doctor:4,
+		xpAward = Doctor:20,
+		Tooltip = Tooltip_SuChemSteroidTincture,
+		inputs
+		{
+			item 1 [LabItems.LabFlask] mode:destroy flags[IsFull],
+			-fluid 0.2 [AmmoniumSulfate],
+			item 1 [LabItems.LabFlask] mode:destroy flags[IsFull],
+			-fluid 0.2 [HydrogenPeroxide],
+			item 1 [PillsBeta],
+		}
+		outputs
+		{
+			item 1 Base.SuQunbolong,
+		}
+	}
+
+	/* 狂暴针剂（BX-7）：双氧水 + 酒精棉片 + 抗抑郁药 */
+	craftRecipe SuChemFrenzyInject
+	{
+		time = 300,
+		timedAction = MixingChm,
+		category = Chemistry,
+		Tags = ZVirusVaccine42BETA:ChemistrySet,
+		SkillRequired = Doctor:3,
+		xpAward = Doctor:15,
+		Tooltip = Tooltip_SuChemFrenzyInject,
+		inputs
+		{
+			item 1 [LabItems.LabFlask] mode:destroy flags[IsFull],
+			-fluid 0.2 [HydrogenPeroxide],
+			item 2 [AlcoholRippedSheets],
+			item 1 [PillsAntiDep],
+			item 1 [LabItems.LabSyringe],
+		}
+		outputs
+		{
+			item 1 Base.SuAmfetamineFrenzyInject,
+		}
+	}
+
+	/* 病毒共生伪装血清：感染血（试管）+ 感染血块 */
+	craftRecipe SuChemSymbiosisSerum
+	{
+		time = 400,
+		timedAction = MixingChm,
+		category = Chemistry,
+		Tags = ZVirusVaccine42BETA:ChemistrySet,
+		SkillRequired = Doctor:5,
+		xpAward = Doctor:25,
+		Tooltip = Tooltip_SuChemSymbiosisSerum,
+		inputs
+		{
+			item 1 [LabItems.LabTestTube] mode:destroy flags[IsFull],
+			-fluid 0.2 [InfectedBlood],
+			item 1 [LabItems.MatInfectedBlood],
+			item 1 [AlcoholRippedSheets],
+			item 1 [LabItems.LabSyringe],
+		}
+		outputs
+		{
+			item 1 Base.SuVirusSymbiosis,
+		}
+	}
+
+	/* ==================== 实验室工作台：普通药剂 ==================== */
+
+	/* 肾上腺素 */
+	craftRecipe SuWorkEpinephrine
+	{
+		time = 150,
+		timedAction = Making_Surface,
+		category = Medical,
+		Tags = ZVirusVaccine42BETA:Workbench,
+		SkillRequired = Doctor:2,
+		xpAward = Doctor:10,
+		Tooltip = Tooltip_SuWorkEpinephrine,
+		inputs
+		{
+			item 2 [Pills],
+			item 1 [AlcoholRippedSheets],
+			item 1 [PillsAntiDep],
+		}
+		outputs
+		{
+			item 1 Base.SuAdrenaline,
+		}
+	}
+
+	/* 麻黄素（止血） */
+	craftRecipe SuWorkEphedrine
+	{
+		time = 150,
+		timedAction = Making_Surface,
+		category = Medical,
+		Tags = ZVirusVaccine42BETA:Workbench,
+		SkillRequired = Doctor:2,
+		xpAward = Doctor:10,
+		Tooltip = Tooltip_SuWorkEphedrine,
+		inputs
+		{
+			item 1 [PillsAntiDep],
+			item 2 [AlcoholRippedSheets],
+			item 1 [PillsBeta],
+		}
+		outputs
+		{
+			item 1 Base.SuEphedrine,
+		}
+	}
+
+	/* 吗啡注射剂 */
+	craftRecipe SuWorkOpioidTincture
+	{
+		time = 180,
+		timedAction = Making_Surface,
+		category = Medical,
+		Tags = ZVirusVaccine42BETA:Workbench,
+		SkillRequired = Doctor:3,
+		xpAward = Doctor:12,
+		Tooltip = Tooltip_SuWorkOpioidTincture,
+		inputs
+		{
+			item 2 [PillsSleepingTablets],
+			item 2 [AlcoholRippedSheets],
+			item 1 [AlcoholBandage],
+		}
+		outputs
+		{
+			item 1 Base.SuMafei,
+		}
+	}
+
+	/* 咖啡因注射剂 */
+	craftRecipe SuWorkCaffeineShot
+	{
+		time = 120,
+		timedAction = Making_Surface,
+		category = Medical,
+		Tags = ZVirusVaccine42BETA:Workbench,
+		SkillRequired = Doctor:1,
+		xpAward = Doctor:8,
+		Tooltip = Tooltip_SuWorkCaffeineShot,
+		inputs
+		{
+			item 1 [Pills],
+			item 1 [PillsVitamins],
+			item 1 [AlcoholRippedSheets],
+		}
+		outputs
+		{
+			item 1 Base.SuCaffeineInjection,
+		}
+	}
+
+	/* 牛磺酸补充剂 */
+	craftRecipe SuWorkTaurineDrink
+	{
+		time = 120,
+		timedAction = Making_Surface,
+		category = Medical,
+		Tags = ZVirusVaccine42BETA:Workbench,
+		SkillRequired = Doctor:1,
+		xpAward = Doctor:8,
+		Tooltip = Tooltip_SuWorkTaurineDrink,
+		inputs
+		{
+			item 1 [Pills],
+			item 2 [PillsVitamins],
+			item 1 [AlcoholRippedSheets],
+		}
+		outputs
+		{
+			item 1 Base.SuTaurineBeverage,
+		}
+	}
+
+	/* γ-氨基丁酸 */
+	craftRecipe SuWorkGabaSupplement
+	{
+		time = 150,
+		timedAction = Making_Surface,
+		category = Medical,
+		Tags = ZVirusVaccine42BETA:Workbench,
+		SkillRequired = Doctor:2,
+		xpAward = Doctor:10,
+		Tooltip = Tooltip_SuWorkGabaSupplement,
+		inputs
+		{
+			item 1 [PillsSleepingTablets],
+			item 1 [AlcoholRippedSheets],
+			item 1 [Disinfectant],
+		}
+		outputs
+		{
+			item 1 Base.SuGABA,
+		}
+	}
+
+	/* 僵立停（一粒） */
+	craftRecipe SuWorkZomStopCapsule
+	{
+		time = 180,
+		timedAction = Making_Surface,
+		category = Medical,
+		Tags = ZVirusVaccine42BETA:Workbench,
+		SkillRequired = Doctor:3,
+		xpAward = Doctor:12,
+		Tooltip = Tooltip_SuWorkZomStopCapsule,
+		inputs
+		{
+			item 1 [PillsBeta],
+			item 1 [PillsSleepingTablets],
+			item 1 [AlcoholRippedSheets],
+		}
+		outputs
+		{
+			item 1 Base.SuZomStop_One,
+		}
+	}
+
+	/* 僵立停（一整份） */
+	craftRecipe SuWorkZomStopDose
+	{
+		time = 300,
+		timedAction = Making_Surface,
+		category = Medical,
+		Tags = ZVirusVaccine42BETA:Workbench,
+		SkillRequired = Doctor:4,
+		xpAward = Doctor:15,
+		Tooltip = Tooltip_SuWorkZomStopDose,
+		inputs
+		{
+			item 2 [PillsBeta],
+			item 2 [PillsSleepingTablets],
+			item 2 [AlcoholRippedSheets],
+		}
+		outputs
+		{
+			item 1 Base.SuZomStop,
+		}
+	}
+
+	/* 吗丁啉（解毒） */
+	craftRecipe SuWorkAntidote
+	{
+		time = 150,
+		timedAction = Making_Surface,
+		category = Medical,
+		Tags = ZVirusVaccine42BETA:Workbench,
+		SkillRequired = Doctor:2,
+		xpAward = Doctor:10,
+		Tooltip = Tooltip_SuWorkAntidote,
+		inputs
+		{
+			item 1 [Disinfectant],
+			item 1 [PillsSleepingTablets],
+			item 2 [AlcoholRippedSheets],
+		}
+		outputs
+		{
+			item 1 Base.SuShiWuZhongDu,
+		}
+	}
+
+	/* 速效感冒药 */
+	craftRecipe SuWorkColdMedicine
+	{
+		time = 150,
+		timedAction = Making_Surface,
+		category = Medical,
+		Tags = ZVirusVaccine42BETA:Workbench,
+		SkillRequired = Doctor:2,
+		xpAward = Doctor:10,
+		Tooltip = Tooltip_SuWorkColdMedicine,
+		inputs
+		{
+			item 2 [Pills],
+			item 2 [AlcoholRippedSheets],
+			item 1 [AlcoholBandage],
+		}
+		outputs
+		{
+			item 1 Base.SuGanMaoYao,
+		}
+	}
+}

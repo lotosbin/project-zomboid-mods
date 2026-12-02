@@ -1,0 +1,14 @@
+[ ALERT_CONFIG ]
+link1 = GitHub = https://github.com/lotosbin/project-zomboid-mods,
+link2 = Ko-Fi = https://steamcommunity.com/linkfilter/?u=https://ko-fi.com/lotosbin,
+link3 = 爱发电 = https://steamcommunity.com/linkfilter/?u=https://afdian.com/a/bin_2,
+[ ------ ]
+
+[ 12/02/2026 ]
+版本 1.0.0 (2026-12-02)
+- 初始发布：把「药剂buff」的 17 种药剂接入「僵尸病毒疫苗」的实验室
+- 化学实验台：病毒抑制剂、诺克斯病毒疫苗、组织生长因子、脑脊液镇静剂、类固醇药剂、狂暴针剂、病毒共生血清
+- 实验室工作台：肾上腺素、麻黄素、吗啡注射剂、咖啡因注射剂、牛磺酸补充剂、γ-氨基丁酸、僵立停、吗丁啉、速效感冒药
+- 需要同时启用「僵尸病毒疫苗」(3615135168) 与「药剂buff」(3648911095)
+- 已知限制：尚未在游戏内实测（开发机上没有安装游戏本体）
+[ ------ ]

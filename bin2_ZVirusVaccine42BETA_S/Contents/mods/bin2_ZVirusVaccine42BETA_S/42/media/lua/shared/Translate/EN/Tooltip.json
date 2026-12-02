@@ -1,0 +1,19 @@
+{
+  "Tooltip_SuChemVirucideSolution": "Sodium hypochlorite and hydrogen peroxide react on the chemistry set, then get loaded into a syringe. Suppresses viral activity for 24 hours.",
+  "Tooltip_SuChemNoxVaccine": "Antibodies, leukocytes and purified water are mixed into vaccine stock. Clears the virus from the body and grants 36 hours of immunity.",
+  "Tooltip_SuChemGrowthFactorSerum": "Antibodies are re-mixed with blood plasma into a growth factor stock that speeds up every kind of wound.",
+  "Tooltip_SuChemBrainSedative": "Brain fluid diluted with purified water into a mild sedative. For 24 hours: no anxiety and no fear.",
+  "Tooltip_SuChemSteroidTincture": "Ammonium sulfate and hydrogen peroxide condense into a steroid tincture. Muscles never tire for 24 hours.",
+  "Tooltip_SuChemFrenzyInject": "Antidepressants reacting with hydrogen peroxide in the cold. Triggers a frenzy; extreme weakness follows the effect.",
+  "Tooltip_SuChemSymbiosisSerum": "An infected blood sample and the pathogen boiled down into a serum that makes the wearer smell of the undead.",
+  "Tooltip_SuWorkEpinephrine": "Common pills and antidepressants crushed and packed with an alcohol wipe. One hour of endless stamina, then extreme weakness.",
+  "Tooltip_SuWorkEphedrine": "Ephedrine extracted from antidepressants. Stops bleeding fast.",
+  "Tooltip_SuWorkOpioidTincture": "Sleeping tablets mixed with medical alcohol into an inject. No pain for 24 hours.",
+  "Tooltip_SuWorkCaffeineShot": "Vitamins and common pills crushed and mixed with water. Wipes out fatigue at once, but 24 hours of tiredness after.",
+  "Tooltip_SuWorkTaurineDrink": "Vitamins crushed and mixed into a sports drink. Restores stamina, relieves fatigue and stress.",
+  "Tooltip_SuWorkGabaSupplement": "Sleeping tablets and disinfectant turned into GABA. Cuts stress in half.",
+  "Tooltip_SuWorkZomStopCapsule": "Beta blockers and sleeping tablets crushed into one capsule. Slows down zombification.",
+  "Tooltip_SuWorkZomStopDose": "Double the beta blockers and sleeping tablets. Slows down zombification for longer.",
+  "Tooltip_SuWorkAntidote": "Disinfectant and sleeping tablets mixed into an antidote that calms vomiting and nausea.",
+  "Tooltip_SuWorkColdMedicine": "Common pills crushed and sealed with an alcohol bandage. Works better indoors."
+}

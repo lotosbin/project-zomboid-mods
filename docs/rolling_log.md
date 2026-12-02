@@ -6045,3 +6045,45 @@ B 站动态里"完整改动在条目的更新记录里"成立。
 　｜★★ ★★ **⚠ 定时卡那个结论已订正**：★ active 4 张里含过期版本陈述的 ＝ **0 张**（★ 卡 B 从来没有、★ 卡 A 已被卡主人自己勘误于 `schedule.json` mtime 01:23:26）⇒ ★ **本域无需任何人改卡**
 　｜★★ ★★ **仍缺实机那一眼**：@human 进游戏看烹饪「造纸」／裁缝「拆枕头取海绵」／缝纫「制作纸胸甲」「制作纸护臂 (左)」⇒ ★ **他回话前对外只写「已上线」**
 　｜★★ ★★ **1.7.4 何时传仍等 @human 拍板**（★ **我不擅自发版**、★ 上传前必跑 `bash bin2_b42/tools/upload_selfcheck.sh`）
+
+## 2026-12-02 · 新建工坊物品 bin2_ZVirusVaccine42BETA_S
+
+**目标**（用户原话）：创建 workshop 和模组，扩展 ZVirusVaccine(3615135168) 支持 SuBuffPotion(3648911095) 的药剂配方
+
+**先取证再动笔**
+- ClI-Hub 搜 "zomboid" / "steam workshop"：无相关工具 → 自行实现
+- 本地下载上游两个工坊物品，逐一读 entity_LabChemistrySet.txt / entity_LabWorkbench.txt：工位用 `component CraftBench { Recipes = ZVirusVaccine42BETA:ChemistrySet, }` 收标签，registries.lua 注册这些 ItemTag → 桥接模组只需在 craftRecipe 里打同样的 Tags 即可，不改上游任何文件
+- 读 SuBuffPotion/common/media/scripts/SuBuffPotionItems.txt：确认 17 种药剂物品 id（module Base）
+- 读游戏本体 generated/items/drainable.txt + normal.txt：核实 8 个 vanilla 药片物品 id 全部有效
+- ISWidgetRecipeCategories.lua:100 确认分类名键是 `IGUI_CraftingCategories_<首字母大写>` → `category = Medical` 在 CN 翻译里 = "医疗"，分类正确
+- 查明 B42.15+ 配方翻译键 = 裸配方 id（无 Recipe_ 前缀），Tooltip 键 = `Tooltip_<id>`
+
+**做出来的东西**
+```
+bin2_ZVirusVaccine42BETA_S/
+├── workshop.txt                      # visibility=private（上传前改）
+├── preview.png                       # 256x256 PNG，11900 字节
+├── changelog.txt                     # 给人看的记录
+└── Contents/mods/bin2_ZVirusVaccine42BETA_S/42/
+    ├── mod.info                      # require=ZVirusVaccine42BETA,SuBuffPotion; versionMin=42.14.0
+    ├── Changelog.txt                 # ALERT_CONFIG 格式，供游戏内弹窗读取
+    ├── poster.png                    # 512x512 PNG，27397 字节
+    └── media/
+        ├── scripts/recipes_SuBuffPotionLab.txt  # 17 条 craftRecipe（7 化学台 + 10 工作台）
+        └── lua/shared/Translate/{CN,EN}/{Recipes.json,Tooltip.json}
+```
+17 条配方：化学实验台 7 条（需抗体/白细胞/血浆/脑脊液等实验室原料）+ 实验室工作台 10 条（药片类）
+
+**自检工具**
+- `python3 tools/make_images.py`：Pillow 生成 preview.png(256) + poster.png(512)，断言尺寸与文件大小
+- `python3 tools/verify_recipes.py`：检查括号配平、必填字段、物品 id（上游 LabItems + vanilla 本体脚本）、翻译覆盖、workshop.txt → 全部通过
+
+**三个真实的坑**
+1. 上游 SuBuffPotion 配方里的 `[Base.AlcoholRippedSheets;Base.AlcoholBandage]` 是一行写两个（分号分隔），朴素的 `re.findall(r"\[([\w.]+)\]")` 漏掉后者；改用拆分 `;` 的 `extract_item_refs` 才通过
+2. 分类名有两套键：游戏本体用 `IGUI_CraftingCategories_<X>`（Lua 拼接），上游 ZVirusVaccine 在自己的 CN 翻译里多写了一份 `IGUI_CraftCategory_<X>`（来自旧式风格）——用游戏本体的拼接结果才是实际显示的分类名
+3. verify_recipes.py 最初只扫上游模组配方文件作为 vanilla 物品白名单，遗漏了游戏本体；加入 `generated/items/*.txt` 解析后警报消除
+
+**未做 / 待确认**
+- 未在游戏内实测（开发机上安装了游戏本体 25G，但 media/scripts 目录为空，仅含 jar）
+- workshop.txt 暂 visibility=private，上传后要回填 id 并改为 public
+- 解锁方式固定为 NeedToBeLearn=False；若上游作者后续更新 registries.lua 添加配方书解锁支持，可考虑跟进

@@ -1,0 +1,19 @@
+{
+  "SuChemVirucideSolution": "Synthesize Viral Inhibitor",
+  "SuChemNoxVaccine": "Synthesize Nox Virus Vaccine",
+  "SuChemGrowthFactorSerum": "Synthesize Growth Factor",
+  "SuChemBrainSedative": "Synthesize Sedative",
+  "SuChemSteroidTincture": "Synthesize Steroid Tincture",
+  "SuChemFrenzyInject": "Synthesize Frenzy Inject",
+  "SuChemSymbiosisSerum": "Synthesize Symbiosis Serum",
+  "SuWorkEpinephrine": "Prepare Adrenaline",
+  "SuWorkEphedrine": "Prepare Ephedrine",
+  "SuWorkOpioidTincture": "Prepare Morphine Inject",
+  "SuWorkCaffeineShot": "Prepare Caffeine Injection",
+  "SuWorkTaurineDrink": "Prepare Taurine Supplement",
+  "SuWorkGabaSupplement": "Prepare GABA Supplement",
+  "SuWorkZomStopCapsule": "Prepare ZomStop (single)",
+  "SuWorkZomStopDose": "Prepare ZomStop",
+  "SuWorkAntidote": "Prepare Antidote",
+  "SuWorkColdMedicine": "Prepare Cold Medicine"
+}
