@@ -9,6 +9,7 @@ description=[list]
 description=[*][b]bin2 基础模组[/b]（bin2_base，42.19.0）—— 便利配方，依赖一批社区框架（mod 管理器 / 中文化 / 加载排序等）
 description=[*][b]bin2 扩展[/b]（bin2_extension）—— v1.7.4，需要 Build 42.21.0 以上；42.15.0 版 v1.0.4 已 EOL，仅作历史归档
 description=[*][b]Project Cook 手柄支持[/b]（Project_Cook_Controller_Support，42.13.1+）
+description=[*][b]实验室药剂配方桥接[/b]（bin2_ZVirusVaccine_SuBuffPotion，42.14.0+）—— 把「药剂buff」(SuBuffPotion) 的 17 种药剂接入「僵尸病毒疫苗」(ZVirusVaccine42BETA) 的实验室体系，7 条化学实验台配方 + 10 条实验室工作台配方
 description=[/list]
 description=
 description=[h2]新增便利配方[/h2]
