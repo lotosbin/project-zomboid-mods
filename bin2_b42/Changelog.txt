@@ -3,6 +3,13 @@ link1 = GitHub = https://github.com/lotosbin/project-zomboid-mods,
 link2 = Ko-Fi = https://steamcommunity.com/linkfilter/?u=https://ko-fi.com/lotosbin,
 [ ------ ]
 
+[ 12/02/2026 ]
+- 新增: bin2_ZVirusVaccine_SuBuffPotion —— 把「药剂buff」(SuBuffPotion) 的 17 种药剂接入「僵尸病毒疫苗」(ZVirusVaccine42BETA) 的实验室体系
+  - 7 条化学实验台配方（ZVirusVaccine42BETA:ChemistrySet）：病毒抑制剂 / 诺克斯病毒疫苗 / 组织生长因子 / 脑脊液镇静剂 / 类固醇药剂 / 狂暴针剂 / 病毒共生血清
+  - 10 条实验室工作台配方（ZVirusVaccine42BETA:Workbench）：肾上腺素 / 麻黄素 / 吗啡 / 咖啡因 / 牛磺酸 / GABA / 僵立停(单粒+整份) / 吗丁啉 / 速效感冒药
+  - 不改上游任何文件，只打工位标签声明配方；产出为 SuBuffPotion 原有药剂，右键菜单照常
+  - 依赖: ZVirusVaccine42BETA (工坊 3615135168) + SuBuffPotion (工坊 3648911095)；Build 42.14+
+
 [ 10/24/2026 ]
 版本 1.7.4 (2026-10-24) —— 未发布,待上传
 - 订正: 工坊页 6 处「锤子」改成官方名「铁匠锤」—— 本体没有叫「锤子」的物品

@@ -6046,7 +6046,7 @@ B 站动态里"完整改动在条目的更新记录里"成立。
 　｜★★ ★★ **仍缺实机那一眼**：@human 进游戏看烹饪「造纸」／裁缝「拆枕头取海绵」／缝纫「制作纸胸甲」「制作纸护臂 (左)」⇒ ★ **他回话前对外只写「已上线」**
 　｜★★ ★★ **1.7.4 何时传仍等 @human 拍板**（★ **我不擅自发版**、★ 上传前必跑 `bash bin2_b42/tools/upload_selfcheck.sh`）
 
-## 2026-12-02 · 新建工坊物品 bin2_ZVirusVaccine42BETA_S
+## 2026-12-02 · 新建模组 bin2_ZVirusVaccine_SuBuffPotion
 
 **目标**（用户原话）：创建 workshop 和模组，扩展 ZVirusVaccine(3615135168) 支持 SuBuffPotion(3648911095) 的药剂配方
 
@@ -6060,17 +6060,13 @@ B 站动态里"完整改动在条目的更新记录里"成立。
 
 **做出来的东西**
 ```
-bin2_ZVirusVaccine42BETA_S/
-├── workshop.txt                      # visibility=private（上传前改）
-├── preview.png                       # 256x256 PNG，11900 字节
-├── changelog.txt                     # 给人看的记录
-└── Contents/mods/bin2_ZVirusVaccine42BETA_S/42/
-    ├── mod.info                      # require=ZVirusVaccine42BETA,SuBuffPotion; versionMin=42.14.0
-    ├── Changelog.txt                 # ALERT_CONFIG 格式，供游戏内弹窗读取
-    ├── poster.png                    # 512x512 PNG，27397 字节
-    └── media/
-        ├── scripts/recipes_SuBuffPotionLab.txt  # 17 条 craftRecipe（7 化学台 + 10 工作台）
-        └── lua/shared/Translate/{CN,EN}/{Recipes.json,Tooltip.json}
+bin2_b42/Contents/mods/bin2_ZVirusVaccine_SuBuffPotion/42/
+├── mod.info                          # require=ZVirusVaccine42BETA,SuBuffPotion; versionMin=42.14.0
+├── Changelog.txt                     # ALERT_CONFIG 格式，供游戏内弹窗读取
+├── poster.png                        # 512x512 PNG，27397 字节
+└── media/
+    ├── scripts/recipes_SuBuffPotionLab.txt  # 17 条 craftRecipe（7 化学台 + 10 工作台）
+    └── lua/shared/Translate/{CN,EN}/{Recipes.json,Tooltip.json}
 ```
 17 条配方：化学实验台 7 条（需抗体/白细胞/血浆/脑脊液等实验室原料）+ 实验室工作台 10 条（药片类）
 
@@ -6085,5 +6081,5 @@ bin2_ZVirusVaccine42BETA_S/
 
 **未做 / 待确认**
 - 未在游戏内实测（开发机上安装了游戏本体 25G，但 media/scripts 目录为空，仅含 jar）
-- workshop.txt 暂 visibility=private，上传后要回填 id 并改为 public
+- 已并入 bin2_b42 工坊包，不再保留独立的 workshop.txt 或预览图目录
 - 解锁方式固定为 NeedToBeLearn=False；若上游作者后续更新 registries.lua 添加配方书解锁支持，可考虑跟进

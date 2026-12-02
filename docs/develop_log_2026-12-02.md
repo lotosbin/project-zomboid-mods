@@ -1,6 +1,6 @@
 # 开发日志 - 2026-12-02
 
-## 课题：新建工坊物品 bin2_ZVirusVaccine42BETA_S
+## 课题：新建模组 bin2_ZVirusVaccine_SuBuffPotion
 
 ### 任务背景
 
@@ -68,17 +68,13 @@ craftRecipe SuChemNoxVaccine
 ### 四、交付物
 
 ```
-bin2_ZVirusVaccine42BETA_S/
-├── workshop.txt
-├── preview.png                       # 256×256 PNG，11900 B
-├── changelog.txt
-└── Contents/mods/bin2_ZVirusVaccine42BETA_S/42/
-    ├── mod.info
-    ├── Changelog.txt                 # ALERT_CONFIG 格式
-    ├── poster.png                    # 512×512 PNG，27397 B
-    └── media/
-        ├── scripts/recipes_SuBuffPotionLab.txt
-        └── lua/shared/Translate/{CN,EN}/{Recipes.json,Tooltip.json}
+bin2_b42/Contents/mods/bin2_ZVirusVaccine_SuBuffPotion/42/
+├── mod.info
+├── Changelog.txt                 # ALERT_CONFIG 格式
+├── poster.png                    # 512×512 PNG，27397 B
+└── media/
+    ├── scripts/recipes_SuBuffPotionLab.txt
+    └── lua/shared/Translate/{CN,EN}/{Recipes.json,Tooltip.json}
 ```
 
 工具：

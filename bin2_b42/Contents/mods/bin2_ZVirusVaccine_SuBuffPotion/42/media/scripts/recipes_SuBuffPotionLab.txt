@@ -1,5 +1,5 @@
 /*
- * bin2_ZVirusVaccine42BETA_S —— 药剂配方桥接
+ * bin2_ZVirusVaccine_SuBuffPotion —— 药剂配方桥接
  *
  * 作用：把「药剂buff」（SuBuffPotion，作者 苏别黎丶S）里的 17 种药剂，
  *       接入「僵尸病毒疫苗」（ZVirusVaccine42BETA，作者 ЯΞxx / Demonius 等）的实验室体系。
