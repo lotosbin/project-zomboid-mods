@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""校验 bin2_ZVirusVaccine42BETA_S 的配方表（发布前自检，不依赖游戏本体）。
+"""校验 bin2_ZVirusVaccine_SuBuffPotion 的配方表（发布前自检，不依赖游戏本体）。
 
 校验项：
   1. 括号配平、每条 craftRecipe 的必填字段（time/category/Tags/timedAction/inputs/outputs）
@@ -22,7 +22,7 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MOD_DIR = os.path.join(ROOT, "Contents", "mods", "bin2_ZVirusVaccine42BETA_S", "42")
+MOD_DIR = os.path.join(ROOT, "Contents", "mods", "bin2_ZVirusVaccine_SuBuffPotion", "42")
 RECIPE_FILE = os.path.join(MOD_DIR, "media", "scripts", "recipes_SuBuffPotionLab.txt")
 TRANS = os.path.join(MOD_DIR, "media", "lua", "shared", "Translate")
 

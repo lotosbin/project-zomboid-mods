@@ -1,5 +1,5 @@
 name=实验室药剂配方桥接 (Lab Potion Recipes Bridge)
-id=bin2_ZVirusVaccine42BETA_S
+id=bin2_ZVirusVaccine_SuBuffPotion
 description=把「药剂buff」(SuBuffPotion) 的 17 种药剂接入「僵尸病毒疫苗」(ZVirusVaccine42BETA) 的实验室体系。
 description=<LINE>
 description=7 种注射剂在<b>化学实验台</b>上合成（要用抗体、白细胞、血浆、纯水、次氯酸钠这些实验室原料），10 种常备药在<b>实验室工作台</b>上配制。
