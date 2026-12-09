@@ -6153,3 +6153,42 @@ bin2_b42/Contents/mods/bin2_ZVirusVaccine_SuBuffPotion/42/
 **顺带发现（待办）**
 - 13 个已发布工坊物品里，**只有 3 个线上简介真的带 afdian 链接**（3628652563 / 3813914438 / 3813096783 命中 `afdian.com/a/bin_2`），其余 10 个（含 `bin2` 3479213779）本地 `workshop.txt` 有页脚但**线上已是旧版简介**——说明 10 月的页脚改动没有重新上传。要让「公开宣传」在 Steam 侧也生效，需逐个重新上传（游戏内 upload wizard）
 - `ifdian.net/setting/creator` 现有资料：昵称「Bin二次方」、slug `bin_2`、正在创作「Project Zomboid Mod Dev & Server Host」、创作分类「游戏/个人」、创作介绍「僵尸毁灭工程游戏 / 模组汉化 / 合集维护 / 服务器管理」——**无封面图**，认证通过后建议先补 800×400 以上封面
+
+### 2026-12-09 ZBSeparateRust：separate() 几何判定搬进 Rust 内核（实验）
+
+- **定位依据**：`javap -p -c` 反汇编 B42.21 的 `projectzomboid.jar`，
+  `zombie.iso.IsoMovingObject.separate()` 由 `IsoZombie.updateInternal()` 每僵尸每帧调用一次，
+  是碰撞判定的主要开销点（方法体 526 条字节码指令）。
+- **关键取舍（推翻了最初的"整段翻译"想法）**：vanilla `separate()` 的调用分布是
+  `getNextX`×3 / `getNextY`×3 / `getZ`×2 / `tryCastTo`×6 / `getWidth`，
+  纯浮点运算只有 `getLength`（sqrt）×1 与 `angleBetween`（acos）×1。
+  **热的是"读对象"而不是"算"** —— 拍平必须留在 Java，搬过去的只有几何判定。
+  所以没有做 `ZBBetterFPSRust`（12 个 patch 里 9 个是"跳过工作"，Rust 收益为零）。
+- **逐位一致性**：Rust 侧复刻 vanilla 的浮点路径而非"数学等价"：
+  `getLength()` 平方和是 f32、sqrt 走 f64；`normalize()` 的
+  `PZMath.equal(lenSq,1e-5,1e-5)` 特判分支与零长度分支完整复刻；
+  分支结构逐条对照字节码——**AddContact 会 `return` 整个方法**（偏移 368，不是跳过当前候选）、
+  载具走跳过（369..374）、碰撞阈值是 `len < twidth`（486）而非 `twidth + 武器射程`、
+  武器射程只门控长矛冲刺检查（390..398）。
+- **踩到的坑**：
+  1. `SymbolLookup.libraryLookup("name")` **不会**去翻 `java.library.path`，
+     必须用绝对路径（现按"补丁 JAR 所在目录"解析）。
+  2. FFM 的指针参数要用 `ValueLayout.ADDRESS` 而不是 `JAVA_INT`。
+  3. JDK 25 的 `MemorySegment.reinterpret` 只接受**字节数**，不接受 layout；
+     `Arena.allocate(layout, count)` 按元素个数分配。
+  4. **ZombieBuddy 2.3.4 的 delegation 对实例方法绑定失败**：
+     `MethodDelegation` 与 redefine 语义不兼容，抛
+     `None of [...] allows for delegation`（只有 rebase 能绑上，而 ZombieBuddy 用 redefine）。
+     且 2.3.4 把 `@Patch.This` 翻译成 advice 绑定器，delegation 模式下不认。
+     → 改用 **advice + skipOn**（`separate()` 返回 void，跳过原方法等价于整体替换）。
+     这一点在 `test/run_delegation_test.sh` 里有专门记录，避免以后重踩。
+- **验证**（全部离线，不启动游戏）：
+  - `test/run_differential_test.sh`：30 万组随机输入，Java 侧独立重写的 vanilla 公式
+    vs Rust 实现，**0 差异**；
+  - `test/run_real_patch_test.sh`：真实补丁类挂到真实游戏类 `zombie.iso.IsoMovingObject`，
+    翻译与挂载均通过；
+  - `test/run_delegation_test.sh`：advice+skipOn 机制验证；
+  - Rust 单元测试 8 项，覆盖 `normalize()` 两个边界分支与四种接触判定。
+- **回退**：原生库加载失败 / 候选超限 / 任何异常 → 放行原方法，行为与不装模组完全一致。
+- **未做**：真实场景 FPS 对比（需真机 profile）。本模组只保证行为与原版一致，不保证提速。
+- 位置：`bin2_separate_rust/`（分支 `lotosbin/feat-rust-separate`）。
