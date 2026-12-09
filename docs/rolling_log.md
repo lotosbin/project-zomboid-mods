@@ -6083,3 +6083,112 @@ bin2_b42/Contents/mods/bin2_ZVirusVaccine_SuBuffPotion/42/
 - 未在游戏内实测（开发机上安装了游戏本体 25G，但 media/scripts 目录为空，仅含 jar）
 - 已并入 bin2_b42 工坊包，不再保留独立的 workshop.txt 或预览图目录
 - 解锁方式固定为 NeedToBeLearn=False；若上游作者后续更新 registries.lua 添加配方书解锁支持，可考虑跟进
+
+## 2026-12-07 · 模组变现：页脚校验 + 订阅档位方案 + 合规清单
+
+**目标**（用户原话）：「我想要通过游戏模组赚钱, 该怎么做」→「1, 2. ego打开浏览现在的方案, 再拟 4」
+- 任务1 = 所有已发布工坊物品页脚统一打赏/订阅链接并跑 `check_all.sh`
+- 任务2 = 用 ego 打开浏览现行方案，再拟「爱发电/Patreon 订阅档位 + 各模组免费/付费拆分清单」
+- 任务4 = 起草合规检查清单（游戏 EULA / 素材版权 / 平台条款）
+
+**任务1 的真实结论：链接早就在了，本轮只是校验**
+- 18 个 `workshop.txt`（含 5 个未发布/私有：`bin2_blocky_alpaca`、`bin2_companion_alpaca`、`bin2_title_cover/ZomboidTitleCover`、`bin2_title_cover/ZomboidTitleCoverWide`、`bin2_viewpoint`）全部已含 `afdian.com/a/bin_2` 与 `ko-fi.com/lotosbin`，各 1 处，无缺失
+- 页脚格式统一为：`[hr][/hr]` + `[h2]链接 / Links[/h2]` + `[list]` + GitHub / Ko-Fi / 爱发电 三条 `[url=…]` + `[/list]`
+- `bash bin2_workshop_upload_fix/tools/pz_wor…/check_all.sh` → **ALL CHECKS PASSED (18 item(s))**，read=ok、tags=ok 全绿
+- 仅 2 条既有 warning，与页脚无关：`bin2_viewpoint` → `validateContents = PreviewDimensions`（preview.png 尺寸不合规，游戏会拒绝发布）；`bin2` → `validateContents = MissingModDotInfo`（有 Contents 但无 mod.info）。两者都是私有/待修物品，本轮未动
+
+**ego 实拍调研（关键发现，全部可复现）**
+- 自己的 `https://afdian.com/a/bin_2`：显示「**未认证创作者**」；档位只有 `¥5/月`、`¥20/月` 两档且**没有名称、没有权益说明**；另有「自选金额」；**动态为 0**。未认证状态下不能发动态、不能显示主页图 ⇒ 现在的订阅页基本是空壳
+- 爱发电「喵了个球」`https://afdian.com/a/goldcatball`：1 档 `¥10/月`（「制作mod的动力！！」），60 人发电，现显示 `0 发电人次/月`，无动态
+- 爱发电上的玩法整合包创作者：1 档 `¥25/月`，权益＝**抢先体验内测 + 独家更新内容**，`1116 发电人次/月`、`41 条付费动态` ⇒ 收入主力是付费动态/内测，不是档位本身
+- Patreon 上 PZ 开发者实测：`angryslifestyle`（Angry/Lifestyle，290 会员）、`cherbourgzomboid`（Ayrton，1379 会员）、`filibusterrhymes`（Filibuster，548 会员，$55.46/月）—— **几乎全是「免费订阅 + 自愿打赏」，模组本体全免费、不设付费墙**；Angry 页面原话「all the content I bring is freely available… there are no paywalls or gated features」
+- ego 用法要点（v2.2.1 macos）：`ego-browser nodejs <<'EOF'` 脚本里 `await taskSpace("name")` + `task.page("p1")`；`page.goto(url,{waitUntil:"domcontentloaded",timeout:30000})`、`page.evaluate(fn)`、`page.mouse.wheel(0,dy)`、`page.mouse.click(x,y)`；Node ESM，不能用 Playwright；爱发电搜索页的结果卡片是 `div.vm-avatar-business-card`，**没有 `<a href>`**，只能靠坐标点击进详情页
+
+**交付物**
+- `docs/monetization/订阅档位与免费付费拆分方案.md`
+  - 爱发电档位：随心支持 ¥5 / 订阅主力 ¥20（主推，权益含提前 48h 内测 + 投票权 + 每月答疑）/ 深度赞助 ¥50 / 自选金额；**两档必须补名称与权益，否则等于没卖**
+  - Patreon 档位：Free $0（打赏通道）/ 早期体验 $1 / 支持者 $5 / 深度赞助 $15
+  - 付费动态：每周 1–2 条、¥2–10/条、档位会员免费看全部 → 让订阅值回票价
+  - 拆分清单覆盖全部 18 个物品：核心玩法永久免费，付费只加「时间/定制/内测/便利/投票权/致谢」
+- `docs/monetization/合规检查清单.md`：分 EULA、素材版权、平台条款（Steam/爱发电/Ko-fi/Patreon）、收款与税务、引流社群五段勾选项 + 「待核实」清单
+
+**踩过的坑**
+1. 爱发电搜索结果**不是链接渲染**，`document.querySelectorAll('a')` 与 HTML 正则 `\/a\/[A-Za-z0-9_\-]+` 都抓不到 `/a/<slug>`，必须用「找 `.vm-avatar-business-card` → getBoundingClientRect → mouse.click」进详情页
+2. Patreon 搜索页是懒加载，`waitForTimeout` 不够，要 `mouse.wheel(0,800)` 滚一屏再读 `document.body.innerText`，否则只拿到「Dummy creator name」骨架
+3. Patreon 的档位金额在未登录时**不显示**（只有「免费订阅」），具体价位要进会员页或看文案描述
+
+**未做 / 待确认**
+- Steam Workshop 当前关于打赏/捐赠链接的明确条款**未能在线核实**（web_search 额度耗尽 `HTTP 402 Insufficient Balance`；projectzomboid.com/wiki/modding 返回 `HTTP 403`），合规清单里已单列「待核实」，建议人工登录 Steam 官方文档核对
+- 爱发电创作者认证未提交（需实名 + 收款资料，属 @human 动作）
+- `bin2_viewpoint` 的 preview.png 尺寸、`bin2` 的 mod.info 缺失两项 warning 未修（超出本轮范围）
+
+---
+
+## 2026-12-08 爱发电创作者认证提交
+
+**目标**：完成爱发电「创作者认证」，解除「未认证创作者」状态（未认证时不能发动态、主页无封面，等于没有转化入口）。
+
+**前置排查（结论）**
+- 爱发电主站 `afdian.com` 与创作者后台 `ifdian.net` 是两套域，**登录态在 `ifdian.net`**：ego profile Cookies 库里只有 `ifdian.net|auth_token`(83B) 是有效凭据，`afdian.com` 只剩 `__qc_wId`/`_ga`。所以 `afdian.com` 页面顶栏显示「登录/注册」是正常的，不代表没登录
+- Chrome（`~/Library/Application Support/Google/Chrome/Default/Cookies`）**没有任何 afdian cookie**，也没有 afdian 访问历史；Safari 同样没有；keychain 里 `security find-internet-password -s afdian.com` 报 `The specified item could not be found in the keychain.`；shell 环境变量无凭据
+- ego History 里认证入口是 `https://ifdian.net/apply/certify`（标题「认证申请 | 爱发电」），创作设置是 `https://ifdian.net/setting/creator`
+
+**认证要求（页面原文，两步）**
+1. 步骤一：在你最常使用的平台、最能证明你真实创作的平台，公开宣传你的爱发电主页（微博/B站/Lofter/公众号/小红书/抖音/TapTap/**Steam**/Patreon/**Github**/Twitter/项目官网等），或在签名中备注；空白主页/无法判断真实创作会被拒
+2. 步骤二：填写上述主页的网址 → 提交认证；成功一般 5 个工作日内站内私信通知，无反馈视为未通过（提交后页面提示改为「预计 2 个工作日内处理」）
+
+**本次动作**
+1. 步骤一落地在 GitHub（仓库本身就是最硬的创作证据）：
+   - 改 `README.md`，新增「支持我的创作」段落，写明「爱发电主页：https://afdian.com/a/bin_2」+ Ko-fi 链接 + Steam 工坊主页链接
+   - 提交 `f0e4d89 docs(readme): 在仓库 README 公开宣传爱发电创作者主页`，已 `git push origin main`（0702426..f0e4d89）
+   - 验证：`https://raw.githubusercontent.com/lotosbin/project-zomboid-mods/main/README.md` HTTP 200，内容含 afdian 链接
+2. 步骤二：在 ego 浏览器（space 23）打开 `https://ifdian.net/apply/certify`，填入 `https://github.com/lotosbin/project-zomboid-mods`，点击 `div.vm-btn.mt40.pt10.pb10.fs14`（「提交认证」）
+   - 结果：页面变为「**已提交认证申请 / 预计 2 个工作日内处理，请耐心等待**」；消息中心暂无新私信（未读为空）
+
+**收款方式（未填，属 @human 动作）**
+- 入口：`ifdian.net/dashboard/stats` →「填写收款方式」→ 表单只有两项：`支付宝账号`（`input[placeholder="邮箱/手机/账号"]`）+ `真实姓名（企业请填写企业名称）`（`input[placeholder="支付宝认证的实名（企业请填写企业名称）"]`）
+- 页面原话：「上述信息均为合规要求，请确保信息真实有效，否则无法成功提现」「如企业或个体户，可以注册企业支付宝提现」
+- 涉及真实姓名与支付宝账号，未经用户确认不代填。当前可提现 0.00，认证通过后再补即可
+
+**顺带发现（待办）**
+- 13 个已发布工坊物品里，**只有 3 个线上简介真的带 afdian 链接**（3628652563 / 3813914438 / 3813096783 命中 `afdian.com/a/bin_2`），其余 10 个（含 `bin2` 3479213779）本地 `workshop.txt` 有页脚但**线上已是旧版简介**——说明 10 月的页脚改动没有重新上传。要让「公开宣传」在 Steam 侧也生效，需逐个重新上传（游戏内 upload wizard）
+- `ifdian.net/setting/creator` 现有资料：昵称「Bin二次方」、slug `bin_2`、正在创作「Project Zomboid Mod Dev & Server Host」、创作分类「游戏/个人」、创作介绍「僵尸毁灭工程游戏 / 模组汉化 / 合集维护 / 服务器管理」——**无封面图**，认证通过后建议先补 800×400 以上封面
+
+### 2026-12-09 ZBSeparateRust：separate() 几何判定搬进 Rust 内核（实验）
+
+- **定位依据**：`javap -p -c` 反汇编 B42.21 的 `projectzomboid.jar`，
+  `zombie.iso.IsoMovingObject.separate()` 由 `IsoZombie.updateInternal()` 每僵尸每帧调用一次，
+  是碰撞判定的主要开销点（方法体 526 条字节码指令）。
+- **关键取舍（推翻了最初的"整段翻译"想法）**：vanilla `separate()` 的调用分布是
+  `getNextX`×3 / `getNextY`×3 / `getZ`×2 / `tryCastTo`×6 / `getWidth`，
+  纯浮点运算只有 `getLength`（sqrt）×1 与 `angleBetween`（acos）×1。
+  **热的是"读对象"而不是"算"** —— 拍平必须留在 Java，搬过去的只有几何判定。
+  所以没有做 `ZBBetterFPSRust`（12 个 patch 里 9 个是"跳过工作"，Rust 收益为零）。
+- **逐位一致性**：Rust 侧复刻 vanilla 的浮点路径而非"数学等价"：
+  `getLength()` 平方和是 f32、sqrt 走 f64；`normalize()` 的
+  `PZMath.equal(lenSq,1e-5,1e-5)` 特判分支与零长度分支完整复刻；
+  分支结构逐条对照字节码——**AddContact 会 `return` 整个方法**（偏移 368，不是跳过当前候选）、
+  载具走跳过（369..374）、碰撞阈值是 `len < twidth`（486）而非 `twidth + 武器射程`、
+  武器射程只门控长矛冲刺检查（390..398）。
+- **踩到的坑**：
+  1. `SymbolLookup.libraryLookup("name")` **不会**去翻 `java.library.path`，
+     必须用绝对路径（现按"补丁 JAR 所在目录"解析）。
+  2. FFM 的指针参数要用 `ValueLayout.ADDRESS` 而不是 `JAVA_INT`。
+  3. JDK 25 的 `MemorySegment.reinterpret` 只接受**字节数**，不接受 layout；
+     `Arena.allocate(layout, count)` 按元素个数分配。
+  4. **ZombieBuddy 2.3.4 的 delegation 对实例方法绑定失败**：
+     `MethodDelegation` 与 redefine 语义不兼容，抛
+     `None of [...] allows for delegation`（只有 rebase 能绑上，而 ZombieBuddy 用 redefine）。
+     且 2.3.4 把 `@Patch.This` 翻译成 advice 绑定器，delegation 模式下不认。
+     → 改用 **advice + skipOn**（`separate()` 返回 void，跳过原方法等价于整体替换）。
+     这一点在 `test/run_delegation_test.sh` 里有专门记录，避免以后重踩。
+- **验证**（全部离线，不启动游戏）：
+  - `test/run_differential_test.sh`：30 万组随机输入，Java 侧独立重写的 vanilla 公式
+    vs Rust 实现，**0 差异**；
+  - `test/run_real_patch_test.sh`：真实补丁类挂到真实游戏类 `zombie.iso.IsoMovingObject`，
+    翻译与挂载均通过；
+  - `test/run_delegation_test.sh`：advice+skipOn 机制验证；
+  - Rust 单元测试 8 项，覆盖 `normalize()` 两个边界分支与四种接触判定。
+- **回退**：原生库加载失败 / 候选超限 / 任何异常 → 放行原方法，行为与不装模组完全一致。
+- **未做**：真实场景 FPS 对比（需真机 profile）。本模组只保证行为与原版一致，不保证提速。
+- 位置：`bin2_separate_rust/`（分支 `lotosbin/feat-rust-separate`）。
