@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>脚本玩法模组 · PZ 模组教程站</title>
+<link rel="stylesheet" href="assets/style.css">
+<script>window.PAGE_TERMS = {
+  "script-txt": "B42 脚本第一轨：media/scripts/ 下任意层级的 .txt，定义物品/配方/实体（item、craftRecipe、entity 块）。",
+  "lua-event": "B42 脚本第二轨：.lua 事件文件（media/lua/client|server|shared/），用 Events.XXX.Add(fn) 挂引擎回调。",
+  hook: "事件钩子，引擎在特定时机回调的 Lua 函数，如 Events.OnGameBoot.Add(Core.initialize)。",
+  alife: "Project A-Life，给小镇提供居民/派系模拟的 NPC 生态模组；对外只有 4 个扩展入口。",
+  fluid: "流体输入语法 -fluid <量> [流体]，绑定到紧挨着的上一条 item 行——放错行配方就永远做不出。",
+  craftRecipe: "B42 配方块（craftRecipe + 无空格 ID），必填概念是 ID + Tags（至少一个工作台标签）+ inputs。",
+  joypadstate: "JoypadState，手柄按钮枚举（A/B/X/Y/LB/RB/LT/RT），手柄模组把枚举映射成语义动作。",
+  isbuildisoentity: "B42 建造界面的 Java 类，未向 Lua 暴露 API——手柄只能选配方与导航，摆放/旋转/移动必须鼠标。",
+  "sandbox-option": "B42 沙盒选项 DSL（media/sandbox-options.txt）：VERSION=1，option X.Y = { type, default, page, translation, _tooltip }。",
+  idempotent: "幂等：同一请求重复执行结果一致；服务端权威设计里客户端兜底请求必须幂等。",
+  "joypadstate-map": "按钮映射表：A→confirm、B→cancel、X→action、Y→search、LB/RB→page_left/right、LT/RT→category_prev/next。"
+};</script>
+<script src="assets/terms.js"></script>
+<style>
+  .demo .gen-out { margin-top: 6px; }
+  .field input[type=number] {
+    border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px;
+    font: 13.5px "SF Mono", Menlo, monospace; background: #fffdf6; width: 110px;
+  }
+  .field select {
+    border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px;
+    font: 13.5px "SF Mono", Menlo, monospace; background: #fffdf6;
+  }
+</style>
+</head>
+<body>
+<div class="progress"></div>
+<header class="topbar">
+  <a class="brand" href="index.html">PZ 模组<b>教程</b></a>
+  <span class="sp"></span>
+  <a class="backlink" href="index.html">← 返回系列总览</a>
+  <button class="sound-toggle" title="静音开关">♪</button>
+</header>
+<div class="wrap">
+<nav class="toc">
+  <h3>目 录</h3>
+  <a href="#s1">壹 · 脚本层总览</a>
+  <a href="#s2">贰 · 手柄支持</a>
+  <a href="#s3">叁 · NPC 扩展</a>
+  <a href="#s4">肆 · 配方改动</a>
+  <a href="#s5">伍 · 15 分钟最小实验</a>
+  <a href="#s6">陆 · 随堂测验</a>
+  <a href="#s7">柒 · 小结与待验证</a>
+</nav>
+<main class="content">
+  <h1 class="chap-title">脚本玩法模组</h1>
+  <p class="subtitle">.txt 定义 + .lua 事件双轨 —— 手柄、NPC、配方三条实战线</p>
+
+  <!-- ════════ s1 ════════ -->
+  <section id="s1">
+    <h2 class="chap" id="s1h" data-num="壹">脚本层总览</h2>
+    <p class="lead" data-reveal>B42 的「脚本玩法」是两条轨道：<strong>.txt 定义数据</strong>，<strong>.lua 挂事件</strong>。
+    绝大多数玩法模组都是这两轨的组合，分清了就不会再问「这个该写在哪」。</p>
+
+    <h3>轨道一：.txt 定义</h3>
+    <p><span class="term" data-term="script-txt">脚本 .txt</span> 放在 <span class="inline-code">media/scripts/</span> 下，
+    <strong>任意层级、任意文件名都会被加载</strong>。原版按 ItemType 分成大脚本
+    （<span class="inline-code">scripts/generated/items/*.txt</span>、<span class="inline-code">scripts/generated/recipes/*.txt</span>），
+    模组则直接自定文件名【证据：<code>bin2_ZVirusVaccine_SuBuffPotion/42/media/scripts/recipes_SuBuffPotionLab.txt</code>；
+    <code>bin2_b42/Contents/mods/bin2_extension/42.19.0/media/scripts/Recipes.txt</code> 与 <code>.../scripts/recipes/bin2_Recipes.txt</code>】。</p>
+
+    <h3>轨道二：.lua 事件</h3>
+    <p><span class="term" data-term="lua-event">Lua 事件</span>放在 <span class="inline-code">media/lua/client/</span>、
+    <span class="inline-code">server/</span>、<span class="inline-code">shared/</span> 三个目录之一，
+    用 <span class="term" data-term="hook">事件钩子</span>注册回调：</p>
+    <div class="code-block"><pre><code>-- media/lua/client/MyMod/Core.lua
+local Core = {}
+
+function Core.initialize()
+    print("[MyMod] game boot")
+end
+
+Events.OnGameBoot.Add(Core.initialize)
+
+return Core</code></pre></div>
+    <p>目录选择决定执行端：<span class="inline-code">client/</span> 只在客户端跑、
+    <span class="inline-code">server/</span> 在单机/主机/专用服由服务端权威执行、
+    <span class="inline-code">shared/</span> 两端共用【证据：<code>bin2_ProjectALifeNPCs_extensions/.../media/lua/{client,server,shared}/</code> 实际目录结构】。</p>
+
+    <div class="tip">判断口诀：<strong>「定义一个新东西」走 .txt；「让已有东西在某个时机做某事」走 .lua。</strong>
+    改配方、加物品、加实体 = .txt；给玩家发东西、改 UI、接手柄、响应生成事件 = .lua。</div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">B42 脚本玩法的「双轨」是？</p>
+      <button class="opt" data-ok="1">.txt 定义数据 + .lua 挂事件</button>
+      <button class="opt">Java 类 + XML 配置</button>
+      <button class="opt">.pack 贴图包 + .info 元数据</button>
+      <button class="opt">Lua 表 + JSON 翻译</button>
+      <div class="exp">.txt（media/scripts/ 下任意名）定义物品/配方/实体；.lua（client/server/shared）挂事件钩子。</div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">模组的 .txt 脚本必须放在 media/scripts/ 的哪一层？</p>
+      <button class="opt" data-ok="1">任意层级都行，文件名也自定</button>
+      <button class="opt">必须是 scripts/recipes/</button>
+      <button class="opt">必须是 scripts/generated/</button>
+      <button class="opt">必须叫 Recipes.txt</button>
+      <div class="exp">media/scripts/ 下任意层级、任意文件名的 .txt 都会加载（原版分类大脚本只是习惯，不是规定）。</div>
+    </div>
+
+    <div class="card sum">
+      <h4>小结</h4>
+      <p>双轨：.txt 定义（任意层级加载）+ .lua 事件（client/server/shared 分端）。
+      后面三条实战线——手柄走 .lua、NPC 走 .lua + sandbox-options.txt、配方走 .txt——都是这条骨架的实例。</p>
+    </div>
+  </section>
+
+  <!-- ════════ s2 ════════ -->
+  <section id="s2">
+    <h2 class="chap" id="s2h" data-num="贰">手柄支持（controller）</h2>
+    <p data-reveal>手柄支持属于纯 .lua 玩法：不改任何游戏数据，只把「手柄按钮」翻译成「窗口动作」。
+    仓库已有完整三件套，直接引用为模板来源。</p>
+
+    <div class="card">
+      <h4>已有资源（本页直接引用，不重写）</h4>
+      <p class="kv">
+        开发流程：<b>guides/controller-support-development.md</b><br>
+        代码模板：<b>templates/controller-support-template.lua</b><br>
+        验收清单：<b>checklists/controller-support-checklist.md</b><br>
+        真实案例：<b>bin2_neat_controller_support</b>（3 个子模组，工坊已发布）
+      </p>
+    </div>
+
+    <h3>最小目录结构</h3>
+    <div class="code-block"><pre><code>Contents/mods/&lt;id&gt;/media/lua/client/&lt;ModName&gt;/
+├── Core.lua            # Events.OnGameBoot.Add(Core.initialize) 初始化
+├── Safety.lua          # 窗口有效性检查（javaObject:isDestroyed / 必需方法 / pcall）
+├── ButtonHandler.lua   # JoypadState.A/B/X/Y/LB/RB/LT/RT → 语义动作
+├── FocusManager.lua
+└── WindowPatches.lua   # 给目标窗口打补丁</code></pre></div>
+    <p>【证据：guides/controller-support-development.md 第 84-103 行结构树 + 各模块代码】</p>
+
+    <h3>按钮映射（模板原文）</h3>
+    <p><span class="term" data-term="joypadstate">JoypadState</span> 是按钮枚举，模板里的
+    <span class="term" data-term="joypadstate-map">映射表</span>：</p>
+    <div class="code-block"><pre><code>JoypadState.A  → confirm
+JoypadState.B  → cancel
+JoypadState.X  → action
+JoypadState.Y  → search
+JoypadState.LB → page_left      JoypadState.RB → page_right
+JoypadState.LT → category_prev JoypadState.RT → category_next</code></pre></div>
+    <p>【证据：templates/controller-support-template.lua buttonMappings】</p>
+
+    <h3>安全模式：先验窗口，再发指令</h3>
+    <div class="code-block"><pre><code>-- Safety.isValidWindow(window) 必查三件事
+-- 1) window 非空
+-- 2) window.javaObject:isDestroyed() 为 false
+-- 3) 必需方法齐全：getClassName / isVisible / setJoypadFocus
+-- 全部包在 pcall 里，任何异常直接返回 false</code></pre></div>
+    <p>【证据：guides/controller-support-development.md Safety.lua 段】这就是手柄模组不炸 UI 的关键：
+    窗口随时可能被关掉，指令发出前必须重新验证。</p>
+
+    <h3>真实案例结构</h3>
+    <div class="code-block"><pre><code>bin2_neat_controller_support/Contents/mods/
+├── neat_controller_support/
+├── neat_crafting_controller_support/
+└── neat_building_controller_support/
+   # 每个含 media/lua/client/&lt;X&gt;/…_patch.lua + JoypadUtil.lua
+   # 例：NC_CategoryList_Panel_patch.lua</code></pre></div>
+    <p>【证据：<code>find bin2_neat_controller_support -type f</code>】</p>
+
+    <div class="warn"><strong>B42 建造的硬限制</strong>：<span class="term" data-term="isbuildisoentity">ISBuildIsoEntity</span>
+    是 Java 类，未向 Lua 暴露 API，「放置/旋转/移动建筑必须用鼠标」——手柄只能做配方选择与界面导航。
+    这是真实模组 mod.info description 的原话【证据：<code>bin2_neat_controller_support/Contents/mods/neat_controller_support/42/mod.info</code> description】。</div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">模板里 JoypadState.A 映射成什么语义动作？</p>
+      <button class="opt" data-ok="1">confirm</button>
+      <button class="opt">cancel</button>
+      <button class="opt">action</button>
+      <button class="opt">search</button>
+      <div class="exp">A→confirm、B→cancel、X→action、Y→search（templates/controller-support-template.lua buttonMappings）。</div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">手柄为什么不能完成 B42 的建筑摆放？</p>
+      <button class="opt" data-ok="1">ISBuildIsoEntity 是 Java 类，未向 Lua 暴露 API</button>
+      <button class="opt">手柄按钮数量不够</button>
+      <button class="opt">JoypadState 没有方向键枚举</button>
+      <button class="opt">建造界面没有窗口类</button>
+      <div class="exp">硬限制：放置/旋转/移动建筑必须鼠标；手柄只能做配方选择与界面导航（neat_controller_support 的 mod.info description 原文）。</div>
+    </div>
+
+    <div class="card sum">
+      <h4>小结</h4>
+      <p>手柄 = 5 文件骨架（Core/Safety/ButtonHandler/FocusManager/WindowPatches）+ 8 个按钮映射 + 三查窗口安全。
+      建造摆放受 ISBuildIsoEntity 限制，别承诺做不到的事。</p>
+    </div>
+  </section>
+
+  <!-- ════════ s3 ════════ -->
+  <section id="s3">
+    <h2 class="chap" id="s3h" data-num="叁">NPC 扩展（Project A-Life）</h2>
+    <p data-reveal>这是全场最难的一节：要读第三方模组内部 API、处理时序、设计幂等。
+    解剖样本是仓库里真实发布的 <span class="inline-code">bin2_ProjectALifeNPCs_extensions</span>
+    （工坊 id 3813096783，versionMin 42.20.0）。</p>
+
+    <p><span class="term" data-term="alife">Project A-Life</span> 是给小镇提供居民/派系模拟的 NPC 生态模组。
+    它<strong>对外只开放 4 个扩展入口</strong>【证据：<code>WS/bin2_ProjectALifeNPCs_extensions/docs/alife-extension-api.md:13-24</code>，v1.3.15 实测】：</p>
+
+    <div class="card gold">
+      <h4>四个扩展入口（全部解剖）</h4>
+      <p class="kv">
+        <b>① ModuleRegistry.register(definition)</b> —— 唯一官方注册器，扩展从这里进。<br>
+        <b>② X.configure(adapters)</b> —— 依赖注入，实测 54 处注入点。<br>
+        <b>③ VoiceCatalog.registerProfile / registerEntry</b> —— 语音档案与条目注册。<br>
+        <b>④ Compat.known</b> —— <strong>纯数据表，不是 API</strong>，只能读不能当接口调。
+      </p>
+    </div>
+
+    <div class="warn">
+      <strong>两条硬红线</strong>（违反即崩或直接被收录失败）：<br>
+      ① <strong>绝不在 A-Life 目录树下放 Lua 文件</strong>——你的代码必须住在自己的 mod id 目录里。<br>
+      ② <strong>不要重绑定</strong> <span class="inline-code">ProjectALife.CreatorScreen</span> /
+      <span class="inline-code">ProjectALife.EquipEventShield</span> /
+      <span class="inline-code">ProjectALife.Animations</span>。<br>
+      翻译类模组只允许发 <span class="inline-code">media/lua/shared/Translate/&lt;LANG&gt;/*.json</span>。
+      【证据：<code>alife-extension-api.md:35-50</code>】
+    </div>
+
+    <h3>结构解剖</h3>
+    <div class="code-block"><pre><code>Contents/mods/ALifeStartWithNPC/42.20/
+├── mod.info                       # require=\ProjectALifeNPCs,\ProjectALifeJimmy + loadModAfter
+├── poster.png
+└── media/
+    ├── sandbox-options.txt        # B42 沙盒选项 DSL
+    └── lua/
+        ├── client/ALifeStartWithNPC/Request.lua        # 客户端兜底请求
+        ├── server/ALifeStartWithNPC/{Bootstrap.lua,Grant.lua}  # 服务端权威
+        └── shared/ALifeStartWithNPC/{Config.lua,Pick.lua}
+        └── shared/Translate/{CN,EN}/Sandbox.json</code></pre></div>
+    <p>【证据：<code>find bin2_ProjectALifeNPCs_extensions/Contents/mods/ALifeStartWithNPC/42.20/media -type f</code>】</p>
+
+    <h3>生成路径与时序</h3>
+    <p>生成 NPC 有两条路：<span class="inline-code">ProjectALife.SpawnService.request(...)</span>（内部同步 createShell）
+    或 <span class="inline-code">ProjectALifeJimmy.Residents.recruit(...)</span>（Jeem 居民）
+    【证据：<code>.../media/lua/server/ALifeStartWithNPC/Grant.lua:8-20</code>】。</p>
+    <p>时序坑是这里的核心：<span class="inline-code">OnCreatePlayer</span> / <span class="inline-code">OnGameStart</span> 触发时，
+    A-Life Runtime 往往还没 started，直接 spawn 会拿到
+    <span class="inline-code">runtime_not_started</span>——<strong>必须轮询重试</strong>：
+    <span class="inline-code">READY_TIMEOUT_MS=90000</span>、<span class="inline-code">RETRY_MAX=5</span>、
+    <span class="inline-code">SPAWN_RETRY_MS=2000</span>【证据：Bootstrap.lua 注释 + Config.lua】。</p>
+
+    <h3>服务端权威 + 客户端兜底</h3>
+    <p><span class="inline-code">OnCreatePlayer</span> 在单机/主机/专用服三模式都由<strong>服务端</strong>处理；
+    客户端另发 request 兜底，靠<span class="term" data-term="idempotent">幂等</span>保证不重复发放
+    【证据：Bootstrap.lua 头部注释】。</p>
+
+    <h3>沙盒选项 DSL</h3>
+    <div class="code-block"><pre><code>VERSION = 1,
+option ALifeStartWithNPC.Enabled = { type = boolean, default = true, page = …_1General,
+    translation = ALifeStartWithNPC.Enabled, _tooltip = ALifeStartWithNPC.Enabled_tooltip, }</code></pre></div>
+    <p>这是 <span class="term" data-term="sandbox-option">B42 沙盒选项 DSL</span>，写在
+    <span class="inline-code">media/sandbox-options.txt</span>【证据：<code>.../media/sandbox-options.txt</code>】。
+    选项文案进 <span class="inline-code">Translate/{CN,EN}/Sandbox.json</span>。</p>
+
+    <div class="tip">自带质检工具：<span class="inline-code">bin2_ProjectALifeNPCs_extensions/tools/alife_lint.py</span> 与
+    <span class="inline-code">lua_syntax_check.mjs</span>——扩展写完后先跑 lint 再进游戏。</div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">A-Life 唯一的官方注册入口是？</p>
+      <button class="opt" data-ok="1">ModuleRegistry.register(definition)</button>
+      <button class="opt">Compat.known</button>
+      <button class="opt">VoiceCatalog.registerEntry</button>
+      <button class="opt">X.configure(adapters)</button>
+      <div class="exp">ModuleRegistry.register 是唯一官方注册器；X.configure 是依赖注入（54 处）、VoiceCatalog 是语音档案、Compat.known 只是纯数据表不是 API。</div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">以下哪条是两条硬红线之一？</p>
+      <button class="opt" data-ok="1">绝不在 A-Life 目录树下放 Lua 文件</button>
+      <button class="opt">必须重绑定 ProjectALife.Animations</button>
+      <button class="opt">所有扩展代码都要放 shared/</button>
+      <button class="opt">必须先调 Compat.known 注册</button>
+      <div class="exp">红线二：不要重绑定 ProjectALife.CreatorScreen / EquipEventShield / Animations。红线一：代码不住进 A-Life 目录树。</div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">在 OnCreatePlayer 里直接 spawn 常见报错是什么？原因？</p>
+      <button class="opt" data-ok="1">runtime_not_started —— A-Life Runtime 尚未 started，需轮询重试</button>
+      <button class="opt">mod_not_found —— mod.info 写错</button>
+      <button class="opt">nil value —— Config.lua 没加载</button>
+      <div class="exp">READY_TIMEOUT_MS=90000、RETRY_MAX=5、SPAWN_RETRY_MS=2000 就是为这个时序坑准备的（Config.lua）。</div>
+    </div>
+
+    <div class="card sum">
+      <h4>小结</h4>
+      <p>四入口（注册/注入/语音/数据表）+ 两红线（不进 A-Life 目录树、不重绑定三个对象）+ 时序轮询 + 服务端权威幂等。
+      难度硬核，但样本模组已发布，路径可照抄。</p>
+    </div>
+  </section>
+
+  <!-- ════════ s4 ════════ -->
+  <section id="s4">
+    <h2 class="chap" id="s4h" data-num="肆">配方改动</h2>
+    <p data-reveal>配方是最容易上手、也最容易「看起来对但永远做不出」的一节。样本来自实测模组的
+    <span class="inline-code">bin2_Recipes.txt</span>。</p>
+
+    <h3>真实配方样本（原文）</h3>
+    <div class="code-block"><pre><code>module Bin2Recipe
+{
+    craftRecipe Bin2MakeCheese
+    {
+        time = 100,
+        timedAction = MixingBowl,
+        Tags = AnySurfaceCraft;Cooking,
+        category = Cooking,
+        SkillRequired = Cooking:1,
+        xpAward = Cooking:10,
+        inputs
+        {
+            item 1 [Base.Pot;Base.PotForged;Base.Saucepan;Base.SaucepanCopper] mode:keep flags[ItemCount],
+            -fluid 0.5 [CowMilk;SheepMilk],
+            item 1 [Base.CheeseCloth],
+            item 1 [Base.Sugar],
+            item 1 [Base.Vinegar2],
+        }
+        outputs
+        {
+            item 1 Base.Cheese,
+        }
+    }
+}</code></pre></div>
+    <p>【证据：<code>bin2_b42/Contents/mods/bin2_extension/42.19.0/media/scripts/recipes/bin2_Recipes.txt:29-60</code>（原文含中文注释）】</p>
+
+    <h3>必填概念</h3>
+    <ul>
+      <li><span class="term" data-term="craftRecipe">craftRecipe</span> <span class="inline-code">&lt;ID&gt;</span>——ID 不能有空格；</li>
+      <li><span class="inline-code">Tags</span>——<strong>至少一个工作台标签</strong>，如 <span class="inline-code">AnySurfaceCraft</span>；</li>
+      <li><span class="inline-code">inputs</span>；其余 <span class="inline-code">time/timedAction/category/SkillRequired/xpAward/outputs/Tooltip/Icon</span> 可选。</li>
+    </ul>
+    <p>【证据：docs/craft-recipe-study.md §2 字段表】</p>
+
+    <h3>三个实测坑</h3>
+    <div class="warn">
+      ① <span class="term" data-term="fluid">-fluid</span> <span class="inline-code">&lt;量&gt; [流体]</span>
+      <strong>绑定到紧挨着的上一条 item 行</strong>——放错行，消费流体的 parentScript 就指向错物品，配方永远做不出。<br>
+      ② <span class="inline-code">flags[IsEmpty]</span> 与「往容器里灌东西」互斥，应改 <span class="inline-code">flags[ItemCount]</span>。<br>
+      ③ <span class="inline-code">mappers[X]</span> 必须有对应 <span class="inline-code">itemMapper</span> 定义，否则悬空映射。
+    </div>
+    <p>【证据：同上文件内 2026-10-24 中文注释块】</p>
+
+    <h3>翻译</h3>
+    <p>配方名走 <span class="inline-code">Recipe_&lt;ID&gt;</span>，写进
+    <span class="inline-code">media/lua/shared/Translate/&lt;LANG&gt;/Recipe.json</span>【证据：<code>bin2_ZVirusVaccine_SuBuffPotion/.../Translate/CN/Recipes.json</code> 存在】。</p>
+
+    <div class="demo">
+      <h4>配方字段表单生成器</h4>
+      <p class="d-sub">填字段 → 实时生成 recipes.txt 片段，可直接复制（-fluid 行自动标注绑定关系）</p>
+      <div class="field"><label>配方 ID</label><input type="text" id="f-id" value="Bin2MakeGlue"></div>
+      <div class="field"><label>工作台标签 Tags</label><input type="text" id="f-tags" value="AnySurfaceCraft;Cooking"></div>
+      <div class="field"><label>category</label><input type="text" id="f-cat" value="Cooking"></div>
+      <div class="field"><label>timedAction</label>
+        <select id="f-act">
+          <option>MixingBowl</option>
+          <option>InHandCraft</option>
+        </select>
+      </div>
+      <div class="field"><label>time</label><input type="number" id="f-time" value="100" min="1"></div>
+      <div class="field"><label>SkillRequired</label><input type="text" id="f-skill" value="Cooking:1"></div>
+      <div class="field"><label>xpAward</label><input type="text" id="f-xp" value="Cooking:10"></div>
+      <div class="field"><label>输入物品 1</label><input type="text" id="f-in1" value="Base.Flour"></div>
+      <div class="field"><label>输入物品 2</label><input type="text" id="f-in2" value="Base.WaterPotRice"></div>
+      <div class="field"><label>流体（可留空）</label><input type="text" id="f-fluid" value="CowMilk;SheepMilk"></div>
+      <div class="field"><label>输出物品</label><input type="text" id="f-out" value="Base.Glue"></div>
+      <div class="gen-out"><div class="code-block" id="gen-block"><pre><code id="gen-out"></code></pre></div></div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">-fluid 0.5 [CowMilk] 绑定到哪一条输入？</p>
+      <button class="opt" data-ok="1">紧挨着的上一条 item 行</button>
+      <button class="opt">inputs 块的第一条 item 行</button>
+      <button class="opt">outputs 块</button>
+      <button class="opt">craftRecipe 的 Tags 行</button>
+      <div class="exp">-fluid 绑定上一条 item 行；放错行则消费流体的 parentScript 指向错物品，配方永远做不出。</div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">「往容器里灌东西」应该用哪个 flag？</p>
+      <button class="opt" data-ok="1">flags[ItemCount]</button>
+      <button class="opt">flags[IsEmpty]</button>
+      <button class="opt">mode:keep</button>
+      <button class="opt">flags[Drainable]</button>
+      <div class="exp">flags[IsEmpty] 与灌装互斥，实测应改 flags[ItemCount]（bin2_Recipes.txt 中文注释块）。</div>
+    </div>
+
+    <div class="card sum">
+      <h4>小结</h4>
+      <p>配方 = craftRecipe ID + Tags（至少一个工作台）+ inputs；三个坑（-fluid 位置、IsEmpty 互斥、mappers 悬空）记住就避开 90% 的「做不出」。
+      翻译走 Recipe_&lt;ID&gt;。</p>
+    </div>
+  </section>
+
+  <!-- ════════ s5 ════════ -->
+  <section id="s5">
+    <h2 class="chap" id="s5h" data-num="伍">15 分钟最小实验</h2>
+    <p data-reveal>三条线各给一个 15 分钟版本，从最容易变出反馈的开始。</p>
+
+    <div class="card">
+      <h4>实验 A · 配方（入门，先做这个）</h4>
+      <p>写一个「2 短棍 + 1 破布 → 1 木棍」的 <span class="inline-code">InHandCraft</span> 配方，
+      进游戏制作菜单看是否出现并可做【证据：series-mods.md §5.3 15 分钟实验】。</p>
+      <div class="code-block"><pre><code>module MyMod
+{
+    craftRecipe MyMakeStick
+    {
+        time = 30,
+        timedAction = InHandCraft,
+        Tags = InHandCraft,
+        inputs
+        {
+            item 2 [Base.Twig],
+            item 1 [Base.RippedSheets],
+        }
+        outputs
+        {
+            item 1 Base.Stick,
+        }
+    }
+}</code></pre></div>
+      <p class="kv">验收：制作菜单出现该配方；材料不足时置灰；做出来的名字正确。</p>
+    </div>
+
+    <div class="card">
+      <h4>实验 B · 手柄（进阶）</h4>
+      <p>用模板把 <span class="inline-code">targetWindows</span> 指到一个小窗口（如背包 ISInventoryPage），
+      只实现「A 确认 / B 关闭」，进游戏用虚拟手柄按一下看日志。</p>
+      <div class="code-block"><pre><code># 起手：复制模板到你的 mod
+mkdir -p ~/Zomboid/mods/MyPadMod/42/media/lua/client/MyPadMod
+cp templates/controller-support-template.lua ~/Zomboid/mods/MyPadMod/42/media/lua/client/MyPadMod/Core.lua
+# 注意：模板内 buttonMappings / targetWindows 需按你的目标窗口改</code></pre></div>
+      <p class="kv">验收：日志出现确认/关闭回调；窗口关闭后按键不报错（Safety 生效）。</p>
+    </div>
+
+    <div class="card">
+      <h4>实验 C · NPC（硬核，最后做）</h4>
+      <p>不接 A-Life，先写一个「<span class="inline-code">OnCreatePlayer</span> 里 print 一行 + 给玩家一个物品」的最小 server 脚本，
+      确认服务端/客户端加载路径；再读 <span class="inline-code">Grant.lua</span> 的幂等键设计。</p>
+      <div class="code-block"><pre><code>-- media/lua/server/MyMod/Probe.lua
+local function onPlayer(p)
+    print("[MyMod] OnCreatePlayer fired, username=" .. tostring(p:getUsername()))
+    p:getInventory():AddItem("Base.Bandage")
+end
+Events.OnCreatePlayer.Add(onPlayer)</code></pre></div>
+      <p class="kv">验收：进游戏日志有 print；背包多一个绷带；主机/专用服模式同样生效（服务端权威）。</p>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">三条线的推荐顺序是？</p>
+      <button class="opt" data-ok="1">配方（入门）→ 手柄（进阶）→ NPC（硬核）</button>
+      <button class="opt">NPC → 手柄 → 配方</button>
+      <button class="opt">手柄 → 配方 → NPC</button>
+      <div class="exp">配方只要路径对；手柄要懂窗口生命周期；NPC 要读第三方内部 API + 时序 + 幂等。</div>
+    </div>
+
+    <div class="card sum">
+      <h4>小结</h4>
+      <p>实验 A/B/C 都做到「能看见反馈」为止：菜单出现配方、日志出现按键、背包多出物品。反馈闭环后再加复杂度。</p>
+    </div>
+  </section>
+
+  <!-- ════════ s6 ════════ -->
+  <section id="s6">
+    <h2 class="chap" id="s6h" data-num="陆">随堂测验</h2>
+    <p data-reveal>七题自测，覆盖双轨、手柄、NPC、配方四条线。</p>
+
+    <div class="quiz" data-quiz>
+      <p class="q">「让已有东西在某个时机做某事」应该写在哪？</p>
+      <button class="opt" data-ok="1">.lua 事件（Events.XXX.Add）</button>
+      <button class="opt">.txt 的 item 块</button>
+      <button class="opt">mod.info</button>
+      <button class="opt">ItemName.json</button>
+      <div class="exp">双轨口诀：定义新东西走 .txt；让已有东西在时机做某事走 .lua 事件。</div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">手柄模组的 Safety 段必查三件事，不含下列哪项？</p>
+      <button class="opt" data-ok="1">窗口贴图是否加载完成</button>
+      <button class="opt">window 非空</button>
+      <button class="opt">javaObject:isDestroyed() 为 false</button>
+      <button class="opt">必需方法齐全（getClassName/isVisible/setJoypadFocus）</button>
+      <div class="exp">三查是：非空 / 未 destroyed / 必需方法齐全，并整段包在 pcall 里。贴图是否加载完成不是检查项。</div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">Compat.known 在 A-Life 里的性质是？</p>
+      <button class="opt" data-ok="1">纯数据表，不是 API</button>
+      <button class="opt">唯一官方注册器</button>
+      <button class="opt">语音注册接口</button>
+      <button class="opt">依赖注入器</button>
+      <div class="exp">四个入口里它最容易被误用：Compat.known 只能读，注册必须走 ModuleRegistry.register。</div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">craftRecipe 必须至少包含什么？</p>
+      <button class="opt" data-ok="1">ID + Tags（至少一个工作台标签）+ inputs</button>
+      <button class="opt">ID + outputs + time</button>
+      <button class="opt">Tags + outputs + Icon</button>
+      <button class="opt">ID + SkillRequired + xpAward</button>
+      <div class="exp">必填概念只有三项：craftRecipe ID、Tags（至少一个工作台标签如 AnySurfaceCraft）、inputs；其余可选。</div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">A-Life 扩展中「服务端权威 + 客户端兜底」靠什么保证不重复发放？</p>
+      <button class="opt" data-ok="1">幂等（idempotent）</button>
+      <button class="opt">随机数去重</button>
+      <button class="opt">客户端同意后服务端才执行</button>
+      <button class="opt">每次 OnCreatePlayer 都发一次</button>
+      <div class="exp">OnCreatePlayer 三模式都由服务端处理，客户端 request 兜底，服务端幂等保证不重复（Bootstrap.lua 注释 + Grant.lua 幂等键）。</div>
+    </div>
+
+    <div class="card sum">
+      <h4>小结</h4>
+      <p>七题覆盖双轨判定、Safety 三查、四入口性质、配方必填、幂等设计。答错回看对应章节即可。</p>
+    </div>
+  </section>
+
+  <!-- ════════ s7 ════════ -->
+  <section id="s7">
+    <h2 class="chap" id="s7h" data-num="柒">小结与待验证</h2>
+    <p data-reveal>脚本玩法模组 = 双轨结构 + 三条实战线。三条线的共同点：都是「改行为」，都不需要新建美术资源，
+    因此是投入产出比最高的一类模组。</p>
+
+    <div class="card sum">
+      <h4>一页带走</h4>
+      <p class="kv">
+        双轨：<b>.txt</b>（media/scripts/ 任意层级定义）+ <b>.lua</b>（client/server/shared 挂事件）<br>
+        手柄：5 文件骨架 + 8 按钮映射 + 三查窗口安全；建造摆放受 <b>ISBuildIsoEntity</b> 限制<br>
+        NPC：4 入口 + 2 红线 + 时序轮询（90s/5 次/2s）+ 服务端权威幂等<br>
+        配方：craftRecipe ID + Tags + inputs；-fluid 绑定上一条 item；IsEmpty 与灌装互斥
+      </p>
+    </div>
+
+    <h3>待验证清单</h3>
+    <div class="card">
+      <p class="kv">
+        ① 除 A-Life 文档列的 4 个入口外是否存在隐藏 API——口径来自 <span class="inline-code">alife-extension-api.md</span>（v1.3.15 实测），未审计全量源码。<br>
+        ② 手柄对建造类以外的其他 Java 窗口（如交易/载具面板）的 Lua 可达范围——本次只实证了建造界面不可达。<br>
+        ③ <span class="inline-code">flags[ItemCount]</span> 之外其他 flags 的完整语义（<span class="inline-code">mode:keep</span> 之外的 mode 取值）——craft-recipe-study 未覆盖。
+      </p>
+    </div>
+  </section>
+
+  <footer>PZ 模组教程站 · 脚本玩法页 · 事实来源：research/series-mods.md（脚本玩法节 + 真人样本模组解剖）</footer>
+</main>
+</div>
+<script src="assets/app.js"></script>
+<script>
+/* 配方字段表单生成器 demo */
+(function () {
+  var ids = ["f-id", "f-tags", "f-cat", "f-act", "f-time", "f-skill", "f-xp", "f-in1", "f-in2", "f-fluid", "f-out"];
+  var out = document.getElementById("gen-out");
+
+  function v(id) { var el = document.getElementById(id); return el ? el.value.trim() : ""; }
+
+  function build() {
+    var id = v("f-id") || "MyRecipe";
+    var lines = [];
+    lines.push("module MyMod");
+    lines.push("{");
+    lines.push("    craftRecipe " + id);
+    lines.push("    {");
+    lines.push("        time = " + (v("f-time") || "100") + ",");
+    lines.push("        timedAction = " + (v("f-act") || "InHandCraft") + ",");
+    lines.push("        Tags = " + (v("f-tags") || "AnySurfaceCraft") + ",");
+    if (v("f-cat")) lines.push("        category = " + v("f-cat") + ",");
+    if (v("f-skill")) lines.push("        SkillRequired = " + v("f-skill") + ",");
+    if (v("f-xp")) lines.push("        xpAward = " + v("f-xp") + ",");
+    lines.push("        inputs");
+    lines.push("        {");
+    if (v("f-in1")) lines.push("            item 1 [" + v("f-in1") + "],");
+    if (v("f-fluid")) {
+      lines.push("            -fluid 0.5 [" + v("f-fluid") + "],   -- 绑定上一条 item 行，勿调换顺序");
+    } else if (v("f-in2")) {
+      lines.push("            item 1 [" + v("f-in2") + "],");
+    }
+    lines.push("        }");
+    lines.push("        outputs");
+    lines.push("        {");
+    lines.push("            item 1 " + (v("f-out") || "Base.Stick") + ",");
+    lines.push("        }");
+    lines.push("    }");
+    lines.push("}");
+    out.textContent = lines.join("\n");
+  }
+
+  ids.forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) { el.addEventListener("input", build); el.addEventListener("change", build); }
+  });
+  build();
+})();
+</script>
+</body>
+</html>

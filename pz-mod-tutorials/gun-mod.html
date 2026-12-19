@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>枪械模组 · 从改一把枪到造一把枪</title>
+<link rel="stylesheet" href="assets/style.css">
+<style>
+/* 枪械页少量补充：树浏览器 + 滑块 demo，保持中国色 */
+.gun-demo { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+@media (max-width: 760px) { .gun-demo { grid-template-columns: 1fr; } }
+.tree-pane { font: 13px/2 "SF Mono", Menlo, monospace; }
+.tree-pane .node { cursor: pointer; padding: 1px 6px; border-radius: 3px; transition: background .15s; }
+.tree-pane .node:hover { background: rgba(230,180,34,.18); }
+.tree-pane .node.active { background: rgba(228,63,45,.16); color: var(--zhu); }
+.tree-pane .dir { color: var(--dai); font-weight: 700; }
+.tree-pane .file { color: var(--ink); }
+.tree-pane .desc { color: var(--muted); }
+.slider-row { display: flex; align-items: center; gap: 12px; margin: 10px 0; }
+.slider-row label { min-width: 120px; font-size: 13px; color: var(--muted); }
+.slider-row input[type=range] { flex: 1; accent-color: var(--zhu); }
+.slider-row .val { font: 13px "SF Mono", Menlo, monospace; color: var(--zhu); min-width: 48px; text-align: right; }
+.slider-row select { flex: 1; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font: 13px "SF Mono", Menlo, monospace; background: #fffdf6; }
+</style>
+<script>window.PAGE_TERMS = {
+  "FMOD bank": "FMOD 音频库文件，B42 枪械音效打包在 media/sound/banks/ 下的 .bank 文件里，模组一般不直接碰它。",
+  "MagazineType": "弹匣类型字段，引用 normal.txt 里定义的弹匣 item，如 Base.556Clip。",
+  "RecoilDelay": "后坐力延迟字段，数字越大后坐力越慢越重（AssaultRifle 实测 15）。",
+  "ZombieBuddy": "Java 模组加载器，B42 的 Java 模组靠它 patch 注入，不是裸 jar。",
+  "texturepack": "贴图包目录，PZ 把大量图标打包成 .pack 私有格式，模组一般放散装 PNG 覆盖。",
+  "UI2.pack": "B42 主贴图包，枪械物品图标（Item_ 前缀）打包在这里，脚本写 Icon 名不带前缀。",
+  "sounds_firearm": "枪械音效注册脚本目录，scripts/generated/sounds/weapons/sounds_firearm_<枪名>.txt。",
+  "ClipSize": "弹匣容量字段，手枪特有，与 MaxAmmo 并存（Pistol 实测 15）。"
+};</script>
+<script src="assets/terms.js"></script>
+</head>
+<body>
+
+<div class="progress"></div>
+
+<header class="topbar">
+  <a class="backlink" href="index.html">← 返回系列总览</a>
+  <span class="sp"></span>
+  <a class="brand" href="gun-mod.html">枪械模组 · <b>旗舰教程</b></a>
+  <button class="sound-toggle" title="静音开关">♪</button>
+</header>
+
+<div class="wrap">
+
+<nav class="toc">
+  <h3>目 录</h3>
+  <a href="#s1">课程地图</a>
+  <a href="#s2">模组解剖</a>
+  <a href="#s3">物品图标</a>
+  <a href="#s4">世界贴图</a>
+  <a href="#s5">音效</a>
+  <a href="#s6">脚本改枪</a>
+  <a href="#s7">Java 新增枪</a>
+  <a href="#s8">测试调试</a>
+  <a href="#s9">排错</a>
+  <a href="#s10">工坊上传</a>
+  <a href="#verify">附 · 待验证清单</a>
+</nav>
+
+<main class="content">
+
+<section id="s1">
+  <h2 class="chap" data-num="壹">课程地图</h2>
+  <p class="lead" data-reveal>本章导读 + 前置准备。读完这章你该知道：枪械模组改的是什么、游戏目录在哪、本地怎么放模组。</p>
+
+  <h3>本章导读</h3>
+  <p data-reveal>枪械模组分两条路线：<span class="term" data-term="override">覆盖</span>法（脚本改数值，入门）和 Java 法（新增完全自定义枪，硬核）。本教程主线走覆盖法，Java 作为选修章 s7。</p>
+  <p data-reveal>全部事实来自本机 B42.21 零售版与已安装工坊模组的实证检查，证据路径逐条标注。调研没覆盖的点标「待验证」，文末汇总。</p>
+
+  <h3>前置准备</h3>
+  <ul data-reveal>
+    <li><strong>游戏目录</strong>：<code class="inline-code">$PZ</code> = <code class="inline-code">~/Library/Application Support/Steam/steamapps/common/ProjectZomboid/Project Zomboid.app/Contents/Java</code>（macOS 路径）</li>
+    <li><strong>本地模组目录</strong>：<code class="inline-code">~/Zomboid/mods/</code>（游戏直接加载的开发态）</li>
+    <li><strong>文本编辑器</strong>：任意能编辑 UTF-8 文本的工具（VS Code / 文本编辑 / nano 均可）</li>
+    <li><strong>图片工具</strong>：sips（macOS 自带）查 PNG 尺寸；图片编辑器做贴图</li>
+  </ul>
+
+  <div class="tip" data-reveal>
+    <strong>关键路径缩写</strong>：教程中 <code class="inline-code">PZ</code> = 游戏 Java 目录，<code class="inline-code">media</code> = <code class="inline-code">$PZ/media</code>。原版根简称 <code class="inline-code">MEDIA</code> 同义。
+  </div>
+
+  <div class="card sum" data-reveal>
+    <h4>小结</h4>
+    <p>枪械模组 = 改 weapon.txt 的 item 块（覆盖法）或写 Java patch（深度法）。环境三件套：游戏目录、~/Zomboid/mods、文本编辑器。</p>
+  </div>
+</section>
+
+<section id="s2">
+  <h2 class="chap" data-num="贰">模组解剖</h2>
+  <p class="lead" data-reveal>工坊物品根 → 上传时选含 workshop.txt 的那层。点击左侧树节点看每层作用。</p>
+
+  <div class="demo" data-reveal>
+    <h4>交互式目录结构浏览器</h4>
+    <p class="d-sub">点击节点高亮，右侧显示作用说明。数据来自本机 B42.21 实证。</p>
+    <div class="gun-demo">
+      <div class="tree-pane">
+        <div class="node dir" data-desc="工坊元数据，只在物品根被读。上传时选含这一层的目录。">📁 &lt;item&gt;/</div>
+        <div class="node file" style="padding-left:18px;" data-desc="工坊元数据文件，只在物品根被读。含 title/description/tags/visibility 等 6 个合法键。">workshop.txt</div>
+        <div class="node file" style="padding-left:18px;" data-desc="工坊预览图：256×256 或 512×512 正方形 PNG，≤1024000 字节。必须真 PNG。">preview.png</div>
+        <div class="node dir" style="padding-left:18px;" data-desc="只有 Contents/ 会被打包上传（getContentFolder() = &lt;item&gt;/Contents）。">Contents/</div>
+        <div class="node dir" style="padding-left:36px;" data-desc="模组 ID 目录，mod.info 的 id= 字段对应。">mods/&lt;ModId&gt;/</div>
+        <div class="node dir" style="padding-left:54px;" data-desc="版本目录，B42 必须有。如 42、42.21、42.19.0。">42.21/</div>
+        <div class="node file" style="padding-left:72px;" data-desc="模组身份证，必填。见下方字段表。">mod.info</div>
+        <div class="node file" style="padding-left:72px;" data-desc="游戏内更新弹窗读这份（在版本目录或 common/）。">Changelog.txt</div>
+        <div class="node file" style="padding-left:72px;" data-desc="模组列表海报，mod.info 的 poster= 指定。">poster.png</div>
+        <div class="node dir" style="padding-left:72px;" data-desc="所有游戏资产：scripts / textures / sound / clothing / maps…">media/</div>
+        <div class="node dir" style="padding-left:54px;" data-desc="跨版本共享（可有可无）。common → 最接近版本。">common/</div>
+      </div>
+      <div class="readout" id="tree-desc">点击左侧节点查看说明。</div>
+    </div>
+  </div>
+
+  <h3>mod.info 字段表</h3>
+  <p data-reveal>实测原文（<code class="inline-code">bin2_b42/Contents/mods/bin2_extension/42.19.0/mod.info</code>，字段全集）：</p>
+
+  <div class="code-block">
+<pre><code>name=bin2扩展
+id=bin2_extension
+poster=poster.png
+versionMin=42.21.0
+description=bin2的扩展模组 - 添加各种便利配方
+tags=QoL;Recipe;Chinese
+author=bin^2
+modversion=1.7.4
+category=content
+require=ZVirusVaccine42BETA</code></pre>
+  </div>
+
+  <table style="width:100%; border-collapse:collapse; margin:18px 0; font-size:14px;">
+    <thead>
+      <tr style="border-bottom:2px solid var(--jin); text-align:left;">
+        <th style="padding:8px 12px;">字段</th>
+        <th style="padding:8px 12px;">作用</th>
+        <th style="padding:8px 12px;">备注</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr style="border-bottom:1px solid var(--line);"><td style="padding:8px 12px;"><code class="inline-code">name</code></td><td style="padding:8px 12px;">模组显示名</td><td style="padding:8px 12px;">游戏内显示</td></tr>
+      <tr style="border-bottom:1px solid var(--line);"><td style="padding:8px 12px;"><code class="inline-code">id</code></td><td style="padding:8px 12px;">唯一 ID</td><td style="padding:8px 12px;">也是 Sandbox 表名前缀</td></tr>
+      <tr style="border-bottom:1px solid var(--line);"><td style="padding:8px 12px;"><code class="inline-code">poster</code></td><td style="padding:8px 12px;">模组列表海报图</td><td style="padding:8px 12px;">相对版本目录</td></tr>
+      <tr style="border-bottom:1px solid var(--line);"><td style="padding:8px 12px;"><code class="inline-code">versionMin</code></td><td style="padding:8px 12px;">最低游戏版本</td><td style="padding:8px 12px;">如 42.21.0</td></tr>
+      <tr style="border-bottom:1px solid var(--line);"><td style="padding:8px 12px;"><code class="inline-code">description</code></td><td style="padding:8px 12px;">描述</td><td style="padding:8px 12px;">可多行，每行写 description=</td></tr>
+      <tr style="border-bottom:1px solid var(--line);"><td style="padding:8px 12px;"><code class="inline-code">tags</code></td><td style="padding:8px 12px;">标签</td><td style="padding:8px 12px;">分号分隔，须在 WorkshopTags.txt 白名单内（31 个）</td></tr>
+      <tr style="border-bottom:1px solid var(--line);"><td style="padding:8px 12px;"><code class="inline-code">author</code></td><td style="padding:8px 12px;">作者</td><td style="padding:8px 12px;"></td></tr>
+      <tr style="border-bottom:1px solid var(--line);"><td style="padding:8px 12px;"><code class="inline-code">modversion</code></td><td style="padding:8px 12px;">模组版本</td><td style="padding:8px 12px;"></td></tr>
+      <tr style="border-bottom:1px solid var(--line);"><td style="padding:8px 12px;"><code class="inline-code">category</code></td><td style="padding:8px 12px;">分类</td><td style="padding:8px 12px;">content / modpack / map 等</td></tr>
+      <tr style="border-bottom:1px solid var(--line);"><td style="padding:8px 12px;"><code class="inline-code">require</code></td><td style="padding:8px 12px;">依赖</td><td style="padding:8px 12px;">逗号分隔；Java 模组加 require=\\ZombieBuddy + ZBVersionMin</td></tr>
+    </tbody>
+  </table>
+
+  <p data-reveal><strong>Java 模组额外字段</strong>（实测 <code class="inline-code">bin2_viewpoint/Contents/mods/ViewpointMac/42.21/mod.info</code>）：</p>
+  <div class="code-block">
+<pre><code>javaJarFile=media/java/client/ViewpointMac.jar
+javaPkgName=viewpointmac
+require=\\ZombieBuddy
+ZBVersionMin=2.3.0</code></pre>
+  </div>
+  <p data-reveal><code class="inline-code">javaJarFile</code> 相对版本目录；<code class="inline-code">media/java/client/</code> = 仅客户端，<code class="inline-code">media/java/server/</code> = 仅服务端，<code class="inline-code">media/java/</code> = 两端都加载。</p>
+
+  <div class="quiz" data-quiz>
+    <p class="q">工坊上传时，workshop.txt 应该放在哪一层？</p>
+    <button class="opt" data-ok="1">物品根（与 preview.png 同层）</button>
+    <button class="opt">Contents/mods/&lt;ModId&gt;/ 版本目录里</button>
+    <button class="opt">common/ 跨版本目录里</button>
+    <div class="exp">游戏只在物品根读 workshop.txt。Contents/mods/&lt;ModId&gt;/ 里再放一份毫无作用。来源：workshop_create.sop.md §1、§9。</div>
+  </div>
+
+  <div class="card sum" data-reveal>
+    <h4>小结</h4>
+    <p>工坊物品根放 workshop.txt + preview.png；Contents/mods/&lt;ModId&gt;/版本目录/ 放 mod.info + media/。只有 Contents/ 被打包上传。Java 模组加 javaJarFile + javaPkgName + require=\\ZombieBuddy。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2 class="chap" data-num="叁">物品图标</h2>
+  <p class="lead" data-reveal>枪械自身图标不在 media/inventory/，而是打包在 <span class="term" data-term="UI2.pack">texturepacks/UI2.pack</span> 里。这是 B42 枪械图标的关键发现。</p>
+
+  <h3>UI2.pack 说明</h3>
+  <p data-reveal>B42 枪械图标打包在 <code class="inline-code">media/texturepacks/UI2.pack</code> 里，命名带 <code class="inline-code">Item_</code> 前缀。脚本里写 <code class="inline-code">Icon = HandGun3</code>（不带前缀），引擎自动加前缀解析。</p>
+  <p data-reveal>来源：<code class="inline-code">scripts/generated/items/weapon.txt</code> 中 <code class="inline-code">item Pistol</code> 块 <code class="inline-code">Icon = HandGun3</code> 与 <code class="inline-code">item DoubleBarrelShotgun</code> 块 <code class="inline-code">Icon = Firearm_DoubleBarrelShotgun</code>。</p>
+
+  <h3>枪械图标名全集</h3>
+  <p data-reveal>weapon.txt 中 SubCategory=Firearm 的 22 个 Icon 名（awk 提取）：</p>
+  <div class="code-block">
+<pre><code>AssaultRifle, AssaultRifle2, Firearm_DoubleBarrelShotgun,
+Firearm_DoubleBarrelShotgun_Sawn, Firearm_JS14Rifle, Firearm_JS3T,
+Firearm_L94Rifle, Firearm_L9Carbine, Firearm_MSRTRifle,
+Firearm_PumpShotgun, Firearm_PumpShotgun_Sawn, Firearm_TrapperCarbine,
+HandGun, HandGun2, HandGun3, Pistol_Toy, Revolver, RevolverLong,
+RevolverShort, Rifle_Toy, RifleHunting</code></pre>
+  </div>
+
+  <h3>模组覆盖方式</h3>
+  <p data-reveal>弹匣/弹药图标在普通模组可放 <code class="inline-code">media/textures/</code> 松散文件（实测 11771 个 .png），如 <code class="inline-code">media/inventory/BerettaClip.png</code>（420B）与 <code class="inline-code">RifleClip.png</code>（361B）即原版弹匣图标。</p>
+  <p data-reveal>给自己的物品/服装加图标就放散装 <code class="inline-code">media/textures/&lt;Icon名&gt;.png</code>，不要去动 .pack。</p>
+
+  <h3>尺寸规格</h3>
+  <p data-reveal>原版普通物品图标 64×64（<code class="inline-code">textures/BeerBottle.png</code>）或 128×128（<code class="inline-code">textures/Book.png</code>）；模组图标实测 32×32（Authentic Z 的 <code class="inline-code">Item_Backpack_BlackAZ.png</code>）。</p>
+  <div class="warn" data-reveal>
+    <strong>待验证</strong>：枪械图标像素尺寸在 pack 内，UI2.pack 是私有打包格式无法直接 sips。教程建议按 128×128 准备，大小未实证。
+  </div>
+
+  <div class="card sum" data-reveal>
+    <h4>小结</h4>
+    <p>枪械图标在 UI2.pack（Item_ 前缀），脚本写 Icon 名不带前缀。模组加图标放散装 media/textures/。尺寸按 128×128 准备（待验证）。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2 class="chap" data-num="肆">世界贴图</h2>
+  <p class="lead" data-reveal>世界里的枪 / 手持枪的贴图，三层结构均在 media/textures/weapons/。</p>
+
+  <h3>三层结构</h3>
+  <div class="code-block">
+<pre><code>weapons/
+├── 1handed/    # 单手近战
+├── 2handed/    # 双手近战
+├── firearm/    # 枪械本体（手持/世界共用）
+└── parts/      # 附件部件（瞄具/激光/消音等）</code></pre>
+  </div>
+
+  <h3>实测尺寸（sips -g pixelWidth）</h3>
+  <table style="width:100%; border-collapse:collapse; margin:18px 0; font-size:14px;">
+    <thead>
+      <tr style="border-bottom:2px solid var(--jin); text-align:left;">
+        <th style="padding:8px 12px;">文件</th>
+        <th style="padding:8px 12px;">尺寸</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr style="border-bottom:1px solid var(--line);"><td style="padding:8px 12px;"><code class="inline-code">firearm/AssaultRifle.png</code></td><td style="padding:8px 12px;">256×128</td></tr>
+      <tr style="border-bottom:1px solid var(--line);"><td style="padding:8px 12px;"><code class="inline-code">firearm/DoubleBarrelShotgun.png</code></td><td style="padding:8px 12px;">256×256</td></tr>
+      <tr style="border-bottom:1px solid var(--line);"><td style="padding:8px 12px;"><code class="inline-code">firearm/Handgun03.png</code></td><td style="padding:8px 12px;">128×128</td></tr>
+      <tr style="border-bottom:1px solid var(--line);"><td style="padding:8px 12px;"><code class="inline-code">firearm/HuntingRifle.png</code></td><td style="padding:8px 12px;">128×128</td></tr>
+      <tr style="border-bottom:1px solid var(--line);"><td style="padding:8px 12px;"><code class="inline-code">firearm/PumpAction_Shotgun.png</code></td><td style="padding:8px 12px;">256×256</td></tr>
+      <tr style="border-bottom:1px solid var(--line);"><td style="padding:8px 12px;"><code class="inline-code">parts/Rifle_Light.png</code></td><td style="padding:8px 12px;">64×64</td></tr>
+      <tr style="border-bottom:1px solid var(--line);"><td style="padding:8px 12px;">工坊模组 <code class="inline-code">firearm/LaserTag_Gun.png</code>（Tikitown）</td><td style="padding:8px 12px;">128×128</td></tr>
+    </tbody>
+  </table>
+
+  <h3>_Light / _Bayonet / _Imp 变体语义</h3>
+  <p data-reveal>实测 <code class="inline-code">scripts/generated/models_items.txt</code>：</p>
+  <ul data-reveal>
+    <li><strong>_Light</strong>（如 <code class="inline-code">Handgun02_Light</code>）：灯/手电附件的贴图——<code class="inline-code">model GunLight { mesh = weapons/parts/Handgun_Light }</code>（models_items.txt:796）</li>
+    <li><strong>_Bayonet</strong>（如 <code class="inline-code">AssaultRifle02_Bayonet</code>）：刺刀附件的网格（mesh），但配套纹理是 <code class="inline-code">_ImpBayonet</code> 变体——<code class="inline-code">model Bayonnet { mesh = weapons/parts/Rifle_Bayonet, texture = weapons/parts/Rifle_ImpBayonet }</code>（models_items.txt:832-835）</li>
+    <li><strong>_ImpBayonet / _ImpLight</strong>：improvised（土制/自制）版本的配件贴图。同一 model 用 <code class="inline-code">texture =</code> 换贴图实现 vanilla vs improvised 视觉差异（models_items.txt:835 与 :5285 两处）</li>
+    <li><strong>_RedDot / _Scope</strong>：红点瞄/瞄准镜变体（<code class="inline-code">Handgun_RedDot</code>、<code class="inline-code">HuntingRifle_Scope</code>）</li>
+  </ul>
+  <p data-reveal>命名规则：基础名 + 可选变体后缀；<code class="inline-code">models_items.txt</code> 的 <code class="inline-code">mesh =</code>（网格）与 <code class="inline-code">texture =</code>（贴图）可以分开指定不同变体名。</p>
+  <p data-reveal>枪械世界模型由 <code class="inline-code">models_X/WorldItems/*.fbx</code> 提供（实测 1627 个文件）；<code class="inline-code">items/items.xml</code>（28 条武器条目）把 <code class="inline-code">m_Model=x:static/items/&lt;名&gt;</code> 绑到世界模型——<code class="inline-code">&lt;m_Texture&gt;items/AssaultRifle&lt;/m_Texture&gt;</code>（items/items.xml:83-84）。</p>
+
+  <div class="card sum" data-reveal>
+    <h4>小结</h4>
+    <p>世界贴图在 media/textures/weapons/firearm/（256×128 或 256×256）。_Light/_Bayonet/_Imp 是附件变体后缀，mesh 与 texture 可分开指定。世界模型走 models_X/WorldItems/*.fbx。</p>
+  </div>
+</section>
+
+<section id="s5">
+  <h2 class="chap" data-num="伍">音效</h2>
+  <p class="lead" data-reveal>B42 枪械音效走 <span class="term" data-term="FMOD bank">FMOD bank</span> + 脚本注册，不在 media/sound/ 松散文件里定义枪械。</p>
+
+  <h3>FMOD bank</h3>
+  <p data-reveal>bank 文件在 <code class="inline-code">media/sound/banks/</code>：<code class="inline-code">ZomboidSound.bank</code>（702.8M）、<code class="inline-code">ZomboidMusic.bank</code>（638.4M）、<code class="inline-code">ZomboidSoundMP.bank</code>（38.1M）、<code class="inline-code">ZomboidSound.strings.bank</code>（214.1K）。</p>
+  <p data-reveal>FMOD 事件路径 <code class="inline-code">Weapon/Firearm/&lt;枪名&gt;/&lt;动作&gt;</code>。</p>
+
+  <h3>注册脚本</h3>
+  <p data-reveal>注册脚本：<code class="inline-code">scripts/generated/sounds/weapons/sounds_firearm_&lt;枪名&gt;.txt</code>（实测 26 个文件）。</p>
+  <div class="code-block">
+<pre><code>module Base
+{
+    sound M9Shoot
+    {
+        category = Item,
+        maxInstancesPerEmitter = 2,
+        clip
+        {
+            event = Weapon/Firearm/M9/Shoot,
+            distanceMax = 1000,
+        }
+    }
+    sound M9InsertAmmo { category = Item, clip { event = Weapon/Firearm/M9/InsertAmmo, } }
+    sound M9EjectAmmo  { ... event = Weapon/Firearm/M9/EjectAmmo ... }
+    sound M9Rack      { ... event = Weapon/Firearm/M9/Rack ... }
+    sound M9Jam       { ... event = Weapon/Firearm/M9/Jam ... }
+    ...
+}</code></pre>
+  </div>
+  <p data-reveal>来源：<code class="inline-code">sounds_firearm_m9.txt</code> 原文。</p>
+
+  <h3>11 个标准音效名</h3>
+  <p data-reveal>weapon.txt 中枪械块引用的标准音效名：</p>
+  <div class="code-block">
+<pre><code>SwingSound          # 开火
+InsertAmmoSound      # 装填
+EjectAmmoSound       # 退弹
+InsertAmmoStartSound / InsertAmmoStopSound
+EjectAmmoStartSound  / EjectAmmoStopSound
+RackSound            # 拉栓
+ClickSound           # 卡榫/故障
+BringToBearSound     # 举枪
+AimReleaseSound
+EquipSound / UnequipSound / BreakSound / DropSound
+ShellFallSound
+AttachSound / DetachSound</code></pre>
+  </div>
+
+  <h3>模组自注册 sound{} 松散文件法</h3>
+  <p data-reveal>模组可自注册 <code class="inline-code">sound Xxx { clip { file = media/sound/xxx.wav } }</code>，无需碰 FMOD bank。证据：<code class="inline-code">scripts/generated/sounds/zombies/sounds_zombie_voice_tutorial.txt</code>（<code class="inline-code">file = media/sound/fzombierand5.wav</code>）与工坊模组 <code class="inline-code">SuVanillaWeaponOverride_HandMade/.../Vanilla_Melee_HandMade_Sound.txt</code>（多个 <code class="inline-code">clip { file = media/sound/HandMadeAxeHit1.wav }</code> 随机播放）+ 同目录 <code class="inline-code">media/sound/*.wav</code>。</p>
+
+  <h3>格式实测</h3>
+  <p data-reveal><code class="inline-code">pistol.wav</code> = PCM 16-bit 44100 Hz stereo；<code class="inline-code">pistol.ogg</code> = Vorbis 44100 Hz；<code class="inline-code">shotgun.wav</code> = mono 44100。⇒ 44100 Hz 采样率、wav/ogg 均可。</p>
+  <div class="warn" data-reveal>
+    <strong>待验证</strong>：模组新加音效是否必须 44100Hz——无强制证据，按原版惯例写。
+  </div>
+
+  <div class="quiz" data-quiz>
+    <p class="q">B42 枪械音效的注册脚本放在哪个路径？</p>
+    <button class="opt" data-ok="1">scripts/generated/sounds/weapons/sounds_firearm_&lt;枪名&gt;.txt</button>
+    <button class="opt">media/sound/weapons/&lt;枪名&gt;.txt</button>
+    <button class="opt">media/sound/banks/&lt;枪名&gt;.bank</button>
+    <div class="exp">注册脚本在 scripts/generated/sounds/weapons/ 下，文件名含枪名。bank 文件在 media/sound/banks/，是打包好的音频库不直接编辑。来源：gun-modding.md §5。</div>
+  </div>
+
+  <div class="card sum" data-reveal>
+    <h4>小结</h4>
+    <p>枪械音效走 FMOD bank + sounds_firearm_*.txt 注册。模组可自注册 sound{} 用 file= 指松散 wav/ogg，无需碰 bank。44100 Hz 采样率按原版惯例（待验证是否强制）。</p>
+  </div>
+</section>
+
+<section id="s6">
+  <h2 class="chap" data-num="陆">脚本改枪</h2>
+  <p class="lead" data-reveal>覆盖法：模组放同名路径的脚本文件，同名 item 块整体覆盖原版块。交互式 demo 改数值实时生成脚本。</p>
+
+  <h3>覆盖原理</h3>
+  <p data-reveal>文件位置：<code class="inline-code">media/scripts/generated/items/weapon.txt</code>（679.8K，409 个 item 块，B42 单文件大脚本）。</p>
+  <p data-reveal>item 脚本按名合并——模组放同名路径的脚本文件，里面的同名 <code class="inline-code">item</code> 块整体覆盖原版块。证据：<code class="inline-code">SuVanillaWeaponOverride/common/media/scripts/Vanilla_Melee/Vanilla_Melee_Items.txt</code> 里写 <code class="inline-code">item Axe { ... }</code>（与原版 weapon.txt 同名），实测生效。</p>
+
+  <h3>关键字段全集</h3>
+  <p data-reveal>实测抄自 weapon.txt：<code class="inline-code">item AssaultRifle</code> @11637、<code class="inline-code">item DoubleBarrelShotgun</code> @11830、<code class="inline-code">item Pistol</code> @12096。</p>
+
+  <div class="demo" data-reveal>
+    <h4>交互式改枪 demo</h4>
+    <p class="d-sub">拖滑块改数值，右侧实时生成可复制的 item 块脚本。字段名照抄调研文档。</p>
+    <div class="gun-demo">
+      <div>
+        <div class="slider-row">
+          <label>MaxDamage</label>
+          <input type="range" id="MaxDamage" min="0.5" max="5" step="0.1" value="1.6">
+          <span class="val" id="MaxDamage-v">1.6</span>
+        </div>
+        <div class="slider-row">
+          <label>MaxAmmo</label>
+          <input type="range" id="MaxAmmo" min="5" max="50" step="1" value="30">
+          <span class="val" id="MaxAmmo-v">30</span>
+        </div>
+        <div class="slider-row">
+          <label>MaxRange</label>
+          <input type="range" id="MaxRange" min="5" max="50" step="0.5" value="30">
+          <span class="val" id="MaxRange-v">30</span>
+        </div>
+        <div class="slider-row">
+          <label>RecoilDelay</label>
+          <input type="range" id="RecoilDelay" min="5" max="30" step="1" value="15">
+          <span class="val" id="RecoilDelay-v">15</span>
+        </div>
+        <div class="slider-row">
+          <label>Reloadtime</label>
+          <input type="range" id="Reloadtime" min="10" max="60" step="1" value="25">
+          <span class="val" id="Reloadtime-v">25</span>
+        </div>
+        <div class="slider-row">
+          <label>FireMode</label>
+          <select id="FireMode">
+            <option value="Auto">Auto</option>
+            <option value="Single">Single</option>
+            <option value="Semi">Semi</option>
+          </select>
+        </div>
+        <div class="slider-row">
+          <label>MagazineType</label>
+          <select id="MagazineType">
+            <option value="Base.556Clip">Base.556Clip</option>
+            <option value="Base.9mmClip">Base.9mmClip</option>
+            <option value="Base.308Clip">Base.308Clip</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <div class="readout" id="item-gen">item AssaultRifle
+{
+    DisplayCategory = Weapon,
+    ItemType = base:weapon,
+    Weight = 4.0,
+    Icon = AssaultRifle,
+    AmmoType = base:bullets_556,
+    AttachmentType = Rifle,
+    MaxDamage = 1.6,
+    MaxAmmo = 30,
+    MaxRange = 30.0,
+    RecoilDelay = 15,
+    Reloadtime = 25,
+    FireMode = Auto,
+    MagazineType = Base.556Clip,
+    SubCategory = Firearm,
+    Tags = base:hasmetal;base:firearm,
+}</div>
+      </div>
+    </div>
+  </div>
+
+  <h3>完整示例代码块</h3>
+  <p data-reveal>AssaultRifle 块字段照抄（节选关键字段）：</p>
+  <div class="code-block">
+<pre><code>item AssaultRifle
+{
+    DisplayCategory = Weapon,          ItemType = base:weapon,
+    Weight = 4.0,                      Icon = AssaultRifle,
+    AimingPerkCritModifier = 6,        AimingPerkHitChanceModifier = 4,
+    AimingPerkMinAngleModifier = 0.01, AimingPerkRangeModifier = 0,
+    Aimingtime = 40,
+    AmmoBox = Base.556Box,             AmmoType = base:bullets_556,
+    AttachmentType = Rifle,            chamberRoundType = LoadChamberM16,
+    ConditionLowerChanceOneIn = 200,   ConditionMax = 10,
+    CritDmgMultiplier = 4.0,            CriticalChance = 20.0,
+    DoorDamage = 5,                     FireMode = Auto,
+    FireModePossibilities = Auto/Single,CyclicRateMultiplier = 1.0,
+    HitChance = 50,                     HitSound = BulletImpact,
+    IdleAnim = Idle_Weapon2,            ImpactSound = null,
+    IsAimedFirearm = true,              JamGunChance = 1,
+    KnockBackOnNoDeath = true,          KnockdownMod = 4.0,
+    MagazineType = Base.556Clip,        MaxAmmo = 30,
+    MaxDamage = 1.6,                    MaxHitcount = 2,
+    MaxRange = 30.0,                    MinSightRange = 2,
+    MaxSightRange = 10.0,               MetalValue = 45.0,
+    MinAngle = 0.965,                   MinDamage = 1.0,
+    MinRange = 0.61,                    MinimumSwingtime = 0.5,
+    ModelWeaponPart = TritiumSights IronSight scope2 scope2,
+    MultipleHitConditionAffected = false,
+    MuzzleFlashModelKey = muzzle_flash_assault_rifle,
+    NPCSoundBoost = 1.5,                 PiercingBullets = true,
+    Projectilecount = 1,                 PushBackMod = 0.3,
+    Ranged = true,                       RecoilDelay = 15,
+    Reloadtime = 25,                     RequiresEquippedBothHands = true,
+    RunAnim = Run_Weapon2,               SoundGain = 2.0,
+    SoundRadius = 150,                   SoundVolume = 35,
+    SplatBloodOnNoDeath = true,          SplatNumber = 3, SplatSize = 3,
+    StopPower = 2.0,                     SubCategory = Firearm,
+    SwingAmountBeforeImpact = 0.0,       SwingAnim = Rifle, Swingtime = 0.5,
+    ToHitModifier = 1.5,                  TwoHandWeapon = true,
+    UseEndurance = false,
+    WeaponReloadType = boltaction,
+    WeaponSprite = AssaultRifle,
+    Tags = base:hasmetal;base:firearm,
+    SwingSound = M16Shoot,
+    InsertAmmoSound = M16InsertAmmo,     EjectAmmoSound = M16EjectAmmo,
+    RackSound = M16Rack,                 ClickSound = M16Jam,
+    BringToBearSound = M16BringToBear,   AimReleaseSound = M16AimRelease,
+}</code></pre>
+  </div>
+
+  <h3>霰弹枪特有字段</h3>
+  <p data-reveal><code class="inline-code">item DoubleBarrelShotgun</code> 实测：<code class="inline-code">HaveChamber = false</code>、<code class="inline-code">needtobeclosedoncereload = true</code>、<code class="inline-code">InsertAllBulletsReload = true</code>、<code class="inline-code">RackAfterShoot = false</code>、<code class="inline-code">ProjectileSpread = 0.6</code>、<code class="inline-code">ProjectileWeightCenter = 1.0</code>、<code class="inline-code">Projectilecount = 9</code>、<code class="inline-code">AngleFalloff = true</code>、<code class="inline-code">RangeFalloff = true</code>、<code class="inline-code">AimingMod = 2.0</code>、<code class="inline-code">IsAimedHandWeapon = true</code>、<code class="inline-code">CriticalChance = 70.0</code>、<code class="inline-code">MaxHitcount = 9</code>、<code class="inline-code">StopPower = 40.0</code>、<code class="inline-code">KnockdownMod = 8.0</code>。</p>
+
+  <h3>手枪特有字段</h3>
+  <p data-reveal><code class="inline-code">item Pistol</code> 实测：<code class="inline-code">ClipSize = 15</code>（与 MaxAmmo 并存）、<code class="inline-code">AttachmentType = Holster</code>、<code class="inline-code">chamberRoundType = LoadChamberHandgun</code>。</p>
+
+  <h3>弹药与弹匣 item</h3>
+  <p data-reveal>弹药类型由 <code class="inline-code">AmmoType = base:&lt;弹药ID&gt;</code> 字符串绑定；原版弹药 ID 全集（weapon.txt grep）：<code class="inline-code">bullets_3030, bullets_308, bullets_357, bullets_38, bullets_44, bullets_45, bullets_556, bullets_9mm, cap_gun_cap, shotgun_shells</code>。</p>
+  <p data-reveal>弹匣 item（normal.txt:13785 <code class="inline-code">item 556Clip</code>）：<code class="inline-code">Icon = m16clip, AmmoType = base:bullets_556, GunType = Base.AssaultRifle, MaxAmmo = 30, StaticModel = GunMagazine, WorldStaticModel = gun_magazine_new</code>。</p>
+  <p data-reveal>⇒ 改枪数值只需覆盖 weapon.txt 的 item 块；新增弹药类型需要同时定义 normal.txt 里的弹药/弹匣 item。</p>
+
+  <div class="quiz" data-quiz>
+    <p class="q">覆盖 weapon.txt 里的枪械数值，模组里放同名文件的同名 item 块会怎样？</p>
+    <button class="opt" data-ok="1">整体覆盖原版块</button>
+    <button class="opt">字段逐个合并，只覆盖写了的字段</button>
+    <button class="opt">报错，两个 item 块冲突</button>
+    <div class="exp">item 脚本按名合并——同名 item 块整体覆盖原版块。来源：SuVanillaWeaponOverride 的 Vanilla_Melee_Items.txt 实测生效。</div>
+  </div>
+
+  <div class="card sum" data-reveal>
+    <h4>小结</h4>
+    <p>覆盖法：模组放 media/scripts/generated/items/weapon.txt 同名文件，同名 item 块整体覆盖。改数值只需覆盖字段；新增弹药需同时定义 normal.txt 弹匣 item。霰弹枪/手枪各有特有字段。</p>
+  </div>
+</section>
+
+<section id="s7">
+  <h2 class="chap" data-num="柒">Java 新增枪</h2>
+  <p class="lead" data-reveal>Java 路线 = ZombieBuddy 加载器 + 模组 jar，不是裸 jar。难度评估：建议教程主线走脚本路线，Java 作为选修。</p>
+
+  <h3>架构</h3>
+  <p data-reveal>B42 的 Java 模组 = <span class="term" data-term="ZombieBuddy">ZombieBuddy</span> 加载器 + 模组 jar。</p>
+  <ul data-reveal>
+    <li>游戏 jar：<code class="inline-code">$PZ/projectzomboid.jar</code>（编译 classpath 用它）</li>
+    <li>加载器 jar：<code class="inline-code">$PZ/ZombieBuddy.jar</code>（27.2MB，含 Patch.class 与 Patch$OnEnter 等注解类）</li>
+    <li>模组 jar 位置：<code class="inline-code">Contents/mods/&lt;ModId&gt;/&lt;版本目录&gt;/media/java/client/&lt;ModId&gt;.jar</code>（实测 ViewpointMac.jar、ZBWorkshopUploadFix.jar）</li>
+    <li>mod.info 声明 <code class="inline-code">javaJarFile</code> + <code class="inline-code">javaPkgName</code> + <code class="inline-code">require=\\ZombieBuddy</code> + <code class="inline-code">ZBVersionMin</code></li>
+  </ul>
+
+  <h3>编译命令（实测）</h3>
+  <div class="code-block">
+<pre><code>$JDK25/javac -nowarn -cp "$PZ/projectzomboid.jar" -d out Probe.java</code></pre>
+  </div>
+  <p data-reveal>来源：<code class="inline-code">docs/research/lwjgl-gl43-address-table-and-zombiebuddy.md</code>。javac 对内部类可见性挑，需逐文件编译或 ASM 生成字节码。</p>
+
+  <h3>新增一把完全自定义枪需要什么（Java 侧）</h3>
+  <ol data-reveal>
+    <li><code class="inline-code">projectzomboid.jar</code> classpath 编译</li>
+    <li>item 注册仍走脚本（weapon.txt 覆盖或 Lua），Java 只负责引擎级行为（弹道、穿透、抑制器、装填逻辑）</li>
+    <li>资产三件套：<code class="inline-code">media/textures/weapons/firearm/&lt;名&gt;.png</code>、<code class="inline-code">media/models_X/WorldItems/&lt;名&gt;.fbx</code>、<code class="inline-code">media/textures/Item_&lt;名&gt;.png</code></li>
+    <li>音效：<code class="inline-code">media/sound/&lt;名&gt;.wav</code> + sound 脚本注册</li>
+    <li>弹药：normal.txt 定义弹药/弹匣 item</li>
+  </ol>
+  <p data-reveal>证据：<code class="inline-code">SuVanillaWeaponOverride</code> 的 Lua 侧 <code class="inline-code">VanillaFirearmsMagType.lua</code>、<code class="inline-code">VanillaSuppressor.lua</code>、<code class="inline-code">VanillaWeaponPenetration.lua</code> + <code class="inline-code">models_X/FireMuzzle/*.fbx</code>——该枪械大模组走的是纯 Lua+资产路线，没写 Java。</p>
+
+  <h3>难度评估</h3>
+  <p data-reveal>Java 路线的门槛 = ZombieBuddy patch 机制 + javac 可见性坑 + 反编译依赖；纯脚本路线（item 覆盖 + Lua + 资产）可达成「自定义枪」的全部游戏内功能（SuVanillaWeaponOverride 为证）。</p>
+  <div class="tip" data-reveal>
+    <strong>建议</strong>：教程主线走脚本路线，Java 作为「深度改枪」选修章。
+  </div>
+
+  <div class="card sum" data-reveal>
+    <h4>小结</h4>
+    <p>Java 路线 = ZombieBuddy + 模组 jar，mod.info 加 javaJarFile/javaPkgName/require=\\ZombieBuddy。门槛高，javac 可见性坑多。纯脚本路线可达成自定义枪全部功能，Java 选修。</p>
+  </div>
+</section>
+
+<section id="s8">
+  <h2 class="chap" data-num="捌">测试调试</h2>
+  <p class="lead" data-reveal>本地加载 + 调试模式 + 日志判读。模组放对地方，console.txt 看报错。</p>
+
+  <h3>本地加载</h3>
+  <div class="code-block">
+<pre><code>~/Zomboid/mods/&lt;ModId&gt;/&lt;版本目录&gt;/media/...     # 直接放模组
+~/Zomboid/mods/default.txt                       # 启用清单</code></pre>
+  </div>
+  <p data-reveal>default.txt 格式（实测原文）：<code class="inline-code">VERSION = 1, mods { mod = ZombieBuddy, mod = zdk, ... }</code>。</p>
+  <p data-reveal>也可软链：<code class="inline-code">ln -sfn "$PWD/&lt;item&gt;/Contents/mods/&lt;ModId&gt;" ~/Zomboid/mods/&lt;ModId&gt;</code>（证据：workshop_create.sop.md §8 步骤 8）。</p>
+  <p data-reveal>游戏内 Mods 菜单启用；Java 模组还要在 ZombieBuddy 弹窗里允许加载。</p>
+
+  <h3>调试模式</h3>
+  <p data-reveal>Steam → PZ → 属性 → 启动选项加 <code class="inline-code">-debug</code>。Lua 侧判据 <code class="inline-code">getCore():getDebug()</code>。</p>
+  <p data-reveal>调试控制台入口：游戏内右键装备栏物品 → Debug Menu → Dev 标签页（<code class="inline-code">media/lua/client/ISUI/ISEquippedItem.lua:452</code>、<code class="inline-code">media/lua/client/DebugUIs/DebugMenu/ISDebugMenu.lua:85</code>）。Dev 页含 Animation Viewer / Attachment Editor / Texture Viewer / Lua Debugger 等。</p>
+
+  <h3>日志</h3>
+  <ul data-reveal>
+    <li><code class="inline-code">~/Zomboid/console.txt</code>（169.6K）：模组加载与 Lua 报错都在这。实测样例：<code class="inline-code">LOG : Lua f:0&gt; [ZombieBuddy] ZombieBuddy.getVersion() = 2.3.4</code>、<code class="inline-code">WARN : Lua f:0&gt; mod PZOptimizationChinese calls getFileReader at .../42/media/lua/client/PZOptimizationChinese.lua:3270; use getModStorage():reader(name) instead</code></li>
+    <li><code class="inline-code">~/Zomboid/Logs/logs_&lt;日期&gt;/&lt;日期&gt;_DebugLog.txt</code>（141.2K）：系统规格、fmod 初始化、ERROR/WARN 全量记录</li>
+  </ul>
+  <p data-reveal>Lua 语法自检（提交前）：<code class="inline-code">scripts/lua_syntax_check.sh &lt;具体路径&gt;</code>（用游戏自带 Lua 编译器）。</p>
+
+  <div class="quiz" data-quiz>
+    <p class="q">本地测试模组放在 ~/Zomboid/mods/ 下的正确路径是？</p>
+    <button class="opt" data-ok="1">~/Zomboid/mods/&lt;ModId&gt;/&lt;版本目录&gt;/media/...</button>
+    <button class="opt">~/Zomboid/mods/&lt;ModId&gt;/media/...（无版本目录）</button>
+    <button class="opt">~/Zomboid/mods/&lt;版本目录&gt;/media/...（无 ModId）</button>
+    <div class="exp">B42 必须有版本目录。路径 = ~/Zomboid/mods/&lt;ModId&gt;/&lt;版本目录&gt;/media/...。default.txt 里写 mod = &lt;ModId&gt; 启用。来源：gun-modding.md §8。</div>
+  </div>
+
+  <div class="card sum" data-reveal>
+    <h4>小结</h4>
+    <p>本地放 ~/Zomboid/mods/&lt;ModId&gt;/&lt;版本目录&gt;/media/，default.txt 启用。-debug 启动开控制台。console.txt 看 Lua 报错，DebugLog.txt 看全量 ERROR/WARN。</p>
+  </div>
+</section>
+
+<section id="s9">
+  <h2 class="chap" data-num="玖">排错</h2>
+  <p class="lead" data-reveal>调研里的坑列表，每条真实踩过。上传前对照检查。</p>
+
+  <div class="card" data-reveal>
+    <h3>坑 1：工坊上传只打包 Contents/</h3>
+    <p>文件放在物品根的 workshop.txt 之外的层不会到玩家手里；Contents/mods/&lt;ModId&gt;/ 里再放一份 workshop.txt 也毫无作用（游戏只在物品根读）。证据：workshop_create.sop.md §1、§9。</p>
+  </div>
+
+  <div class="card" data-reveal>
+    <h3>坑 2：workshop.txt 的 description 分隔符</h3>
+    <p>分隔符是单个 <code class="inline-code">\n</code>：想要空行就多写一行空的 <code class="inline-code">description=</code>；正文里出现字面量 <code class="inline-code">description=</code> 会被 replace 删掉；整行必须带 <code class="inline-code">description=</code> 前缀否则被忽略；含游戏追加的 Workshop ID/Mod ID 行后超 8000 字节 → Steam 回 EResultInvalidParam（上传 result=8）。证据：workshop_create.sop.md §3.5/§9。</p>
+  </div>
+
+  <div class="card" data-reveal>
+    <h3>坑 3：preview.png 硬规则</h3>
+    <p>正方形、边长只能 256 或 512（1024 实测被判 PreviewDimensions）、必须真 PNG、≤1024000 字节。证据：workshop_create.sop.md §7 表格（来自 SteamWorkshopItem.validatePreviewImage 反汇编）。</p>
+  </div>
+
+  <div class="card" data-reveal>
+    <h3>坑 4：依赖声明两处</h3>
+    <p>workshop.txt 的 required=/dependencies= 不被解析（只有 6 个合法键），必需物品只能在工坊页面手工设置；mod.info 的 require= 才是游戏内依赖。证据：workshop_create.sop.md §3.6、§9。</p>
+  </div>
+
+  <div class="card" data-reveal>
+    <h3>坑 5：本地探针/staging 必须走软链</h3>
+    <p>直接拿仓库路径喂 SteamWorkshopItem 会抛 IllegalArgumentException: Invalid prefix found；~/Zomboid/Workshop/&lt;item&gt; 软链是安全的（Files.isDirectory 不带 NOFOLLOW_LINKS）。证据：workshop_create.sop.md §8 步骤 8、§9。</p>
+  </div>
+
+  <div class="card" data-reveal>
+    <h3>坑 6：Lua 脚本读文件用 getModStorage():reader(name)</h3>
+    <p>而不是 getFileReader（console.txt 实测 WARN）；非 -debug 模式下部分调试输出被静默丢弃。拿错 staging 路径时探针不报错只打印空字段。</p>
+  </div>
+
+  <div class="card sum" data-reveal>
+    <h4>小结</h4>
+    <p>六大坑：只打包 Contents/、description 分隔符、preview 硬规则、依赖两处声明、staging 走软链、Lua 用 getModStorage():reader。上传前逐条对照。</p>
+  </div>
+</section>
+
+<section id="s10">
+  <h2 class="chap" data-num="拾">工坊上传</h2>
+  <p class="lead" data-reveal>只打包 Contents/、preview 256/512 PNG、依赖手设。全文见 workshop_create.sop.md。</p>
+
+  <h3>上传流程（要点）</h3>
+  <ol data-reveal>
+    <li>建骨架（§1）→ 写 mod.info（§2）→ 写 media/ → 版本目录 Changelog.txt → 物品根 changelog.txt → workshop.txt（首次不写 id=、visibility=private）</li>
+    <li>生成 preview.png（256²）+ poster.png（512²）</li>
+    <li>本机自检：readWorkshopTxt=true 且 validatePreviewImage=OK（探针在 bin2_workshop_upload_fix/tools/）</li>
+    <li>软链 staging + 本地加载验证（§8）</li>
+    <li>游戏内 Mods 启用 → Workshop 上传向导选 ~/Zomboid/Workshop/&lt;item&gt; 层 → 走完向导（macOS/Linux 若报 error requesting Steam to update the item，装 bin2_workshop_upload_fix）</li>
+    <li>成功判据：向导日志 success + Steam logs/workshop_log.txt 有 update 记录 + 工坊页面体积非 0</li>
+    <li>向导把 id= 写回 workshop.txt → 提交仓库；手工设置工坊页面「必需物品」（每物品一次）；稳定后改 visibility=public</li>
+  </ol>
+
+  <h3>preview.png 规格</h3>
+  <div class="code-block">
+<pre><code># 正方形，边长 256 或 512
+# 必须真 PNG
+# ≤ 1024000 字节
+sips -g pixelWidth preview.png   # 验证尺寸</code></pre>
+  </div>
+
+  <h3>依赖手设</h3>
+  <p data-reveal>workshop.txt 的 required=/dependencies= 不被解析，必需物品只能在工坊页面手工设置。mod.info 的 require= 才是游戏内依赖。</p>
+
+  <div class="quiz" data-quiz>
+    <p class="q">工坊上传时，只打包哪个目录？</p>
+    <button class="opt" data-ok="1">Contents/</button>
+    <button class="opt">整个物品根（含 workshop.txt）</button>
+    <button class="opt">Contents/mods/&lt;ModId&gt;/&lt;版本目录&gt;/</button>
+    <div class="exp">只有 Contents/ 会被打包上传（getContentFolder() = &lt;item&gt;/Contents）。workshop.txt 在物品根，不打包进 Contents。来源：workshop_create.sop.md §1。</div>
+  </div>
+
+  <div class="card sum" data-reveal>
+    <h4>小结</h4>
+    <p>上传流程：骨架 → mod.info → media → preview → 软链 staging → 向导上传 → 依赖手设。只打包 Contents/，preview 256/512 PNG，依赖在工坊页面手工设。全文见 workshop_create.sop.md。</p>
+  </div>
+</section>
+
+<section id="verify">
+  <h2 class="chap" data-num="附">待验证清单</h2>
+  <p class="lead" data-reveal>以下条目本次调研未找到直接证据，教程中标注「待验证」，禁止当事实使用。</p>
+
+  <div class="card" data-reveal>
+    <table style="width:100%; border-collapse:collapse; font-size:14px;">
+      <thead>
+        <tr style="border-bottom:2px solid var(--jin); text-align:left;">
+          <th style="padding:8px 12px;">#</th>
+          <th style="padding:8px 12px;">问题</th>
+          <th style="padding:8px 12px;">状态</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="border-bottom:1px solid var(--line);"><td style="padding:8px 12px;">1</td><td style="padding:8px 12px;">枪械物品图标（UI2.pack 内 Item_*）的像素尺寸</td><td style="padding:8px 12px;">pack 私有格式无法 sips；建议按 128×128 准备</td></tr>
+        <tr style="border-bottom:1px solid var(--line);"><td style="padding:8px 12px;">2</td><td style="padding:8px 12px;">模组新增枪械图标放 media/textures/Item_&lt;名&gt;.png 能否被引擎解析</td><td style="padding:8px 12px;">松散图标大量存在，但 Icon 名→pack 解析规则未反编译确认</td></tr>
+        <tr style="border-bottom:1px solid var(--line);"><td style="padding:8px 12px;">3</td><td style="padding:8px 12px;">_Light/_Bayonet/_Imp* 变体是否还有其他语义</td><td style="padding:8px 12px;">仅从 models_items.txt 的 mesh/texture 绑定推断</td></tr>
+        <tr style="border-bottom:1px solid var(--line);"><td style="padding:8px 12px;">4</td><td style="padding:8px 12px;">模组 sound 块用 file= 注册的自定义枪械音效是否 100% 等效 FMOD event</td><td style="padding:8px 12px;">file= 路径实测可用；3D 属性差异未验证</td></tr>
+        <tr style="border-bottom:1px solid var(--line);"><td style="padding:8px 12px;">5</td><td style="padding:8px 12px;">WeaponReloadType 的全部合法取值</td><td style="padding:8px 12px;">实测有 boltaction、handgun、doublebarrelshotgun；全集未枚举</td></tr>
+        <tr style="border-bottom:1px solid var(--line);"><td style="padding:8px 12px;">6</td><td style="padding:8px 12px;">Java 路线新增「完全自定义枪」的最小可行 patch 清单</td><td style="padding:8px 12px;">本机无此类模组；SuVanillaWeaponOverride 走纯 Lua</td></tr>
+        <tr style="border-bottom:1px solid var(--line);"><td style="padding:8px 12px;">7</td><td style="padding:8px 12px;">新弹药类型是否必须同时改 AmmoType 绑定与 normal.txt 弹药 item</td><td style="padding:8px 12px;">normal.txt 与 weapon.txt 一一对应，但「新增」路径未实测</td></tr>
+        <tr style="border-bottom:1px solid var(--line);"><td style="padding:8px 12px;">8</td><td style="padding:8px 12px;">B42.21 之后 weapon.txt 是否仍单文件</td><td style="padding:8px 12px;">本机 B42.21 实测单文件 679.8K；官方后续版本未跟踪</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card sum" data-reveal>
+    <h4>小结</h4>
+    <p>8 条待验证：图标尺寸、松散图标解析、变体语义、file= 等效性、WeaponReloadType 全集、Java patch 清单、新增弹药路径、weapon.txt 是否仍单文件。写教程时标注「待验证」，禁止当事实。</p>
+  </div>
+</section>
+
+<footer>
+  枪械模组 · 从改一把枪到造一把枪 ｜ 全部事实来自本机 B42.21 零售版与已安装工坊模组实证检查 ｜ <a href="index.html" style="color:var(--zhu);">← 返回系列总览</a>
+</footer>
+
+</main>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+/* 树浏览器交互 + 滑块 demo —— 仅本页用，不污染 app.js */
+(function () {
+  "use strict";
+  /* 树浏览器 */
+  var nodes = document.querySelectorAll(".tree-pane .node");
+  var desc = document.getElementById("tree-desc");
+  nodes.forEach(function (n) {
+    n.addEventListener("click", function () {
+      nodes.forEach(function (x) { x.classList.remove("active"); });
+      n.classList.add("active");
+      desc.textContent = n.getAttribute("data-desc") || "点击左侧节点查看说明。";
+    });
+  });
+
+  /* 滑块 demo —— 实时生成 item 块 */
+  var fields = ["MaxDamage", "MaxAmmo", "MaxRange", "RecoilDelay", "Reloadtime", "FireMode", "MagazineType"];
+  var gen = document.getElementById("item-gen");
+  function fmt(v, f) {
+    if (f === "MaxDamage" || f === "MaxRange") return Number(v).toFixed(1);
+    return v;
+  }
+  function update() {
+    var lines = [
+      "item AssaultRifle",
+      "{",
+      "    DisplayCategory = Weapon,",
+      "    ItemType = base:weapon,",
+      "    Weight = 4.0,",
+      "    Icon = AssaultRifle,",
+      "    AmmoType = base:bullets_556,",
+      "    AttachmentType = Rifle,",
+    ];
+    fields.forEach(function (f) {
+      var el = document.getElementById(f);
+      if (!el) return;
+      var v = el.value;
+      var shown = (f === "MaxDamage" || f === "MaxRange") ? Number(v).toFixed(1) : v;
+      lines.push("    " + f + " = " + shown + ",");
+    });
+    lines.push("    SubCategory = Firearm,");
+    lines.push("    Tags = base:hasmetal;base:firearm,");
+    lines.push("}");
+    gen.textContent = lines.join("\n");
+  }
+  fields.forEach(function (f) {
+    var el = document.getElementById(f);
+    if (!el) return;
+    var v = document.getElementById(f + "-v");
+    if (v) {
+      el.addEventListener("input", function () { v.textContent = fmt(el.value, f); });
+      el.addEventListener("change", update);
+    }
+    if (el.tagName === "SELECT") el.addEventListener("change", update);
+  });
+  update();
+})();
+</script>
+</body>
+</html>

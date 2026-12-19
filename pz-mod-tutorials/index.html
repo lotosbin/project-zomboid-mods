@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>僵尸毁灭工程 · 模组制作课</title>
+<link rel="stylesheet" href="assets/style.css">
+<script>window.PAGE_TERMS = {
+  "B42": "Build 42，PZ 当前大版本，脚本化（.txt 物品定义）+ Lua 事件的双层结构，模组都要注明目标版本。",
+  "OSM": "OpenStreetMap，开放街景地图数据，地图模组导入真实地理数据的来源。",
+  "J' PZ MAP STUDIO": "Mac 上唯一开箱即用的 PZ 地图编辑器（Python 应用），支持 OSM 导入与本地 HTTP API 自动化。"
+};</script>
+<script src="assets/terms.js"></script>
+</head>
+<body>
+
+<div class="progress"></div>
+
+<header class="topbar">
+  <a class="brand" href="index.html">僵尸毁灭工程 · <b>模组制作课</b></a>
+  <span class="sp"></span>
+  <button class="sound-toggle" title="静音开关">♪</button>
+</header>
+
+<div class="wrap">
+
+<nav class="toc">
+  <h3>目 录</h3>
+  <a href="#s1">课程导览</a>
+  <a href="#s2">六类模组</a>
+  <a href="#s3">学习路径</a>
+  <a href="#s4">已有资源</a>
+</nav>
+
+<main class="content">
+
+<section id="s1" class="hero" data-reveal>
+  <h1>僵尸毁灭工程 · 模组制作课</h1>
+  <div class="seal">枪械 · 服装 · 物品 · 地图 · 脚本 · 载具</div>
+  <p class="lead" style="margin-top:28px; max-width:560px; margin-left:auto; margin-right:auto;">
+    从解剖一把原版枪到上传 Steam 工坊，本系列带你走完 PZ 模组制作的完整路径——
+    所有路径、字段、尺寸均来自本机 B42 零售版与已安装工坊模组的实证检查。
+  </p>
+</section>
+
+<section id="s2">
+  <h2 class="chap" data-num="壹">六类模组</h2>
+  <p class="lead" data-reveal>PZ 模组按内容分六大类，难度从入门到硬核递进。每类一篇旗舰教程，先看卡片选方向。</p>
+
+  <div class="course">
+    <a href="gun-mod.html" data-reveal>
+      <span class="no">01</span>
+      <h3>枪械模组</h3>
+      <p>从 weapon.txt 覆盖改数值，到 Java 路线造完全自定义枪。旗舰教程，最完整。</p>
+      <span class="lv">进阶</span>
+    </a>
+    <a href="clothes.html" data-reveal>
+      <span class="no">02</span>
+      <h3>服装模组</h3>
+      <p>三层结构：物品脚本 + 服装 XML + 贴图。复用原版骨骼套件，15 分钟染一件新夹克。</p>
+      <span class="lv">入门</span>
+    </a>
+    <a href="items.html" data-reveal>
+      <span class="no">03</span>
+      <h3>物品 · 近战 · 家具</h3>
+      <p>item 脚本与 entity 家具的最小可行步骤。从绷带到建造件，覆盖三类日常物品。</p>
+      <span class="lv">入门</span>
+    </a>
+    <a href="map.html" data-reveal>
+      <span class="no">04</span>
+      <h3>地图模组</h3>
+      <p>J' PZ MAP STUDIO + OSM 数据，Bryson City 实战。99 cell 真实小镇已上工坊。</p>
+      <span class="lv">硬核</span>
+    </a>
+    <a href="scripting.html" data-reveal>
+      <span class="no">05</span>
+      <h3>脚本玩法</h3>
+      <p>controller 手柄支持 / NPC 扩展 / craftRecipe 配方三类玩法模组。</p>
+      <span class="lv">进阶</span>
+    </a>
+    <a href="../guides/pz-vehicle-tutorial.html" data-reveal>
+      <span class="no">06</span>
+      <h3>载具模组</h3>
+      <p>vehicle / wheel / area / sound / part 脚本全字段，从脚本到实机上路。</p>
+      <span class="lv">硬核</span>
+    </a>
+  </div>
+
+  <div class="card sum" data-reveal>
+    <h4>小结</h4>
+    <p>六类模组共享同一底座：<span class="term" data-term="mod.info">mod.info</span> 身份证 + <span class="term" data-term="override">覆盖</span> 手法 + <span class="term" data-term="workshop">工坊</span> 分发。枪械篇最完整，适合当主线读；其余按兴趣选读。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2 class="chap" data-num="贰">学习路径</h2>
+  <p class="lead" data-reveal>五步走完从零到上传工坊。前面四步在枪械教程里逐章展开，第五步全站通用。</p>
+
+  <div class="path" data-reveal>
+    <div class="step"><b>装环境</b><span>游戏目录 + ~/Zomboid/mods + 文本编辑器</span></div>
+    <div class="step"><b>解剖模组</b><span>读 mod.info 与目录结构</span></div>
+    <div class="step"><b>改资源</b><span>贴图 / 音效 / 模型</span></div>
+    <div class="step"><b>改脚本</b><span>item 覆盖 / Lua / Java</span></div>
+    <div class="step"><b>上传工坊</b><span>Contents 打包 + preview</span></div>
+  </div>
+
+  <div class="tip" data-reveal>
+    <strong>建议路径</strong>：先读枪械 s1–s3（环境 + 解剖 + 改资源），再按兴趣跳到服装 / 物品 / 地图 / 脚本，最后回枪械 s10 走上传流程。
+  </div>
+</section>
+
+<section id="s4">
+  <h2 class="chap" data-num="叁">已有资源</h2>
+  <p class="lead" data-reveal>本仓库沉淀的真实模组与文档，可直接照抄结构。</p>
+
+  <div class="grid2">
+    <div class="card" data-reveal>
+      <h3>工坊上传 SOP</h3>
+      <p>649 行完整流程：骨架 → mod.info → media → preview → 软链 staging → 上传向导 → 依赖手设。</p>
+      <p><a href="../workshop_create.sop.md" style="color:var(--zhu);">workshop_create.sop.md →</a></p>
+    </div>
+    <div class="card" data-reveal>
+      <h3>汉化指南</h3>
+      <p>Translate JSON 路径 + 键名规则 + patch 模组结构。给原版模组加中文名的标准流程。</p>
+      <p><a href="../guides/mod-translation-guide.md" style="color:var(--zhu);">mod-translation-guide.md →</a></p>
+    </div>
+    <div class="card" data-reveal>
+      <h3>载具教程</h3>
+      <p>vehicle / wheel / area / sound / part 脚本全字段，坐标与语法对照原版验证。</p>
+      <p><a href="../guides/pz-vehicle-tutorial.html" style="color:var(--zhu);">pz-vehicle-tutorial.html →</a></p>
+    </div>
+    <div class="card" data-reveal>
+      <h3>本仓库 bin2_* 真实模组</h3>
+      <p>bin2_b42 / bin2_viewpoint / bin2_tikitown / bin2_lingering_voices_cn 等十余个已发布模组，结构可直接照抄。</p>
+      <p><a href="../README.md" style="color:var(--zhu);">README.md →</a></p>
+    </div>
+  </div>
+
+  <div class="card sum" data-reveal>
+    <h4>小结</h4>
+    <p>工坊 SOP 是上传必读；汉化指南是翻译必读；载具教程是载具必读；仓库 README 是找真实样本的总入口。</p>
+  </div>
+</section>
+
+<footer>
+  僵尸毁灭工程 · 模组制作课 ｜ 全部事实来自本机 B42 零售版与已安装工坊模组实证检查 ｜ <span class="term" data-term="42">Build 42</span>
+</footer>
+
+</main>
+</div>
+
+<script src="assets/app.js"></script>
+</body>
+</html>

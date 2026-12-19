@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>物品 · 近战 · 家具模组 · PZ 模组教程</title>
+<link rel="stylesheet" href="assets/style.css">
+<script>
+window.PAGE_TERMS = {
+  "normal.txt": "原版物品脚本之一（MEDIA/scripts/generated/items/normal.txt），ItemType = base:normal 的普通物品都写在这里；模组则放 media/scripts/ 任意 .txt。",
+  "ItemType": "物品类型字段，决定这件东西走哪套逻辑：base:normal / base:weapon / base:moveable / base:clothing 等，B42 约定小写。",
+  "entity": "B42 家具的定义方式：写在 scripts/generated/entities/furniture/*.txt，用 component（UiConfig/SpriteConfig/CraftRecipe）描述摆放、朝向与配方。",
+  "xuiSkin": "家具构建菜单的显示层脚本（scripts/entities/furniture/<名>_xuiSkin.txt），定义 entityStyle 的 DisplayName 与 Icon。",
+  "moveable": "可拾取物品类型：ItemType = base:moveable + WorldObjectSprite = <tileset row>，让「捡起来的家具」成为背包物品。",
+  "WorldObjectSprite": "moveable 物品在世界里的贴图来源：tileset 的 row 名（如 rugs_animals_88）。",
+  "DisplayCategory": "物品在背包/制作菜单里的分类（如 Material、ToolWeapon、Clothing）。",
+  "IconsForTexture": "武器类物品的多图标字段，用分号分隔（如 Crowbar;Crowbar_Forged）。",
+  "ConditionLowerChanceOneIn": "耐久掉落概率的分母：数值越大越耐用（Crowbar 为 70）。",
+  "MaxHitcount": "一次挥击最多命中几个目标（Crowbar 为 3）。",
+  "ItemName.json": "显示名翻译文件 media/lua/shared/Translate/<语言>/ItemName.json，键为 Base.<物品名>；B42 物品脚本里不写 DisplayName。",
+  "PZPK": ".pack 贴图包的自定义格式（非 zip，unzip 读不出），原版一部分图标打在里面，模组不要去动它。",
+  "tileset": "瓦片图集，家具与地面物件的贴图来源；SpriteConfig 的 face W/N/E/S 里写 row = <tileset>_<编号>。"
+};
+</script>
+<script src="assets/terms.js"></script>
+</head>
+<body>
+<div class="progress"></div>
+<header class="topbar">
+  <a class="brand" href="index.html">PZ 模组<b>教程</b></a>
+  <span class="sp"></span>
+  <a class="backlink" href="index.html">← 返回系列总览</a>
+  <button class="sound-toggle" title="音效开关">♪</button>
+</header>
+<div class="wrap">
+<nav class="toc">
+  <h3>物品 · 近战 · 家具</h3>
+  <a href="#s1">壹 · 图标路径与尺寸</a>
+  <a href="#s2">贰 · 新增普通物品</a>
+  <a href="#s3">叁 · 近战武器</a>
+  <a href="#s4">肆 · 家具三件套</a>
+  <a href="#s5">伍 · 显示名汉化</a>
+  <a href="#s6">陆 · 随堂测验</a>
+  <a href="#s7">柒 · 小结</a>
+  <a href="#s8">捌 · 待验证清单</a>
+</nav>
+<main class="content">
+  <h1 class="chap-title">物品 · 近战 · 家具</h1>
+  <p class="subtitle">图标 → normal.txt → weapon.txt → entity 三件套　｜　难度：入门 ~ 进阶</p>
+
+  <p class="lead">
+    这是最容易上手的一类模组：一个 item 块 + 一张 PNG 图标 + 一行中文名，就能让新东西出现在背包里。
+    往上走是近战武器（数值手感），再往上是家具（entity + xuiSkin + moveable 三件套，要读 tileset）。
+  </p>
+  <p class="lead" style="font-size:13.5px;color:var(--muted)">
+    路径约定：<span class="inline-code">MEDIA</span> = 原版 media 根
+    <span class="inline-code">…/Project Zomboid.app/Contents/Java/media</span>；模组放 <span class="inline-code">~/Zomboid/mods/&lt;名&gt;/42/media/</span>。
+  </p>
+
+  <!-- ════════ s1 图标 ════════ -->
+  <section id="s1">
+    <h2 class="chap" data-num="壹">物品图标：路径与尺寸</h2>
+    <div data-reveal>
+      <p>物品脚本里的 <span class="inline-code">Icon = &lt;名&gt;</span> 对应 <strong><span class="inline-code">media/textures/&lt;名&gt;.png</span></strong>（散装 PNG）。
+      模组自己的 <span class="inline-code">media/textures/</span> 目录同样生效——这是给物品加图标的标准做法。</p>
+    </div>
+    <table style="width:100%;border-collapse:collapse;margin:18px 0;font-size:14px">
+      <thead>
+        <tr style="border-bottom:2px solid var(--ink)">
+          <th style="text-align:left;padding:8px 10px">图标样本</th>
+          <th style="text-align:left;padding:8px 10px">实测尺寸</th>
+          <th style="text-align:left;padding:8px 10px">证据</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="border-bottom:1px solid var(--line)">
+          <td style="padding:8px 10px"><span class="inline-code">textures/BeerCan.png</span>（原版散装）</td>
+          <td style="padding:8px 10px"><strong>64×64</strong></td>
+          <td style="padding:8px 10px">sips 实测</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--line);background:#fbf8f0">
+          <td style="padding:8px 10px"><span class="inline-code">textures/Branch.png</span>（原版散装）</td>
+          <td style="padding:8px 10px"><strong>128×128</strong></td>
+          <td style="padding:8px 10px">sips 实测</td>
+        </tr>
+        <tr>
+          <td style="padding:8px 10px"><span class="inline-code">bin2_blocky_alpaca/.../textures/CDBlockyHoof_96.png</span>（模组自带）</td>
+          <td style="padding:8px 10px"><strong>96×96</strong>（命名带 <span class="inline-code">_96</span> 后缀）</td>
+          <td style="padding:8px 10px">sips 实测</td>
+        </tr>
+      </tbody>
+    </table>
+    <div data-reveal>
+      <p>结论：<strong>64 / 96 / 128 三种尺寸在真实文件里并存</strong>，原版 <span class="inline-code">MEDIA/textures/</span> 下共 412 个散装 PNG。
+      新手直接照抄一个原版图标的尺寸即可。</p>
+    </div>
+
+    <h3>散装 PNG vs .pack 贴图包</h3>
+    <div data-reveal>
+      <p>并非所有 Icon 都能找到同名散装 PNG：<span class="inline-code">Icon = JacketSuitTux</span> 在 MEDIA 下 find 全盘 0 命中，
+      而该字符串出现在 <span class="inline-code">MEDIA/texturepacks/UI2.pack</span> 内——一部分图标被打进了
+      <span class="term" data-term="PZPK">.pack</span> 贴图包（自定义 PZPK 格式，非 zip，<span class="inline-code">file</span> 报 data，<span class="inline-code">unzip -l</span> 无法读）。</p>
+    </div>
+    <div class="warn">
+      <strong>只放散装 PNG，别动 .pack。</strong> 给自己物品加图标 = <span class="inline-code">media/textures/&lt;Icon名&gt;.png</span>。
+      坑：Icon 名找不到贴图时，背包里是空白/默认图标，<em>不报错</em>。
+    </div>
+
+    <div class="card sum">
+      <h4>小结</h4>
+      <p><span class="inline-code">Icon = 名</span> → <span class="inline-code">media/textures/名.png</span>，64/96/128 皆可，缺图不报错只显示空白。</p>
+    </div>
+  </section>
+
+  <!-- ════════ s2 normal.txt ════════ -->
+  <section id="s2">
+    <h2 class="chap" data-num="贰">新增普通物品（normal.txt 字段）</h2>
+    <div data-reveal>
+      <p>原版按 <span class="term" data-term="ItemType">ItemType</span> 把物品拆成 15 个分类大脚本，放在
+      <span class="inline-code">MEDIA/scripts/generated/items/</span>：</p>
+    </div>
+    <div class="code-block"><pre><code>alarmclock.txt   animal.txt        container.txt    drainable.txt   food.txt
+key.txt          literature.txt    map.txt          moveable.txt    normal.txt
+radio.txt        weapon.txt        weaponpart.txt   clothing.txt    alarmclockclothing.txt</code></pre></div>
+    <p style="font-size:13px;color:var(--muted)">来源：<span class="inline-code">ls MEDIA/scripts/generated/items</span>。</p>
+    <div data-reveal>
+      <p>模组不用照这个分类：<span class="inline-code">media/scripts/</span> 下<strong>任意层级、任意文件名</strong>的 .txt 都会被加载
+      （真实模组样本：<span class="inline-code">scripts/recipes_SuBuffPotionLab.txt</span>、<span class="inline-code">scripts/recipes/bin2_Recipes.txt</span>）。</p>
+    </div>
+
+    <h3>真实样本：TirePiece（字段全集）</h3>
+    <div class="code-block"><pre><code>item TirePiece
+{
+    DisplayCategory = Material,
+    Weight = 3.0,
+    ItemType = base:normal,
+    Icon = Tire_Quarter,            // = media/textures/Tire_Quarter.png
+    StaticModel = TirePiece,        // 3D 静态模型（世界/手持）
+    WorldStaticModel = TirePiece,
+    Tags = base:isfirefuel,
+    FireFuelRatio = 0.25,
+    Researchablerecipes = MakeTireForearmArmor;MakeTireShinArmor,
+}
+</code></pre></div>
+    <p style="font-size:13px;color:var(--muted)">来源：原版 <span class="inline-code">MEDIA/scripts/generated/items/normal.txt:60-80</span>。</p>
+    <div data-reveal>
+      <p>字段逐条对照：</p>
+      <ul>
+        <li><span class="term" data-term="DisplayCategory">DisplayCategory</span>：背包/菜单分类（Material、ToolWeapon、Clothing…）。</li>
+        <li><span class="inline-code">Weight</span>：重量（3.0）。</li>
+        <li><span class="inline-code">ItemType = base:normal</span>：<strong>小写</strong>（B42 约定）。</li>
+        <li><span class="inline-code">Icon</span>：图标名 → <span class="inline-code">media/textures/&lt;名&gt;.png</span>。</li>
+        <li><span class="inline-code">StaticModel</span> / <span class="inline-code">WorldStaticModel</span>：手持与世界里的 3D 静态模型。</li>
+        <li><span class="inline-code">Tags</span>：行为标签，如 <span class="inline-code">base:isfirefuel</span>（可作燃料）。</li>
+        <li><span class="inline-code">FireFuelRatio</span>：燃料效率（配合 isfirefuel）。</li>
+        <li><span class="inline-code">Researchablerecipes</span>：研究后解锁的配方，分号分隔。</li>
+      </ul>
+      <p><strong>最小字段集</strong>（从样本归纳）：<span class="inline-code">ItemType</span> + <span class="inline-code">DisplayCategory</span> + <span class="inline-code">Weight</span> + <span class="inline-code">Icon</span>。
+      <em>引擎是否有默认值兜底未验证，见捌章</em>——按这四项写最稳。</p>
+    </div>
+
+    <h3>normal.txt 字段表单生成器</h3>
+    <div data-reveal>
+      <p>填下面几项，直接生成可复制的 item 脚本 + 对应的中文名 JSON。注意：<strong>脚本里没有 DisplayName</strong>，名字走翻译文件（伍章）。</p>
+    </div>
+    <div class="demo" id="gen-demo">
+      <h4>字段表单生成器</h4>
+      <p class="d-sub">改任意一项，下方脚本实时更新；复制后放进 <span class="inline-code">media/scripts/my_items.txt</span>。</p>
+      <div class="field"><label>物品名（item ID）</label><input type="text" id="f-name" value="BandageArmy"></div>
+      <div class="field"><label>DisplayCategory</label><input type="text" id="f-cat" value="Medical"></div>
+      <div class="field"><label>Weight</label><input type="text" id="f-weight" value="0.1"></div>
+      <div class="field"><label>Icon</label><input type="text" id="f-icon" value="BandageArmy"></div>
+      <div class="field"><label>中文显示名</label><input type="text" id="f-cn" value="军用绷带"></div>
+      <div class="field"><label>Tags（可空）</label><input type="text" id="f-tags" value=""></div>
+      <div class="readout" id="gen-out"></div>
+    </div>
+
+    <h3>15 分钟最小实验</h3>
+    <div data-reveal>
+      <p>目标：新增「军用绷带」，能捡起、能显示中文名。</p>
+      <ol>
+        <li>写 <span class="inline-code">media/scripts/my_items.txt</span>：一个 <span class="inline-code">ItemType = base:normal</span> 的 item（用上面生成器）。</li>
+        <li>图标：复制 <span class="inline-code">MEDIA/textures/Bandage.png</span> 到你 mod 的 <span class="inline-code">media/textures/BandageArmy.png</span>。</li>
+        <li>名字：<span class="inline-code">media/lua/shared/Translate/CN/ItemName.json</span> 写 <span class="inline-code">"Base.BandageArmy": "军用绷带"</span>。</li>
+        <li>验收：Debug 物品列表出现该物品、图标正常、名字中文。</li>
+      </ol>
+    </div>
+
+    <div class="card sum">
+      <h4>小结</h4>
+      <p>普通物品 = 四字段起步（ItemType / DisplayCategory / Weight / Icon）+ 一张散装 PNG + 一行 ItemName.json。难度<strong>入门</strong>。</p>
+    </div>
+  </section>
+
+  <!-- ════════ s3 weapon ════════ -->
+  <section id="s3">
+    <h2 class="chap" data-num="叁">近战武器（weapon.txt）</h2>
+    <div data-reveal>
+      <p>近战就是 <span class="inline-code">ItemType = base:weapon</span>——<strong>不是枪才叫 weapon</strong>，枪械教程覆盖的只是远程分支。
+      下面是原版 <span class="inline-code">Crowbar</span> 的完整块，手感数值全在这里：</p>
+    </div>
+    <div class="code-block"><pre><code>item Crowbar
+{
+    DisplayCategory = ToolWeapon,
+    ItemType = base:weapon,
+    Weight = 2.0,
+    IconsForTexture = Crowbar;Crowbar_Forged,
+    AttachmentType = BigBlade,
+    BaseSpeed = 1.0,
+    Categories = base:blunt,              // 伤害类型
+    ConditionLowerChanceOneIn = 70,       // 耐久掉落概率分母
+    ConditionMax = 15,
+    CritDmgMultiplier = 2.5,
+    CriticalChance = 20.0,
+    DoorDamage = 8,
+    HitAngleMod = -30.0,
+    KnockBackOnNoDeath = true,
+    KnockdownMod = 0.0,
+    MaxDamage = 1.15, MinDamage = 0.6,
+    MaxHitcount = 3,                      // 一次最多打几个
+    MaxRange = 1.25, MinRange = 0.61,
+    MetalValue = 150.0,
+    MinAngle = 0.75,
+    MinimumSwingtime = 3.0,
+    PushBackMod = 0.5,
+}
+</code></pre></div>
+    <p style="font-size:13px;color:var(--muted)">来源：原版 <span class="inline-code">MEDIA/scripts/generated/items/weapon.txt:8309+</span>（Crowbar 块）。</p>
+    <div data-reveal>
+      <p>决定手感的六个关键数值：</p>
+      <ul>
+        <li><span class="term" data-term="MaxHitcount">MaxHitcount</span>：一次挥击最多命中几个目标（Crowbar = 3）。</li>
+        <li><span class="inline-code">MaxRange / MinRange</span>：攻击距离区间（1.25 / 0.61）。</li>
+        <li><span class="inline-code">MinDamage / MaxDamage</span>：伤害区间（0.6 / 1.15）。</li>
+        <li><span class="inline-code">ConditionMax</span> / <span class="term" data-term="ConditionLowerChanceOneIn">ConditionLowerChanceOneIn</span>：耐久上限与掉落概率分母（15 / 70）。</li>
+        <li><span class="inline-code">Categories</span>：伤害类型（<span class="inline-code">base:blunt</span>）。</li>
+        <li><span class="inline-code">BaseSpeed</span> / <span class="inline-code">MinimumSwingtime</span>：挥击速度与最短挥击时间（1.0 / 3.0）。</li>
+      </ul>
+      <p>图标：武器类走 <span class="term" data-term="IconsForTexture">IconsForTexture</span>，可给多个图标（<span class="inline-code">Crowbar;Crowbar_Forged</span>）；
+      普通写法仍是 <span class="inline-code">Icon = &lt;名&gt;</span> → <span class="inline-code">media/textures/&lt;名&gt;.png</span>。</p>
+    </div>
+    <div class="tip">
+      <strong>最小可行步骤</strong>：复制原版一个 weapon 块改数值 + 图标；注意 <span class="inline-code">Categories</span>、<span class="inline-code">MaxHitcount</span>、<span class="inline-code">ConditionMax</span> 决定手感。
+      难度：<strong>入门</strong>（数值调试进阶）。耐久/伤害字段名 B42 有改动（如 <span class="inline-code">ConditionLowerChanceOneIn</span>），别照 B41 的老名字抄。
+    </div>
+
+    <div class="card sum">
+      <h4>小结</h4>
+      <p>近战 = <span class="inline-code">base:weapon</span> + 一组手感数值。照抄 Crowbar 再改六项关键数值，是最快路径。</p>
+    </div>
+  </section>
+
+  <!-- ════════ s4 家具 ════════ -->
+  <section id="s4">
+    <h2 class="chap" data-num="肆">家具三件套：entity + xuiSkin + moveable</h2>
+    <div data-reveal>
+      <p>B42 家具<strong>不是 item 脚本</strong>，而是 <span class="term" data-term="entity">entity</span>（可建造、可拆），
+      定义在 <span class="inline-code">MEDIA/scripts/generated/entities/furniture/*.txt</span>。一件家具要三份文件配合：</p>
+    </div>
+    <table style="width:100%;border-collapse:collapse;margin:18px 0;font-size:14px">
+      <thead>
+        <tr style="border-bottom:2px solid var(--ink)">
+          <th style="text-align:left;padding:8px 10px">件</th>
+          <th style="text-align:left;padding:8px 10px">位置</th>
+          <th style="text-align:left;padding:8px 10px">职责</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="border-bottom:1px solid var(--line)">
+          <td style="padding:8px 10px">① entity 脚本</td>
+          <td style="padding:8px 10px"><span class="inline-code">scripts/generated/entities/furniture/entity_*.txt</span></td>
+          <td style="padding:8px 10px">摆放/朝向（SpriteConfig face W/N/E/S）+ 建造配方（CraftRecipe）</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--line);background:#fbf8f0">
+          <td style="padding:8px 10px">② <span class="term" data-term="xuiSkin">xuiSkin</span></td>
+          <td style="padding:8px 10px"><span class="inline-code">scripts/entities/furniture/&lt;名&gt;_xuiSkin.txt</span></td>
+          <td style="padding:8px 10px">构建菜单里的显示名与图标</td>
+        </tr>
+        <tr>
+          <td style="padding:8px 10px">③ <span class="term" data-term="moveable">moveable</span> item</td>
+          <td style="padding:8px 10px"><span class="inline-code">scripts/generated/items/moveable.txt</span>（393 个 item）</td>
+          <td style="padding:8px 10px">「捡起来」的那一面：背包物品形态</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>① entity 脚本（真实样本：木吧台 Lvl1）</h3>
+    <div class="code-block"><pre><code>module Base
+{
+    entity Wood_BarElement_Lvl1
+    {
+        component UiConfig
+        {
+            xuiSkin = default,
+            entityStyle = ES_Wood_BarElement_Lvl1,
+            uiEnabled = false,
+        }
+        component SpriteConfig
+        {
+            canBePadlocked = true,
+            face W { layer { row = carpentry_02_35, } }   // 四个朝向各一个 tileset sprite row
+            face N { layer { row = carpentry_02_37, } }
+            face E { layer { row = carpentry_02_39, } }
+            face S { layer { row = carpentry_02_33, } }
+        }
+        component CraftRecipe
+        {
+            OnAddToMenu = woodenBarElementLvl1Test,
+            timedAction = BuildWoodenStructureMedium,
+            time = 50,
+            SkillRequired = Woodwork:3,
+            xpAward = Woodwork:30,
+            category = Furniture,
+            Tags = Carpentry;Furniture,
+            Tooltip = Tooltip_craft_barElementDesc,
+            inputs
+            {
+                item 1 tags[base:hammer] mode:keep flags[Prop1;MayDegradeVeryLight],
+                item 4 [Base.Plank],
+                item 4 [Base.Nails],
+            }
+        }
+    }
+}
+</code></pre></div>
+    <p style="font-size:13px;color:var(--muted)">来源：原版 <span class="inline-code">MEDIA/scripts/generated/entities/furniture/entity_carpentry_barelement_lvl1.txt</span> 全文。</p>
+    <div data-reveal>
+      <ul>
+        <li><strong>UiConfig</strong>：把 entity 接到某个 <span class="term" data-term="xuiSkin">xuiSkin</span> 的 <span class="inline-code">entityStyle</span> 上；<span class="inline-code">uiEnabled = false</span> 表示没有交互 UI。</li>
+        <li><strong>SpriteConfig</strong>：四个朝向各写一个 <span class="term" data-term="tileset">tileset</span> row（如 <span class="inline-code">carpentry_02_35</span>）。<strong>少写一个朝向，该方向显示异常；row 写错 → 花屏/错 tile。</strong></li>
+        <li><strong>CraftRecipe</strong>：建造配方——技能要求、时间、xp、分类与 <span class="inline-code">inputs</span>（工具用 <span class="inline-code">tags[base:hammer] mode:keep</span> 保留工具）。</li>
+      </ul>
+    </div>
+
+    <h3>② xuiSkin（菜单名与图标）</h3>
+    <div class="code-block"><pre><code>module Base
+{
+    xuiSkin default
+    {
+        entity ES_Wood_BarElement_Lvl1
+        {
+            LuaWindowClass = ISEntityWindow,
+            DisplayName = Wood Bar Element (Shoddy),
+            Icon = Build_WoodCounter,
+        }
+    }
+}
+</code></pre></div>
+    <p style="font-size:13px;color:var(--muted)">来源：原版 <span class="inline-code">MEDIA/scripts/entities/furniture/entity_carpentry_barelement_lvl1_xuiSkin.txt</span> 全文。</p>
+
+    <h3>③ moveable item（可拾取形态）</h3>
+    <div class="code-block"><pre><code>item CalfLeather_Angus_Fur_Tan
+{
+    DisplayCategory = Material,
+    ItemType = base:moveable,
+    WorldObjectSprite = rugs_animals_88,
+    Weight = 1.0,
+    Icon = LeatherHide_CowBlack,
+    WorldStaticModel = Leather_Black_Small,
+    Tags = base:leatherfurtannedsmall,
+}
+</code></pre></div>
+    <p style="font-size:13px;color:var(--muted)">来源：原版 <span class="inline-code">MEDIA/scripts/generated/items/moveable.txt:3-12</span>；该文件共 393 个 item。</p>
+    <div data-reveal>
+      <p>关键字段：<span class="inline-code">ItemType = base:moveable</span> + <span class="term" data-term="WorldObjectSprite">WorldObjectSprite</span> = <span class="inline-code">&lt;tileset row&gt;</span>。
+      <em>「捡起一个 entity 是否生成对应 moveable item」未验证，见捌章。</em></p>
+    </div>
+
+    <div class="tip">
+      <strong>最小可行步骤</strong>：复制一个 <span class="inline-code">entity_*.txt</span> 改 <span class="inline-code">row</span>（tileset 行号来自 tileset 图）、
+      改 <span class="inline-code">CraftRecipe.inputs</span>，再改对应 <span class="inline-code">_xuiSkin.txt</span> 的 DisplayName / Icon。
+      工具：文本编辑器；tileset 需要 TileZed 或直接查 <span class="inline-code">MEDIA/tile_definitions</span> + tileset 图（<em>工具链未验证，见捌章</em>）。
+      难度：<strong>进阶</strong>。
+    </div>
+    <div class="warn">
+      相关运行时 API（Lua 侧操作 Cell / Building / IsoObject）见仓库已有文档 <span class="inline-code">docs/cell-building-api.md</span>。
+      另外 B42 建造有硬限制：<span class="inline-code">ISBuildIsoEntity</span> 是 Java 类，未向 Lua 暴露 API——放置/旋转/移动建筑必须用鼠标。
+    </div>
+
+    <div class="card sum">
+      <h4>小结</h4>
+      <p>家具 = entity（朝向 + 配方）+ xuiSkin（菜单名/图标）+ moveable item（可拾取）。四个朝向的 row 必须写全。</p>
+    </div>
+  </section>
+
+  <!-- ════════ s5 汉化 ════════ -->
+  <section id="s5">
+    <h2 class="chap" data-num="伍">显示名汉化</h2>
+    <div data-reveal>
+      <p>B42 物品的显示名<strong>不写在 item 脚本里</strong>（<span class="inline-code">normal.txt</span> 与 <span class="inline-code">clothing.txt</span> 中
+      <span class="inline-code">grep -c DisplayName</span> 均为 0），统一走
+      <span class="term" data-term="ItemName.json">ItemName.json</span>，键为 <span class="inline-code">Base.&lt;物品名&gt;</span>：</p>
+    </div>
+    <div class="code-block"><pre><code>// media/lua/shared/Translate/CN/ItemName.json
+{
+  "Base.BandageArmy": "军用绷带"
+}
+
+// 原版参照（EN 4892 条、CN 同结构）
+{ "Base.WeddingJacket": "Formal Jacket" }
+{ "Base.223Box": ".223子弹(盒装)" }
+</code></pre></div>
+    <p style="font-size:13px;color:var(--muted)">来源：原版 <span class="inline-code">MEDIA/lua/shared/Translate/EN/ItemName.json</span>（4892 行）与 <span class="inline-code">.../CN/ItemName.json</span>。</p>
+    <div data-reveal>
+      <ul>
+        <li>键名必须逐字一致（<span class="inline-code">Base.BandageArmy</span> 大小写敏感），写错不报错、只显示英文原名。</li>
+        <li>同一 mod.info 里 <span class="inline-code">description=</span> 每行都要写；依赖用 <span class="inline-code">require=\原模组名</span>（反斜杠前缀）。</li>
+        <li>沙盒设置命名规则：<span class="inline-code">Sandbox_&lt;ModID&gt;_&lt;Setting&gt;</span>；B42 用 <span class="inline-code">Sandbox.json</span>，旧式 <span class="inline-code">Sandbox_CN.txt</span> 在真实模组里仍并存（加载优先级未验证）。</li>
+        <li>翻译类 patch 模组只允许发 <span class="inline-code">media/lua/shared/Translate/&lt;语言&gt;/*.json</span>，不碰原模组文件。</li>
+      </ul>
+    </div>
+    <div class="card sum">
+      <h4>小结</h4>
+      <p>显示名与脚本解耦：<span class="inline-code">Base.&lt;名&gt;</span> 一行 JSON 解决中文；脚本里永远不写 DisplayName。</p>
+    </div>
+  </section>
+
+  <!-- ════════ s6 测验 ════════ -->
+  <section id="s6">
+    <h2 class="chap" data-num="陆">随堂测验</h2>
+    <div data-reveal><p>六题，答完看得分。</p></div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">item 脚本里写 <span class="inline-code">Icon = BandageArmy</span>，游戏去哪里找这张图？</p>
+      <button class="opt" data-ok="1">media/textures/BandageArmy.png（散装 PNG，模组目录同样生效）</button>
+      <button class="opt">media/texturepacks/UI2.pack 里</button>
+      <button class="opt">media/scripts/icons/BandageArmy.png</button>
+      <div class="exp">Icon = &lt;名&gt; → media/textures/&lt;名&gt;.png；原版 412 个散装 PNG，64/96/128 三种尺寸并存。.pack（PZPK）里也有一部分图标，但模组不要去动它。</div>
+      <div class="quiz-score"></div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">从原版样本归纳，normal.txt 普通物品的最小字段集是？</p>
+      <button class="opt">DisplayName + Icon + Weight</button>
+      <button class="opt" data-ok="1">ItemType + DisplayCategory + Weight + Icon（必填项以引擎为准，见待验证）</button>
+      <button class="opt">ItemType + StaticModel + WorldStaticModel</button>
+      <div class="exp">TirePiece 样本归纳出的最小集是这四项；引擎是否有默认值兜底未验证，按这四项写最稳。DisplayName 在 B42 物品脚本里不存在。</div>
+      <div class="quiz-score"></div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">近战武器的 ItemType 是什么？</p>
+      <button class="opt">base:melee</button>
+      <button class="opt" data-ok="1">base:weapon（不是枪才叫 weapon）</button>
+      <button class="opt">base:normal 加 Categories</button>
+      <div class="exp">Crowbar 块就是 ItemType = base:weapon，定义在 weapon.txt；枪械只是 weapon 的远程分支。</div>
+      <div class="quiz-score"></div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">Crowbar 块里 <span class="inline-code">MaxHitcount = 3</span> 是什么意思？</p>
+      <button class="opt">耐久上限 3</button>
+      <button class="opt" data-ok="1">一次挥击最多命中 3 个目标</button>
+      <button class="opt">最多带 3 把</button>
+      <div class="exp">MaxHitcount = 一次最多打几个；耐久看 ConditionMax（15）与 ConditionLowerChanceOneIn（70）。</div>
+      <div class="quiz-score"></div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">B42 家具靠什么定义？三件套是哪三份？</p>
+      <button class="opt" data-ok="1">entity 脚本（朝向/配方）+ xuiSkin（菜单名/图标）+ moveable item（可拾取）</button>
+      <button class="opt">只靠 item 脚本里的 WorldObjectSprite</button>
+      <button class="opt">clothingItems XML + 贴图 + ItemName.json</button>
+      <div class="exp">家具走 entity（scripts/generated/entities/furniture/*.txt），配 xuiSkin 显示菜单名/图标，再配 moveable item 提供可拾取形态。</div>
+      <div class="quiz-score"></div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">家具 SpriteConfig 只写了三个朝向会怎样？</p>
+      <button class="opt">游戏加载报错</button>
+      <button class="opt" data-ok="1">缺的那个朝向显示异常；row 写错还会花屏/错 tile</button>
+      <button class="opt">自动用其他朝向的贴图</button>
+      <div class="exp">face W/N/E/S 四个朝向各需一个 tileset row；少了朝向或 row 写错都表现为显示异常，不报错。</div>
+      <div class="quiz-score"></div>
+    </div>
+  </section>
+
+  <!-- ════════ s7 小结 ════════ -->
+  <section id="s7">
+    <h2 class="chap" data-num="柒">小结</h2>
+    <div data-reveal>
+      <div class="card gold">
+        <h4 style="font-family:'Songti SC',serif;letter-spacing:3px;margin-bottom:10px">物品 · 近战 · 家具心法</h4>
+        <ul>
+          <li><strong>Icon = 名</strong>：<span class="inline-code">media/textures/名.png</span>，64/96/128 皆可；缺图不报错只空白。</li>
+          <li><strong>四字段起步</strong>：ItemType / DisplayCategory / Weight / Icon。</li>
+          <li><strong>近战 = base:weapon</strong>：照抄 Crowbar，改 MaxHitcount / Range / Damage / Condition。</li>
+          <li><strong>家具三件套</strong>：entity（四个朝向 row + 配方）+ xuiSkin + moveable item。</li>
+          <li><strong>Base.&lt;名&gt;</strong>：中文名一行 JSON，脚本里永远不写 DisplayName。</li>
+        </ul>
+      </div>
+      <p>难度：普通物品 <strong>入门</strong> → 近战 <strong>入门</strong>（数值调试进阶）→ 家具 <strong>进阶</strong>（要读 tileset row、要 xuiSkin）。</p>
+    </div>
+  </section>
+
+  <!-- ════════ s8 待验证 ════════ -->
+  <section id="s8">
+    <h2 class="chap" data-num="捌">待验证清单</h2>
+    <div data-reveal>
+      <p>以下事实本次调研<strong>未拿到权威证据</strong>，不当事实写，实机或查官方文档后再确认：</p>
+    </div>
+    <div class="card">
+      <ul style="font-size:14px">
+        <li><span class="inline-code">normal.txt</span> 物品的<strong>最小必填字段集</strong>（引擎是否有默认值兜底）。</li>
+        <li>物品 <span class="inline-code">Icon</span> 的查找优先级：散装 <span class="inline-code">media/textures/*.png</span> vs <span class="inline-code">texturepacks/*.pack</span>——哪些图标只在 pack 里、mod 能否覆盖 pack 内容。</li>
+        <li><span class="inline-code">.pack</span>（PZPK）格式是否可解包/重打包——未验证（unzip 读不出）。</li>
+        <li><span class="inline-code">moveable</span> 物品与 entity 家具的对应关系（捡起一个 entity 是否生成对应 moveable item，还是两套独立）。</li>
+        <li>家具 <span class="inline-code">SpriteConfig.face</span> 的 <span class="inline-code">row</span> 取值来源（tileset 行号规则）与 tileset 编辑工具链。</li>
+        <li>B42 是否仍加载旧式 <span class="inline-code">.txt</span> 翻译文件——真实模组里 .txt 与 .json 并存，加载优先级未验证。</li>
+        <li><span class="inline-code">/loadmap</span>、<span class="inline-code">/loadmod</span> 等命令语法——pzwiki 无记录。</li>
+      </ul>
+    </div>
+  </section>
+</main>
+</div>
+<footer>PZ 模组教程站 · 物品 · 近战 · 家具 · 事实来源：research/series-mods.md（2026-12-17 调研）</footer>
+<script src="assets/app.js"></script>
+<script>
+/* 页内交互：normal.txt 字段表单生成器 */
+(function () {
+  var ids = ["name", "cat", "weight", "icon", "cn", "tags"];
+  var el = {};
+  ids.forEach(function (k) { el[k] = document.getElementById("f-" + k); });
+  var out = document.getElementById("gen-out");
+  function v(k, dflt) { var s = (el[k].value || "").trim(); return s || dflt; }
+  function render() {
+    var name = v("name", "MyItem");
+    var lines = [
+      "item " + name,
+      "{",
+      "    DisplayCategory = " + v("cat", "Material") + ",",
+      "    Weight = " + v("weight", "1.0") + ",",
+      "    ItemType = base:normal,",
+      "    Icon = " + v("icon", name) + ","
+    ];
+    var tags = (el.tags.value || "").trim();
+    if (tags) lines.push("    Tags = " + tags + ",");
+    lines.push("}");
+    var script = lines.join("\n");
+    var json = "{\n  \"Base." + name + "\": \"" + v("cn", name) + "\"\n}";
+    out.textContent =
+      "// media/scripts/my_items.txt\n" + script +
+      "\n\n// media/lua/shared/Translate/CN/ItemName.json\n" + json +
+      "\n\n// 图标：media/textures/" + v("icon", name) + ".png";
+  }
+  ids.forEach(function (k) { el[k].addEventListener("input", render); });
+  render();
+})();
+</script>
+</body>
+</html>

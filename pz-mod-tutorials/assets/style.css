@@ -1,0 +1,279 @@
+/* PZ 模组教程站 · 中国色 + 留白 · 与东方美学规范并列 */
+:root {
+  --ink: #1a1f26;
+  --paper: #f7f3e8;
+  --paper-2: #efe8d8;
+  --zhu: #E43F2D;   /* 朱砂 */
+  --jin: #E6B422;   /* 鎏金 */
+  --zhu2: #789262;  /* 竹青 */
+  --dai: #425066;   /* 黛蓝 */
+  --xiang: #F0CE85; /* 缃色 */
+  --yu: #5ed6c0;    /* 玉青 */
+  --tian: #7EC5D0;  /* 天青 */
+  --line: #d8cfb8;
+  --muted: #6b6353;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font: 15px/1.85 -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+}
+::selection { background: var(--xiang); }
+
+/* ── 顶栏 ───────────────────────────── */
+.topbar {
+  position: fixed; top: 0; left: 0; right: 0; height: 52px; z-index: 50;
+  display: flex; align-items: center; gap: 14px; padding: 0 22px;
+  background: rgba(247,243,232,.92); backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.brand {
+  font-family: "Songti SC","STSong",serif; font-size: 19px; letter-spacing: 4px;
+  color: var(--ink); text-decoration: none;
+}
+.brand b { color: var(--zhu); }
+.topbar .sp { flex: 1; }
+.backlink {
+  font-size: 13px; color: var(--muted); text-decoration: none;
+  border: 1px solid var(--line); padding: 4px 12px; border-radius: 999px;
+}
+.backlink:hover { color: var(--ink); border-color: var(--jin); }
+.sound-toggle {
+  width: 34px; height: 34px; border-radius: 50%; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; font-size: 15px;
+}
+.sound-toggle.off { opacity: .4; }
+.progress {
+  position: fixed; top: 52px; left: 0; height: 3px; width: 0; z-index: 51;
+  background: linear-gradient(90deg, var(--jin), var(--zhu));
+  transition: width .1s linear;
+}
+
+/* ── 布局 ───────────────────────────── */
+.wrap { display: flex; max-width: 1280px; margin: 0 auto; }
+.toc {
+  position: sticky; top: 52px; align-self: flex-start; width: 250px; flex: 0 0 250px;
+  height: calc(100vh - 52px); overflow-y: auto; padding: 34px 18px 40px 26px;
+}
+.toc h3 {
+  font-family: "Songti SC","STSong",serif; font-size: 14px; letter-spacing: 3px;
+  color: var(--muted); margin-bottom: 14px; font-weight: 600;
+}
+.toc a {
+  display: block; padding: 6px 10px; margin: 2px 0; text-decoration: none;
+  color: var(--muted); font-size: 13.5px; border-left: 2px solid transparent;
+  transition: all .18s;
+}
+.toc a:hover { color: var(--ink); }
+.toc a.on { color: var(--zhu); border-left-color: var(--zhu); background: rgba(228,63,45,.06); }
+.content {
+  flex: 1; min-width: 0; max-width: 860px; padding: 70px 56px 120px;
+}
+@media (max-width: 960px) {
+  .toc { display: none; }
+  .content { padding: 70px 22px 100px; }
+}
+
+/* ── 排版 ───────────────────────────── */
+h1.chap-title {
+  font-family: "Songti SC","STSong",serif; font-size: 34px; letter-spacing: 6px;
+  margin: 8px 0 6px; font-weight: 700;
+}
+.subtitle { color: var(--muted); letter-spacing: 2px; margin-bottom: 30px; }
+h2.chap {
+  font-family: "Songti SC","STSong",serif; font-size: 25px; letter-spacing: 4px;
+  margin: 74px 0 6px; font-weight: 700; scroll-margin-top: 70px;
+  display: flex; align-items: baseline; gap: 12px;
+}
+h2.chap::before {
+  content: attr(data-num); font-size: 13px; color: var(--paper);
+  background: var(--ink); border-radius: 3px; padding: 2px 8px; letter-spacing: 1px;
+}
+h2.chap::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--jin), transparent); }
+h3 { font-size: 17.5px; margin: 34px 0 10px; letter-spacing: 1px; }
+p { margin: 12px 0; }
+.lead { font-size: 16.5px; color: #3a3f4a; }
+ul, ol { margin: 12px 0 12px 26px; }
+li { margin: 7px 0; }
+strong { color: var(--zhu); font-weight: 700; }
+em { font-style: normal; color: var(--dai); }
+
+/* ── 卡片（细边框 + 鎏金角饰） ──────── */
+.card {
+  position: relative; border: 1px solid var(--line); background: #fbf8f0;
+  padding: 22px 26px; margin: 22px 0;
+}
+.card::before, .card::after {
+  content: ""; position: absolute; width: 14px; height: 14px;
+  border-color: var(--jin); border-style: solid; border-width: 0;
+}
+.card::before { top: -1px; left: -1px; border-top-width: 2px; border-left-width: 2px; }
+.card::after { bottom: -1px; right: -1px; border-bottom-width: 2px; border-right-width: 2px; }
+.card.gold { background: linear-gradient(135deg, #fdf6e3, #f8eed2); }
+.card.sum { border-left: 3px solid var(--zhu2); }
+.card.sum h4 {
+  font-family: "Songti SC","STSong",serif; letter-spacing: 3px; margin-bottom: 8px;
+}
+.tip { border-left: 3px solid var(--jin); background: #fdf6e3; padding: 12px 18px; margin: 18px 0; font-size: 14px; }
+.warn { border-left: 3px solid var(--zhu); background: #fbeeec; padding: 12px 18px; margin: 18px 0; font-size: 14px; }
+
+/* ── 代码 ───────────────────────────── */
+.code-block { position: relative; margin: 18px 0; }
+.code-block pre {
+  background: var(--ink); color: #e8e2d2; border-radius: 6px;
+  padding: 18px 20px; overflow-x: auto; font: 13px/1.7 "SF Mono", Menlo, monospace;
+}
+.code-block pre code { white-space: pre; }
+.copy-btn {
+  position: absolute; top: 8px; right: 8px; font-size: 12px; cursor: pointer;
+  color: var(--xiang); background: rgba(230,180,34,.12); border: 1px solid rgba(230,180,34,.4);
+  border-radius: 4px; padding: 2px 10px;
+}
+.copy-btn:hover { background: rgba(230,180,34,.3); }
+.inline-code {
+  background: #eee6d2; border: 1px solid var(--line); border-radius: 4px;
+  padding: 1px 7px; font: 13px "SF Mono", Menlo, monospace; color: var(--dai);
+}
+
+/* ── 术语 ───────────────────────────── */
+.term {
+  border-bottom: 1px dashed var(--zhu2); cursor: help; color: var(--dai);
+  transition: color .15s;
+}
+.term:hover { color: var(--zhu); }
+.term-card {
+  position: fixed; right: 26px; top: 50%; transform: translateY(-50%) translateX(16px);
+  width: 320px; max-height: 60vh; overflow-y: auto; z-index: 80;
+  background: #fffdf6; border: 1px solid var(--jin); padding: 20px 22px;
+  box-shadow: 0 12px 40px rgba(26,31,38,.18); opacity: 0; pointer-events: none;
+  transition: all .22s;
+}
+.term-card.show { opacity: 1; transform: translateY(-50%) translateX(0); pointer-events: auto; }
+.term-card h5 {
+  font-family: "Songti SC","STSong",serif; letter-spacing: 2px; margin-bottom: 8px;
+  padding-right: 20px;
+}
+.term-card .close {
+  position: absolute; top: 10px; right: 12px; cursor: pointer; color: var(--muted);
+  font-size: 16px;
+}
+.term-card p { font-size: 13.5px; margin: 6px 0; }
+
+/* ── 测验 ───────────────────────────── */
+.quiz {
+  border: 1px solid var(--line); background: #fbf8f0; padding: 20px 24px;
+  margin: 26px 0;
+}
+.quiz .q { font-weight: 700; margin-bottom: 14px; letter-spacing: .5px; }
+.quiz .opt {
+  display: block; width: 100%; text-align: left; margin: 8px 0; padding: 10px 16px;
+  background: transparent; border: 1px solid var(--line); border-radius: 6px;
+  cursor: pointer; font: inherit; color: var(--ink); transition: all .16s;
+}
+.quiz .opt:hover { border-color: var(--jin); background: #fdf6e3; }
+.quiz .opt.ok { border-color: var(--zhu2); background: rgba(120,146,98,.12); color: var(--zhu2); font-weight: 700; }
+.quiz .opt.bad { border-color: var(--zhu); background: rgba(228,63,45,.08); animation: shake .3s; }
+.quiz .exp {
+  display: none; margin-top: 12px; font-size: 13.5px; color: var(--muted);
+  border-top: 1px dashed var(--line); padding-top: 10px;
+}
+.quiz .exp.show { display: block; }
+.quiz-score {
+  margin-top: 12px; font-size: 13px; color: var(--muted); display: none;
+}
+.quiz-score.show { display: block; }
+@keyframes shake {
+  0%,100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); } 75% { transform: translateX(6px); }
+}
+
+/* ── 演示组件 ────────────────────────── */
+.demo {
+  border: 1px solid var(--line); border-radius: 8px; margin: 26px 0;
+  background: linear-gradient(160deg, #fbf8f0, #f3ecd9);
+  padding: 24px 26px;
+}
+.demo h4 {
+  font-family: "Songti SC","STSong",serif; letter-spacing: 3px; margin-bottom: 4px;
+}
+.demo .d-sub { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+.btn {
+  display: inline-block; padding: 8px 20px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--ink); background: var(--ink); color: var(--paper);
+  font: inherit; letter-spacing: 2px; transition: all .16s;
+}
+.btn:hover { background: var(--zhu); border-color: var(--zhu); }
+.btn.ghost { background: transparent; color: var(--ink); }
+.btn.ghost:hover { background: rgba(230,180,34,.15); border-color: var(--jin); color: var(--ink); }
+.tree { font: 13.5px/2 "SF Mono", Menlo, monospace; }
+.tree .dir { color: var(--dai); font-weight: 700; }
+.tree .file { color: var(--ink); }
+.tree .hit { background: rgba(230,180,34,.22); border-radius: 3px; cursor: pointer; }
+.tree .hit:hover { background: rgba(230,180,34,.45); }
+.field { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 10px 0; }
+.field label { font-size: 13.5px; color: var(--muted); min-width: 110px; }
+.field input[type=text] {
+  border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px;
+  font: 13.5px "SF Mono", Menlo, monospace; background: #fffdf6; width: 260px;
+}
+.readout {
+  background: var(--ink); color: #e8e2d2; border-radius: 6px; padding: 14px 18px;
+  font: 13px/1.8 "SF Mono", Menlo, monospace; white-space: pre-wrap; margin-top: 14px;
+}
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+@media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+.kv { font-size: 13.5px; }
+.kv b { color: var(--zhu); font-family: "SF Mono", Menlo, monospace; }
+
+/* ── 滚动渐显 ────────────────────────── */
+[data-reveal] {
+  opacity: 0; transform: translateY(18px);
+  transition: opacity .55s ease, transform .55s ease;
+}
+[data-reveal].in { opacity: 1; transform: none; }
+
+/* ── 系列总览专用 ────────────────────── */
+.hero {
+  text-align: center; padding: 90px 0 60px;
+}
+.hero h1 {
+  font-family: "Songti SC","STSong",serif; font-size: 44px; letter-spacing: 10px;
+}
+.hero .seal {
+  display: inline-block; margin-top: 26px; padding: 10px 22px;
+  border: 2px solid var(--zhu); color: var(--zhu);
+  font-family: "Songti SC","STSong",serif; letter-spacing: 6px; font-size: 15px;
+  transform: rotate(-3deg);
+}
+.course { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 22px; margin-top: 40px; }
+.course a {
+  text-decoration: none; color: var(--ink); display: block;
+  border: 1px solid var(--line); background: #fbf8f0; padding: 24px 24px 20px;
+  position: relative; transition: all .2s; min-height: 190px;
+}
+.course a:hover { transform: translateY(-4px); border-color: var(--jin); box-shadow: 0 14px 34px rgba(26,31,38,.1); }
+.course a .no {
+  font-family: "Songti SC","STSong",serif; font-size: 30px; color: var(--jin); float: right;
+}
+.course a h3 { margin: 0 0 10px; font-family: "Songti SC","STSong",serif; letter-spacing: 2px; }
+.course a p { font-size: 13px; color: var(--muted); margin: 0; }
+.course a .lv {
+  display: inline-block; margin-top: 14px; font-size: 12px; letter-spacing: 2px;
+  border: 1px solid var(--zhu2); color: var(--zhu2); padding: 2px 10px; border-radius: 999px;
+}
+.path {
+  display: flex; flex-wrap: wrap; gap: 0; margin: 46px 0 20px; align-items: stretch;
+}
+.path .step {
+  flex: 1; min-width: 150px; text-align: center; position: relative; padding: 18px 10px;
+  border: 1px solid var(--line); border-right: none; background: #fbf8f0;
+}
+.path .step:last-child { border-right: 1px solid var(--line); }
+.path .step b { display: block; font-family: "Songti SC","STSong",serif; letter-spacing: 2px; }
+.path .step span { font-size: 12px; color: var(--muted); }
+footer {
+  border-top: 1px solid var(--line); margin-top: 90px; padding: 26px 0 40px;
+  color: var(--muted); font-size: 13px; text-align: center; letter-spacing: 1px;
+}

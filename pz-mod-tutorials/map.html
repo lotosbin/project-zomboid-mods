@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>地图模组 · PZ 模组教程站</title>
+<link rel="stylesheet" href="assets/style.css">
+<script>window.PAGE_TERMS = {
+  cell: "地图的基本单元，B42 边长 256（世界坐标 = cell×256 + 局部坐标）；cell 用「x_y」命名，如 130_130。",
+  lotheader: "每个 cell 的 tile 索引文件，二进制开头是魔数 LOTH，记录这块地上铺哪些 tile。",
+  lotpack: "室内/建筑数据包（world_<x>_<y>.lotpack），与 lotheader 配套，存建筑内部结构。",
+  chunkdata: "chunk 数据（chunkdata_<x>_<y>.bin），与 lotheader/lotpack 配套的空间索引数据。",
+  spawnpoints: "出生点表（spawnpoints.lua），按财富分组（贫民/中产/富人/医生/警察），给出世界坐标 posX/posY/posZ。",
+  spawnregions: "出生区域登记表（spawnregions.lua），把地图名与 spawnpoints.lua 挂接。",
+  TownZone: "场景对象类型，登记一块 256×256 的城区区域，objects.lua 里每个 cell 一条。",
+  worldmap: "世界地图注册文件（worldmap.xml），声明 cellSize=256 与地图挂接的 lots（世界名）。",
+  "J' PZ MAP STUDIO": "Mac 上唯一开箱即用的地图编辑器（Python 应用），支持 OpenStreetMap 导入与本地 HTTP API 自动化。",
+  staging: "工坊上传暂存目录 ~/Zomboid/Workshop/<物品名>/；必须放这里再上传，不能从仓库直传（会 IllegalArgumentException）。",
+  preview: "工坊封面图，必须正方形，Bryson City 实测 512×512，≤1024000 字节。",
+  osm: "OpenStreetMap 数据格式（.osm/.osm.pbf），真实世界地图模组的原料，J' PZ MAP STUDIO 可直接导入。"
+};</script>
+<script src="assets/terms.js"></script>
+<style>
+  .tree .hit-on { background: rgba(230,180,34,.45); border-left: 2px solid var(--zhu); }
+  #mapfile-desc { min-height: 58px; }
+</style>
+</head>
+<body>
+<div class="progress"></div>
+<header class="topbar">
+  <a class="brand" href="index.html">PZ 模组<b>教程</b></a>
+  <span class="sp"></span>
+  <a class="backlink" href="index.html">← 返回系列总览</a>
+  <button class="sound-toggle" title="静音开关">♪</button>
+</header>
+<div class="wrap">
+<nav class="toc">
+  <h3>目 录</h3>
+  <a href="#s1">壹 · 地图模组是什么</a>
+  <a href="#s2">贰 · spgen 工作流</a>
+  <a href="#s3">叁 · 版本目录结构</a>
+  <a href="#s4">肆 · 关键字段</a>
+  <a href="#s5">伍 · 工坊上传</a>
+  <a href="#s6">陆 · Bryson City 案例</a>
+  <a href="#s7">柒 · 随堂测验</a>
+  <a href="#s8">捌 · 小结与待验证</a>
+</nav>
+<main class="content">
+  <h1 class="chap-title">地图模组</h1>
+  <p class="subtitle">cell · lotheader · spgen —— 从空目录到工坊 ID 3857215504 的硬核之路</p>
+
+  <!-- ════════ s1 ════════ -->
+  <section id="s1">
+    <h2 class="chap" id="s1h" data-num="壹">地图模组是什么</h2>
+    <p class="lead" data-reveal>地图模组是 PZ 六类模组里体量最大的一类：一个 cell 一套文件，一百个 cell 就是几百个文件。
+    但概念并不神秘——先分清三个词，后面全部章节都建立在这三个词上。</p>
+
+    <p><span class="term" data-term="cell">cell</span> 是地图的基本单元。Build 42 里 cell 边长为
+    <strong>256</strong>（Build 41 是 300），世界坐标的计算方式是
+    <span class="inline-code">世界坐标 = cell×256 + 局部坐标</span>。cell 用「x_y」命名，
+    例如 <span class="inline-code">130_130.lotheader</span> 就读作「第 130 列第 130 行的 cell」。</p>
+
+    <p><span class="term" data-term="lotheader">lotheader</span> 是每个 cell 的 tile 索引文件：二进制开头是
+    <span class="inline-code">LOTH</span> 魔数，后面跟一串 tile 名（<span class="inline-code">blends_natural_01_37</span>、
+    <span class="inline-code">vegetation_trees_01_15</span>…）。它回答「这块地上铺什么」；
+    配套的 <span class="term" data-term="lotpack">lotpack</span>
+    （<span class="inline-code">world_&lt;x&gt;_&lt;y&gt;.lotpack</span>）与
+    <span class="term" data-term="chunkdata">chunkdata</span>（<span class="inline-code">chunkdata_&lt;x&gt;_&lt;y&gt;.bin</span>）
+    回答「建筑内部长什么样」与空间索引【证据：<code>strings 130_130.lotheader | head</code> 首行 LOTH + tile 名列表】。</p>
+
+    <p>地图模组与物品模组最大的不同：<strong>它不改物品、不改脚本，而是替换世界本身</strong>。
+    所以它的分类不靠 publishingtype 字段，而靠 mod.info 里的
+    <span class="inline-code">category=map</span> 区分【证据：<code>~/Zomboid/mods/bryson-city/42/mod.info</code>】。</p>
+
+    <div class="quiz" data-quiz>
+      <p class="q">Build 42 的 cell 边长是多少？</p>
+      <button class="opt" data-ok="1">256</button>
+      <button class="opt">300</button>
+      <button class="opt">512</button>
+      <button class="opt">128</button>
+      <div class="exp">cell 边长 B42 为 256（B41 是 300）。世界坐标 = cell×256 + 局部坐标。</div>
+    </div>
+
+    <div class="card sum">
+      <h4>小结</h4>
+      <p>cell（256×256，x_y 命名）→ lotheader（LOTH 魔数 + tile 索引）→ lotpack/chunkdata（室内与索引）。
+      地图模组 = 一套「每 cell 一份」的数据包 + 几个全局脚本。</p>
+    </div>
+  </section>
+
+  <!-- ════════ s2 ════════ -->
+  <section id="s2">
+    <h2 class="chap" id="s2h" data-num="贰">spgen 工作流</h2>
+    <p data-reveal>spgen 是把 lotheader 数据编译成游戏能读的世界地图的生成环节。地图编辑器替你完成它，
+    但你要知道它在哪一步发生——这决定了导出目录长什么样。</p>
+
+    <h3>工具怎么选</h3>
+    <p>Mac 上唯一开箱即用的编辑器是 <span class="term" data-term="J' PZ MAP STUDIO">J' PZ MAP STUDIO</span>
+    （Python 应用，非 Java；本机 <span class="inline-code">~/Applications/J' PZ MAP STUDIO.app</span> 已装）。
+    官方 TileZed / WorldEd / AnimZed 仅 Windows（Java），Alree fork 仅 Win/Linux【证据：<code>outputs/PZ地图模组Mac开发调研.md</code> §1】。</p>
+
+    <h3>OSM 导入</h3>
+    <p>真实世界地图的原料是 <span class="term" data-term="osm">OpenStreetMap</span> 数据
+    （<span class="inline-code">.osm</span> / <span class="inline-code">.osm.pbf</span>）。
+    以 Bryson City, NC 的 OSM 为例：导入编辑器后自动铺 tile、建筑、道路、水系，
+    <span class="inline-code">zoomX / zoomY / zoomS</span> 等坐标由导出器写入【证据：mod 描述「基于真实 OpenStreetMap 数据生成」+ workshop.txt 描述】。</p>
+
+    <h3>HTTP API 自动化</h3>
+    <p>编辑器带本地 HTTP API，端口从
+    <span class="inline-code">~/Library/Application Support/jpzmapstudio/running.json</span> 读取，
+    仓库自带脚本 <span class="inline-code">scripts/jpzms_automation.py</span>
+    （<span class="inline-code">create / draw / room / export / verify / house</span> 子命令，已端到端实测）。
+    导出即 <span class="inline-code">POST /api/export</span> → <span class="inline-code">~/Zomboid/mods/&lt;ModId&gt;/</span>，
+    且<strong>只重建变化的 cell</strong>【证据：outputs 调研文档 §3】。</p>
+
+    <div class="code-block"><pre><code># 读取编辑器端口
+cat ~/Library/Application Support/jpzmapstudio/running.json
+
+# 导出到 ~/Zomboid/mods/&lt;ModId&gt;/（只重建变化的 cell）
+python3 scripts/jpzms_automation.py export --mod-id bryson-city</code></pre></div>
+
+    <div class="tip">冒烟实测：J' PZ MAP STUDIO 新建 1×1 cell → 画 6×6 墙 + Kitchen 房间 → export 到
+    <span class="inline-code">~/Zomboid/mods/smoketest</span> → verify 校验六个文件（mod.info / map.info / lotheader /
+    lotpack / spawnpoints.lua / worldmap.xml），0.4 秒导出、六项全通过【证据：outputs 调研文档 附录】。</div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">编辑器的本地 HTTP API 端口从哪里读？</p>
+      <button class="opt" data-ok="1">~/Library/Application Support/jpzmapstudio/running.json</button>
+      <button class="opt">环境变量 JPZMS_PORT</button>
+      <button class="opt">~/Zomboid/mods/default.txt</button>
+      <button class="opt">工坊 workshop.txt</button>
+      <div class="exp">端口动态变化，从 running.json 读取（WS/scripts/jpzms_automation.py 实测）。</div>
+    </div>
+
+    <div class="card sum">
+      <h4>小结</h4>
+      <p>工作流 = OSM 导入 → 编辑器内补 TownZone/出生点 → export 到 ~/Zomboid/mods/ → verify。
+      Mac 唯一开箱即用工具是 J' PZ MAP STUDIO，官方编辑器都在 Windows。</p>
+    </div>
+  </section>
+
+  <!-- ════════ s3 ════════ -->
+  <section id="s3">
+    <h2 class="chap" id="s3h" data-num="叁">版本目录结构</h2>
+    <p data-reveal>目录结构是地图模组最容易翻车的地方。先看 Bryson City 的实测全文件清单——
+    这就是「地图放 common、版本目录只放元数据」的样板。</p>
+
+    <h3>开发态（游戏直接加载）</h3>
+    <div class="code-block"><pre><code>~/Zomboid/mods/bryson-city/
+├── 42/                          # 版本目录：只放元数据！
+│   ├── mod.info
+│   └── poster.png
+└── common/                       # 对所有版本生效
+    ├── mod.info
+    ├── poster.png
+    └── media/
+        ├── sandbox-options.txt
+        └── maps/bryson-city/     # ← 地图本体在这里
+            ├── map.info
+            ├── objects.lua
+            ├── spawnpoints.lua
+            ├── spawnregions.lua
+            ├── thumb.png
+            ├── worldmap.xml / .xml.bin
+            ├── worldmap-forest.xml(.bin)
+            ├── &lt;x&gt;_&lt;y&gt;.lotheader     # 每 cell 一份（99 个）
+            ├── world_&lt;x&gt;_&lt;y&gt;.lotpack     # 室内/建筑数据（99 个）
+            └── chunkdata_&lt;x&gt;_&lt;y&gt;.bin    # chunk 数据（101 个）</code></pre></div>
+    <p>规则：<strong>common 对所有版本生效，版本目录（42 / 42.19.0 / 42.20）只对该版本生效</strong>；
+    加载顺序 common → 最接近版本【证据：WS 的 mod 全部按此布局，如
+    <code>bin2_ProjectALifeNPCs_extensions/Contents/mods/ALifeStartWithNPC/42.20/</code>】。
+    地图本体放 common、版本目录只放元数据——Bryson City 即此布局【证据：<code>~/Zomboid/mods/bryson-city/</code> 文件树】。</p>
+
+    <h3>工坊 staging（上传用）</h3>
+    <div class="code-block"><pre><code>~/Zomboid/Workshop/BrysonCity/
+├── workshop.txt                  # 只认 6 键：version/id/title/description/tags/visibility
+├── preview.png                   # 512×512（实测），必须正方形，≤1024000 字节
+├── Changelog.txt
+└── Contents/
+    └── mods/bryson-city/
+        ├── 42/{mod.info, poster.png}
+        └── common/{mod.info, poster.png, media/…}</code></pre></div>
+
+    <h3>大小写敏感</h3>
+    <p class="lead">这是实测踩过的坑：<span class="inline-code">common</span> 不是 <span class="inline-code">Common</span>、
+    <span class="inline-code">maps</span> 复数小写、<span class="inline-code">mod.info</span> 全小写——写错一个字母就静默失效。</p>
+
+    <div class="demo">
+      <h4>地图文件清单浏览器</h4>
+      <p class="d-sub">点击文件名看一句话说明（Bryson City 实测清单）</p>
+      <div class="tree" id="mapfiles"></div>
+      <div class="readout" id="mapfile-desc">← 点击左侧文件名</div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">地图本体（99 个 lotheader 等）应该放在哪个目录？</p>
+      <button class="opt" data-ok="1">common/media/maps/&lt;MapName&gt;/</button>
+      <button class="opt">42/media/maps/&lt;MapName&gt;/</button>
+      <button class="opt">media/maps/ 根目录</button>
+      <button class="opt">Workshop/&lt;物品名&gt;/Contents/</button>
+      <div class="exp">地图放 common（对所有版本生效）；42/ 只放 mod.info/poster 元数据。放版本目录会导致多版本维护炸裂。</div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">Bryson City 的 cell 范围与数量是？</p>
+      <button class="opt" data-ok="1">130_130 ~ 140_138，共 99 个（11×9）</button>
+      <button class="opt">128_128 ~ 140_140，共 169 个（13×13）</button>
+      <button class="opt">130_130 ~ 140_140，共 121 个（11×11）</button>
+      <div class="exp">x 130..140、y 130..138，即 11×9 = 99 个 cell【证据：<code>ls *lotheader | cut -d_ -f1 | sort -n | uniq -c</code>】。</div>
+    </div>
+
+    <div class="card sum">
+      <h4>小结</h4>
+      <p>开发态 = <span class="inline-code">42/</span>（元数据）+ <span class="inline-code">common/media/maps/</span>（本体）；
+      staging = workshop.txt + 512 preview + Contents/mods/。大小写敏感，逐字照抄。</p>
+    </div>
+  </section>
+
+  <!-- ════════ s4 ════════ -->
+  <section id="s4">
+    <h2 class="chap" id="s4h" data-num="肆">关键字段</h2>
+    <p data-reveal>四个全局文件决定地图怎么挂进游戏。全部为 Bryson City 实测原文，可直接照抄。</p>
+
+    <h3>map.info</h3>
+    <div class="code-block"><pre><code>title=Bryson City (真实地点)
+description=OpenStreetMap 真实数据生成的北卡小镇，蓝岭山脚
+fixed2x=true
+lots=Muldraugh, KY          # 挂到哪个世界地图（决定地图在存档里的归属）
+zoomX=34854
+zoomY=34431
+zoomS=12</code></pre></div>
+    <p>【证据：<code>~/Zomboid/mods/bryson-city/common/media/maps/bryson-city/map.info</code> 全文】</p>
+
+    <h3>objects.lua —— TownZone</h3>
+    <div class="code-block"><pre><code>objects = {
+  { name = "", type = "TownZone", x = 33280, y = 33280, z = 0, width = 256, height = 256 },
+  ...
+}</code></pre></div>
+    <p>每个 cell 一条 TownZone（256×256），Bryson 共 99 个，与模组描述一致【证据：同目录 objects.lua 前 12 行】。</p>
+
+    <h3><span class="term" data-term="spawnpoints">spawnpoints.lua</span> —— 按财富分组的出生点</h3>
+    <div class="code-block"><pre><code>function SpawnPoints()
+    local poor_houses = {
+        { posX = 33408, posY = 33472, posZ = 0 },
+        ...
+    }
+    local medium_houses = { … }
+    ...
+end</code></pre></div>
+    <p>模组描述称「21 个出生点分 5 组：贫民 10 / 中产 5 / 富人 3 / 医生 2 / 警察 1」【证据：spawnpoints.lua:1-22】。</p>
+
+    <h3><span class="term" data-term="spawnregions">spawnregions.lua</span> —— 出生区域登记</h3>
+    <div class="code-block"><pre><code>function SpawnRegions()
+return {
+  { name = "Bryson City (真实地点)", file = "media/maps/bryson-city/spawnpoints.lua" }
+}
+end</code></pre></div>
+    <p>【证据：同目录 spawnregions.lua 全文】</p>
+
+    <div class="quiz" data-quiz>
+      <p class="q">map.info 里决定「地图挂到哪个世界地图」的字段是？</p>
+      <button class="opt" data-ok="1">lots=</button>
+      <button class="opt">zoomS=</button>
+      <button class="opt">fixed2x=</button>
+      <button class="opt">title=</button>
+      <div class="exp">lots=Muldraugh, KY 决定地图在存档里的归属世界；zoomX/zoomY/zoomS 是 OSM 缩放坐标。</div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">spawnregions.lua 的 file 字段指向什么？</p>
+      <button class="opt" data-ok="1">本地图的 spawnpoints.lua</button>
+      <button class="opt">原版 spawnpoints.lua</button>
+      <button class="opt">objects.lua</button>
+      <button class="opt">workshop.txt</button>
+      <div class="exp">file = "media/maps/bryson-city/spawnpoints.lua"——把出生点表挂接到本地图。</div>
+    </div>
+
+    <div class="card sum">
+      <h4>小结</h4>
+      <p>map.info 定归属（lots）与缩放（zoomX/Y/S）；objects.lua 登记 TownZone；spawnpoints.lua 按财富分组给坐标；spawnregions.lua 把它们串起来。</p>
+    </div>
+  </section>
+
+  <!-- ════════ s5 ════════ -->
+  <section id="s5">
+    <h2 class="chap" id="s5h" data-num="伍">工坊上传</h2>
+    <p data-reveal>地图模组发布与物品模组的差异主要在 staging 与 preview 两件事。</p>
+
+    <h3>三条铁律</h3>
+    <ul>
+      <li><strong><span class="term" data-term="staging">staging</span> 必须在 <span class="inline-code">~/Zomboid/Workshop/&lt;物品名&gt;/</span></strong>，
+        不能从仓库直传（会 IllegalArgumentException）【证据：outputs 调研文档 §4】。</li>
+      <li><strong>workshop.txt 只认 6 键</strong>：version / id / title / description / tags / visibility；
+        tags 白名单含 <span class="inline-code">Map</span>【证据：docs/workshop_create.sop.md】。</li>
+      <li><strong><span class="term" data-term="preview">preview</span> 必须正方形</strong>：Bryson 实测 512×512，≤1024000 字节【证据：
+        <code>sips -g pixelWidth ~/Zomboid/Workshop/BrysonCity/preview.png</code> → 512×512】。</li>
+    </ul>
+
+    <div class="code-block"><pre><code># 建 staging 目录
+mkdir -p ~/Zomboid/Workshop/BrysonCity/Contents/mods/bryson-city
+
+# 校验 preview 尺寸（必须正方形 512×512）
+sips -g pixelWidth ~/Zomboid/Workshop/BrysonCity/preview.png
+sips -g pixelHeight ~/Zomboid/Workshop/BrysonCity/preview.png
+
+# 主菜单 Workshop 上传（staging 目录由游戏读取）</code></pre></div>
+
+    <div class="warn">加载相关的坑：<span class="inline-code">~/Zomboid/mods/default.txt</span> 引用不存在的 mod 会卡
+    「Loading Mods.」；<span class="inline-code">Workshop/*.disabled</span> 符号链接指向未挂载外置卷同样卡加载【证据：outputs 调研文档 第 8 条】。</div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">workshop.txt 允许写哪几个键？</p>
+      <button class="opt" data-ok="1">version / id / title / description / tags / visibility</button>
+      <button class="opt">name / description / icon / version / author</button>
+      <button class="opt">任意键，游戏会忽略不认的</button>
+      <div class="exp">只认 6 键；tags 白名单含 Map。地图模组分类在 mod.info 的 category=map，不在 workshop.txt。</div>
+    </div>
+
+    <div class="card sum">
+      <h4>小结</h4>
+      <p>staging 三件套（workshop.txt / preview.png / Changelog.txt）+ Contents/mods/。preview 正方形 512×512，6 键白名单，大小写敏感。</p>
+    </div>
+  </section>
+
+  <!-- ════════ s6 ════════ -->
+  <section id="s6">
+    <h2 class="chap" id="s6h" data-num="陆">Bryson City 真人案例</h2>
+    <p class="lead" data-reveal>股东本人用 J' PZ MAP STUDIO 从 OSM 数据生成完整 B42 地图并已上工坊
+    （<strong>工坊 ID 3857215504</strong>，v1.0.0，2026-12-16 发布）。以下按「跟着做一次」拆成八步。</p>
+
+    <div class="card gold">
+      <h4>案例档案</h4>
+      <p class="kv">
+        产物：99 cell（130_130~140_138）｜99 TownZone｜21 出生点 5 组｜工坊 id <b>3857215504</b><br>
+        工程目录：<b>/Volumes/…/project-zomboid-mods/Bryson City</b>（符号链接 → <b>~/J' PZ MAP STUDIO Projects/Bryson City</b>）<br>
+        发布：v1.0.0，2026-12-16；已知边界：建筑内部容器走原版默认 loot 分布，未做小镇定制 loot 表
+      </p>
+    </div>
+
+    <h3>跟着做一次 · 八步</h3>
+    <div class="card">
+      <p><strong>① 选工具</strong> —— Mac 上装 J' PZ MAP STUDIO（<span class="inline-code">install.command</span> 安装到
+      <span class="inline-code">~/Applications</span>）。官方 TileZed/WorldEd 仅 Windows，别在 Mac 上折腾 Wine【证据：outputs 调研文档 §1】。</p>
+    </div>
+    <div class="card">
+      <p><strong>② 拿真实数据</strong> —— 选一个真实地点（如 Bryson City, NC）的 OpenStreetMap（<span class="inline-code">.osm/.osm.pbf</span>），
+      导入编辑器，自动铺 tile/建筑/道路/水系【证据：mod 描述「基于真实 OpenStreetMap 数据生成」】。</p>
+    </div>
+    <div class="card">
+      <p><strong>③ 编辑器内补</strong> —— TownZone（99 个，落进 objects.lua）、出生点（spawnpoints.lua 5 组 21 个）、缩略图 thumb.png【证据：产物文件树】。</p>
+    </div>
+    <div class="card">
+      <p><strong>④ 导出</strong> —— <span class="inline-code">POST /api/export</span> →
+      <span class="inline-code">~/Zomboid/mods/bryson-city/</span>，得到 99 cell 的 lotheader/lotpack/chunkdata + worldmap。
+      导出只重建变化的 cell【证据：产物文件树】。</p>
+    </div>
+    <div class="card">
+      <p><strong>⑤ cell 冲突规避</strong> —— 选 130_130~140_138，避开 Raven Creek / Grapeseed / Raccoon City / rvupdate 等主流地图模组的 cell 范围
+      【证据：workshop.txt「已扫描避开全部主流地图模组的 cell 范围」】。</p>
+    </div>
+    <div class="card">
+      <p><strong>⑥ 写 mod.info</strong> —— <span class="inline-code">category=map</span>、
+      <span class="inline-code">tags=Map;Build 42;Real World</span>、<span class="inline-code">versionMin=42.0.0</span>；
+      地图本体放 common、版本目录只放元数据【证据：bryson-city/42/mod.info】。</p>
+    </div>
+    <div class="card">
+      <p><strong>⑦ 发布</strong> —— 建 <span class="inline-code">~/Zomboid/Workshop/BrysonCity/</span> staging →
+      主菜单 Workshop 上传；workshop.txt 6 键 + 512 preview；实测约 5 分钟完成上传【证据：staging 文件树 + sips 实测】。</p>
+    </div>
+    <div class="card">
+      <p><strong>⑧ 写 Changelog</strong> —— <span class="inline-code">~/Zomboid/Workshop/BrysonCity/Changelog.txt</span>
+      记录 v1.0.0 内容与「loot 表暂未定制」的已知情况——<strong>说清楚能力边界</strong>是发布时的诚实写法【证据：Changelog.txt】。</p>
+    </div>
+
+    <div class="tip">他踩过/写明的坑：地图放 common、版本目录只放元数据（否则多版本维护炸裂）；版本徽章写「42.21+」而实测 42.23 通过——
+    徽章与实测分离是常态；加载卡死的两个元凶（default.txt 引用不存在 mod、Workshop/*.disabled 指向未挂载外置卷）见第伍章 warn。</div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">Bryson City 的工坊 ID 与 cell 范围是？</p>
+      <button class="opt" data-ok="1">3857215504，130_130~140_138（99 cell）</button>
+      <button class="opt">3813096783，128_128~140_140（169 cell）</button>
+      <button class="opt">3857215504，100_100~110_110（121 cell）</button>
+      <div class="exp">工坊 id 3857215504；cell 130_130~140_138 = 11×9 = 99。3813096783 是 NPC 扩展模组的 id。</div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">发布时「说清楚能力边界」指的是？</p>
+      <button class="opt" data-ok="1">Changelog 写明 loot 表暂未定制</button>
+      <button class="opt">在 description 里承诺全部内容已完善</button>
+      <button class="opt">把未完成的 cell 从工坊下架</button>
+      <div class="exp">Changelog.txt 明确「建筑内部容器走原版默认 loot 分布，未做小镇定制 loot 表」——诚实标注已知情况。</div>
+    </div>
+
+    <div class="card sum">
+      <h4>小结</h4>
+      <p>八步路径：选工具 → OSM 数据 → 编辑器补 TownZone/出生点 → export → 避冲突 → mod.info → staging 上传 → Changelog。
+      真人案例证明这条链路在 Mac 上 0.4 秒级导出、约 5 分钟上传，可复制。</p>
+    </div>
+  </section>
+
+  <!-- ════════ s7 ════════ -->
+  <section id="s7">
+    <h2 class="chap" id="s7h" data-num="柒">随堂测验</h2>
+    <p data-reveal>七题自测，答错有解析，答对有音效。</p>
+
+    <div class="quiz" data-quiz>
+      <p class="q">lotheader 文件开头的魔数是？</p>
+      <button class="opt" data-ok="1">LOTH</button>
+      <button class="opt">PZPK</button>
+      <button class="opt">OSM2</button>
+      <button class="opt">LOTP</button>
+      <div class="exp">lotheader 是二进制文件，开头魔数 LOTH，后面跟 tile 名列表【证据：strings 130_130.lotheader | head】。</div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">地图模组靠什么字段与物品模组区分？</p>
+      <button class="opt" data-ok="1">mod.info 的 category=map</button>
+      <button class="opt">workshop.txt 的 type 键</button>
+      <button class="opt">文件名必须含 map</button>
+      <button class="opt">preview 必须是地图截图</button>
+      <div class="exp">地图模组靠 category=map 区分，无 publishingtype 字段【证据：bryson-city/42/mod.info】。</div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">「地图放 common、版本目录只放元数据」的原因是？</p>
+      <button class="opt" data-ok="1">common 对所有版本生效，避免多版本维护炸裂</button>
+      <button class="opt">版本目录加载更快</button>
+      <button class="opt">工坊上传只认 common 目录</button>
+      <button class="opt">42/ 目录放不下地图数据</button>
+      <div class="exp">common 对所有版本生效、版本目录只对该版本生效；本体放 common 则一份数据服务所有版本【证据：WS mod 布局 + Bryson 文件树】。</div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">J' PZ MAP STUDIO 的导出命令形态是？</p>
+      <button class="opt" data-ok="1">POST /api/export → ~/Zomboid/mods/&lt;ModId&gt;/</button>
+      <button class="opt">spgen --map bryson-city</button>
+      <button class="opt">/loadmap bryson-city</button>
+      <button class="opt">java -jar mapgen.jar export</button>
+      <div class="exp">HTTP API 导出：POST /api/export → ~/Zomboid/mods/&lt;ModId&gt;/，只重建变化的 cell【证据：outputs 调研文档 §3】。
+      /loadmap 等命令语法无官方记录，见待验证清单。</div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">cell 冲突规避的做法是？</p>
+      <button class="opt" data-ok="1">选未被主流地图模组占用的 cell 范围并写明</button>
+      <button class="opt">所有地图模组共享同一 cell 范围</button>
+      <button class="opt">导出时自动让位给旧地图</button>
+      <div class="exp">选 130_130~140_138 避开 Raven Creek / Grapeseed / Raccoon City 等主流模组，workshop.txt 写明「已扫描避开」【证据：workshop.txt】。</div>
+    </div>
+
+    <div class="card sum">
+      <h4>小结</h4>
+      <p>七题覆盖了 cell/lotheader 概念、目录布局、四个全局文件、staging 规则与真人路径。全部答对即可进入小结章。</p>
+    </div>
+  </section>
+
+  <!-- ════════ s8 ════════ -->
+  <section id="s8">
+    <h2 class="chap" id="s8h" data-num="捌">小结与待验证</h2>
+    <p data-reveal>地图模组是硬核但已被真人走通的一类：工具（Mac 唯一开箱即用 J' PZ MAP STUDIO）、
+    数据（OSM 真实坐标）、结构（common/media/maps + 版本目录只放元数据）、发布（staging + 512 preview + 6 键白名单）四件事各就各位。</p>
+
+    <div class="card sum">
+      <h4>一页带走</h4>
+      <p class="kv">
+        cell=256，x_y 命名｜lotheader=LOTH+tile 索引｜本体放 <b>common/media/maps/</b><br>
+        四文件：map.info（lots 归属）/ objects.lua（TownZone）/ spawnpoints.lua（分组出生点）/ spawnregions.lua（挂接）<br>
+        staging=~/Zomboid/Workshop/&lt;物品名&gt;/｜preview 正方形 512×512｜大小写敏感<br>
+        真人路径：OSM → 编辑器 → export → 避冲突 → mod.info → 上传 → Changelog
+      </p>
+    </div>
+
+    <h3>待验证清单</h3>
+    <div class="card">
+      <p class="kv">
+        ① <span class="inline-code">/loadmap</span>、<span class="inline-code">/loadmod</span> 等控制台命令语法——pzwiki 无记录【证据：outputs 调研文档 §6】。<br>
+        ② 地图 <span class="inline-code">worldmap.xml</span> 的 feature/property 完整语义——Bryson 样本只出现 <span class="inline-code">highway=tertiary</span> 类属性【证据：worldmap.xml 样本】。
+      </p>
+    </div>
+  </section>
+
+  <footer>PZ 模组教程站 · 地图模组页 · 事实来源：research/series-mods.md（地图节 + Bryson City 真人案例）</footer>
+</main>
+</div>
+<script src="assets/app.js"></script>
+<script>
+/* 地图文件清单浏览器 demo */
+(function () {
+  var files = [
+    ["map.info", "元数据：title / description / lots（挂到哪个世界地图）/ zoomX / zoomY / zoomS"],
+    ["objects.lua", "场景对象：每个 cell 一条 TownZone（256×256），Bryson 共 99 个"],
+    ["spawnpoints.lua", "出生点表：按财富分 5 组（贫民 10 / 中产 5 / 富人 3 / 医生 2 / 警察 1），世界坐标 posX/posY/posZ"],
+    ["spawnregions.lua", "出生区域登记：{ name, file = spawnpoints.lua } 把出生点挂接到本地图"],
+    ["thumb.png", "缩略图：地图选择界面的小图"],
+    ["worldmap.xml(.bin)", "世界地图注册：cellSize=256 + lots 归属 + OSM 属性（如 highway=tertiary）"],
+    ["worldmap-forest.xml(.bin)", "森林覆盖层：叠加在世界地图之上的植被层"],
+    ["<x>_<y>.lotheader ×99", "每 cell 一份 tile 索引：二进制开头魔数 LOTH + tile 名列表"],
+    ["world_<x>_<y>.lotpack ×99", "室内/建筑数据：建筑内部结构，与 lotheader 配套"],
+    ["chunkdata_<x>_<y>.bin ×101", "chunk 数据：空间索引，与 lotheader/lotpack 配套"]
+  ];
+  var box = document.getElementById("mapfiles");
+  var desc = document.getElementById("mapfile-desc");
+  files.forEach(function (f) {
+    var div = document.createElement("div");
+    div.className = "hit";
+    div.textContent = f[0];
+    div.addEventListener("click", function () {
+      desc.textContent = f[1];
+      box.querySelectorAll(".hit").forEach(function (el) { el.classList.remove("hit-on"); });
+      div.classList.add("hit-on");
+    });
+    box.appendChild(div);
+  });
+})();
+</script>
+</body>
+</html>

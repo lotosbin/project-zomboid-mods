@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>服装模组 · PZ 模组教程</title>
+<link rel="stylesheet" href="assets/style.css">
+<script>
+window.PAGE_TERMS = {
+  "clothingItems": "服装定义 XML，一件衣服一个文件（media/clothing/clothingItems/<名>.xml，原版 1795 个），定义 3D 模型、GUID、遮罩目录与贴图图集引用。",
+  "Masks": "遮罩 PNG 目录（media/textures/Clothes/<部位>/Masks/），按身体部位命名（Belt/Chest/Crotch/Head/LeftArm…），实测 256×256，决定血渍与破洞的显示范围。",
+  "穿模": "clothingItems XML 定义的角色 3D 模型与骨骼的贴合方式；模型缺失或遮罩错位都会表现为穿模异常。",
+  "textureChoices": "XML 里引用贴图图集的路径，相对 media/textures、用反斜杠分隔，如 clothes\\jacket\\jacket_camogreen。",
+  "GUID": "服装 XML 的唯一标识，outfit 刷装表按 GUID 引用衣服；GUID 冲突会顶替原版，必须换新。",
+  "outfitManager": "media/clothing/clothing.xml 的角色：按 GUID 组装僵尸/世界的成套服装，带概率。",
+  "BodyLocation": "穿着槽位字段，实测取值 base:jacketsuit / base:fulltop / base:dress / base:hat / base:beltextra / base:zeddmg。",
+  "ItemName.json": "显示名翻译文件 media/lua/shared/Translate/<语言>/ItemName.json，键为 Base.<物品名>；B42 物品脚本里不写 DisplayName。",
+  "PZPK": ".pack 贴图包的自定义格式（非 zip，unzip 读不出），原版一部分图标打在里面，模组不要去动它。",
+  "WorldStaticModel": "物品掉在地上时的静态 3D 模型名。"
+};
+</script>
+<script src="assets/terms.js"></script>
+</head>
+<body>
+<div class="progress"></div>
+<header class="topbar">
+  <a class="brand" href="index.html">PZ 模组<b>教程</b></a>
+  <span class="sp"></span>
+  <a class="backlink" href="index.html">← 返回系列总览</a>
+  <button class="sound-toggle" title="音效开关">♪</button>
+</header>
+<div class="wrap">
+<nav class="toc">
+  <h3>服装模组</h3>
+  <a href="#s1">壹 · 三层结构</a>
+  <a href="#s2">贰 · 贴图规格</a>
+  <a href="#s3">叁 · 最小步骤</a>
+  <a href="#s4">肆 · 显示名汉化</a>
+  <a href="#s5">伍 · 排错与坑</a>
+  <a href="#s6">陆 · 随堂测验</a>
+  <a href="#s7">柒 · 小结</a>
+  <a href="#s8">捌 · 待验证清单</a>
+</nav>
+<main class="content">
+  <h1 class="chap-title">服装模组</h1>
+  <p class="subtitle">三层结构 · 256×256 贴图 · 15 分钟做出一件新衣服　｜　难度：进阶</p>
+
+  <p class="lead">
+    服装是 B42 里「文件最多、层数最绕」的一类模组：一件衣服背后站着
+    <span class="term" data-term="clothing">clothing</span> 脚本、<span class="term" data-term="clothingItems">clothingItems</span> XML、
+    贴图与 <span class="term" data-term="Masks">Masks</span> 三层文件，再加一张刷装表。
+    分不清这三层，就永远改不对地方——本章先把地图摊开。
+  </p>
+  <p class="lead" style="font-size:13.5px;color:var(--muted)">
+    本页路径约定：<span class="inline-code">MEDIA</span> 指原版 media 根
+    <span class="inline-code">…/Project Zomboid.app/Contents/Java/media</span>；
+    <span class="inline-code">~/Zomboid/mods/</span> 是模组目录。证据均标注来源。
+  </p>
+
+  <!-- ════════ s1 三层结构 ════════ -->
+  <section id="s1">
+    <h2 class="chap" data-num="壹">服装系统的三层结构</h2>
+    <div data-reveal>
+      <p>
+        服装在 B42 是 <strong>3 层</strong>结构，<span class="inline-code">media/clothing/</span> 与
+        <span class="inline-code">media/textures/Clothes/</span> 只是其中两层：
+      </p>
+      <table style="width:100%;border-collapse:collapse;margin:18px 0;font-size:14px">
+        <thead>
+          <tr style="border-bottom:2px solid var(--ink)">
+            <th style="text-align:left;padding:8px 10px">层</th>
+            <th style="text-align:left;padding:8px 10px">位置</th>
+            <th style="text-align:left;padding:8px 10px">作用</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="border-bottom:1px solid var(--line)">
+            <td style="padding:8px 10px">① 物品脚本</td>
+            <td style="padding:8px 10px"><span class="inline-code">MEDIA/scripts/generated/items/clothing.txt</span></td>
+            <td style="padding:8px 10px">定义「物品」：重量、Icon、<span class="term" data-term="BodyLocation">BodyLocation</span>、保暖、防护、<span class="inline-code">ClothingItem = &lt;XML名&gt;</span></td>
+          </tr>
+          <tr style="border-bottom:1px solid var(--line);background:#fbf8f0">
+            <td style="padding:8px 10px">② 服装定义 XML</td>
+            <td style="padding:8px 10px"><span class="inline-code">MEDIA/clothing/clothingItems/&lt;Name&gt;.xml</span>（<strong>1795 个</strong>，一件一个）</td>
+            <td style="padding:8px 10px">定义「<span class="term" data-term="穿模">穿模</span>」：3D 模型、<span class="term" data-term="GUID">GUID</span>、遮罩目录、贴图图集引用</td>
+          </tr>
+          <tr style="border-bottom:1px solid var(--line)">
+            <td style="padding:8px 10px">③ 贴图</td>
+            <td style="padding:8px 10px"><span class="inline-code">MEDIA/textures/Clothes/&lt;部位&gt;/&lt;Name&gt;.png</span></td>
+            <td style="padding:8px 10px">256×256 贴图 + <span class="inline-code">Masks/</span> 遮罩</td>
+          </tr>
+          <tr style="background:#fbf8f0">
+            <td style="padding:8px 10px">④ 刷装表</td>
+            <td style="padding:8px 10px"><span class="inline-code">MEDIA/clothing/clothing.xml</span></td>
+            <td style="padding:8px 10px"><span class="term" data-term="outfitManager">outfitManager</span>：僵尸/世界的成套服装，按 <span class="inline-code">&lt;itemGUID&gt;</span> 组装，带 probability</td>
+          </tr>
+        </tbody>
+      </table>
+      <p style="font-size:13px;color:var(--muted)">
+        来源：<span class="inline-code">ls MEDIA/clothing</span>（4 项：clothingDecals/ clothingItems/ clothing.xml clothingDecals.xml）；
+        <span class="inline-code">MEDIA/clothing/clothingItems/</span> 1795 个 XML；<span class="inline-code">MEDIA/clothing/clothing.xml</span> 前 60 行。
+      </p>
+    </div>
+
+    <h3>第一层：物品脚本（clothing.txt 里的 item 块）</h3>
+    <div data-reveal>
+      <p>以 <span class="inline-code">WeddingJacket</span> 为例，这是物品层的全部信息——注意<strong>没有 DisplayName 字段</strong>（全文件 0 处），显示名走翻译文件（见肆章）：</p>
+    </div>
+    <div class="code-block"><pre><code>item WeddingJacket
+{
+    DisplayCategory = Clothing,
+    ItemType = base:clothing,
+    Weight = 2.0,
+    Icon = JacketSuitTux,            // 图标名（见贰章）
+    BloodLocation = Jacket,
+    BodyLocation = base:jacketsuit,  // 穿着槽位
+    ClothingItem = WeddingJacket,    // ← 指向 clothingItems/WeddingJacket.xml
+    CombatSpeedModifier = 0.95,
+    FabricType = Cotton,
+    Insulation = 0.4,                // 保暖
+    NeckProtectionModifier = 0.5,
+    RunSpeedModifier = 0.93,
+    ScratchDefense = 20,             // 抓伤防护
+    WindResistance = 0.2,
+    WorldStaticModel = WeddingJacket_Ground,
+    Tags = base:ripclothingcotton,
+}
+</code></pre></div>
+    <p style="font-size:13px;color:var(--muted)">来源：原版 <span class="inline-code">MEDIA/scripts/generated/items/clothing.txt:5136-5157</span>。同文件其他条目还有 BiteDefense、WaterResistance、ChanceToFall、CanHaveHoles 等可用字段。</p>
+
+    <h3>第二层：服装定义 XML（一件一个）</h3>
+    <div data-reveal>
+      <p>以 <span class="inline-code">Jacket_ArmyCamoGreen</span> 为例——这层决定「穿上之后长什么样」：</p>
+    </div>
+    <div class="code-block"><pre><code>&lt;clothingItem&gt;
+  &lt;m_MaleModel&gt;skinned\clothes\bob_jacket&lt;/m_MaleModel&gt;       &lt;!-- 男模型（复用原版骨骼套件） --&gt;
+  &lt;m_FemaleModel&gt;skinned\clothes\kate_jacket&lt;/m_FemaleModel&gt;   &lt;!-- 女模型 --&gt;
+  &lt;m_GUID&gt;b0d642f6-…&lt;/m_GUID&gt;                                  &lt;!-- 唯一 GUID，outfit 用它引用 --&gt;
+  &lt;m_Static&gt;false&lt;/m_Static&gt;                                   &lt;!-- true = 无蒙皮，用 m_BaseTextures --&gt;
+  &lt;m_AllowRandomHue&gt;false&lt;/m_AllowRandomHue&gt;
+  &lt;m_AllowRandomTint&gt;false&lt;/m_AllowRandomTint&gt;
+  &lt;m_AttachBone&gt;&lt;/m_AttachBone&gt;
+  &lt;m_Masks&gt;12&lt;/m_Masks&gt;&lt;m_Masks&gt;13&lt;/m_Masks&gt;&lt;m_Masks&gt;14&lt;/m_Masks&gt;&lt;m_Masks&gt;3&lt;/m_Masks&gt;&lt;m_Masks&gt;5&lt;/m_Masks&gt;
+  &lt;m_MasksFolder&gt;media/textures/Clothes/Jacket/Masks&lt;/m_MasksFolder&gt;
+  &lt;m_UnderlayMasksFolder&gt;media/textures/Clothes/Jacket/Masks&lt;/m_UnderlayMasksFolder&gt;
+  &lt;textureChoices&gt;clothes\jacket\jacket_camogreen&lt;/textureChoices&gt;  &lt;!-- 相对 media/textures，反斜杠 --&gt;
+&lt;/clothingItem&gt;
+</code></pre></div>
+    <p style="font-size:13px;color:var(--muted)">来源：<span class="inline-code">MEDIA/clothing/clothingItems/Jacket_ArmyCamoGreen.xml</span> 全文。</p>
+    <div data-reveal>
+      <p>静态款（如无蒙皮的内衣）改用 <span class="inline-code">m_BaseTextures</span>，不需要 Masks：</p>
+    </div>
+    <div class="code-block"><pre><code>&lt;clothingItem&gt;
+  &lt;m_MaleModel&gt;&lt;/m_MaleModel&gt;&lt;m_FemaleModel&gt;&lt;/m_FemaleModel&gt;
+  &lt;m_GUID&gt;346072da-…&lt;/m_GUID&gt;&lt;m_Static&gt;true&lt;/m_Static&gt;
+  &lt;m_BaseTextures&gt;clothes\underwear\BoobTube_Denim&lt;/m_BaseTextures&gt;
+&lt;/clothingItem&gt;
+</code></pre></div>
+    <p style="font-size:13px;color:var(--muted)">来源：<span class="inline-code">MEDIA/clothing/clothingItems/Shirt_Bandeau_Denim.xml</span> 全文。</p>
+
+    <h3>图层叠加预览器</h3>
+    <div data-reveal>
+      <p>B42 角色外观就是「身体打底 + 服装层覆盖」。下面的预览器用 CSS 分层模拟头 / 躯干 / 四肢三层叠加——点按钮开关每一层，体会服装层与身体层的对齐关系：</p>
+    </div>
+    <div class="demo" id="layer-demo">
+      <h4>图层叠加预览器</h4>
+      <p class="d-sub">身体（皮肤层）常驻，服装层按头 / 躯干 / 四肢覆盖；关掉一层看「穿模」缺哪块。</p>
+      <div class="field" style="justify-content:center">
+        <button class="btn ghost layer-btn" data-layer="lyr-head">头饰层</button>
+        <button class="btn ghost layer-btn" data-layer="lyr-torso">躯干层</button>
+        <button class="btn ghost layer-btn" data-layer="lyr-limbs">四肢层</button>
+        <button class="btn" id="reset-layers">全部穿上</button>
+      </div>
+      <div class="layer-stage" id="layer-stage">
+        <div class="fig">
+          <i class="head"></i><i class="torso"></i>
+          <i class="arm arm-l"></i><i class="arm arm-r"></i>
+          <i class="leg leg-l"></i><i class="leg leg-r"></i>
+        </div>
+        <div class="lyr lyr-head" id="lyr-head"></div>
+        <div class="lyr lyr-torso" id="lyr-torso"></div>
+        <div class="lyr lyr-limbs" id="lyr-limbs">
+          <i class="arm arm-l"></i><i class="arm arm-r"></i>
+          <i class="leg leg-l"></i><i class="leg leg-r"></i>
+        </div>
+      </div>
+      <p class="kv" id="layer-readout">当前：头饰 ✓ 躯干 ✓ 四肢 ✓</p>
+    </div>
+
+    <div class="card sum">
+      <h4>小结</h4>
+      <p>一件衣服 = 物品脚本（背包里的「东西」）+ clothingItems XML（穿上后的「模型」）+ 贴图与遮罩（「皮肤」）。
+      三层缺一不可：只写脚本，穿上是空模型；只写 XML，背包里没这物品。</p>
+    </div>
+  </section>
+
+  <!-- ════════ s2 贴图规格 ════════ -->
+  <section id="s2">
+    <h2 class="chap" data-num="贰">贴图规格与图标</h2>
+    <div data-reveal>
+      <p>贴图与遮罩的尺寸是<strong>实测硬规格</strong>（sips 逐个量过），做图前先对表：</p>
+    </div>
+    <table style="width:100%;border-collapse:collapse;margin:18px 0;font-size:14px">
+      <thead>
+        <tr style="border-bottom:2px solid var(--ink)">
+          <th style="text-align:left;padding:8px 10px">资源</th>
+          <th style="text-align:left;padding:8px 10px">尺寸</th>
+          <th style="text-align:left;padding:8px 10px">证据</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="border-bottom:1px solid var(--line)">
+          <td style="padding:8px 10px">服装贴图 <span class="inline-code">Clothes/Jacket/Jacket_Denim.png</span></td>
+          <td style="padding:8px 10px"><strong>256×256</strong></td>
+          <td style="padding:8px 10px">sips 实测</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--line);background:#fbf8f0">
+          <td style="padding:8px 10px">服装遮罩 <span class="inline-code">Clothes/Jacket/Masks/*.png</span>（Belt/Chest/Crotch/Dress/Head/LeftArm/LeftFoot/LeftHand/LeftLeg/Mask…）</td>
+          <td style="padding:8px 10px"><strong>256×256</strong></td>
+          <td style="padding:8px 10px">sips 实测</td>
+        </tr>
+        <tr style="background:#fbf8f0">
+          <td style="padding:8px 10px">物品图标（散装）<span class="inline-code">textures/BeerCan.png</span></td>
+          <td style="padding:8px 10px">64×64</td>
+          <td style="padding:8px 10px">sips 实测</td>
+        </tr>
+      </tbody>
+    </table>
+    <div data-reveal>
+      <p><span class="term" data-term="Masks">Masks</span> 目录里是<strong>按身体部位命名</strong>的遮罩 PNG：Belt、Chest、Crotch、Dress、Head、LeftArm、LeftFoot、LeftHand、LeftLeg、Mask.png……
+      它们决定血渍、破洞这类「只在布料上」的效果画在哪一块。</p>
+    </div>
+    <div class="tip">
+      <strong>部位目录</strong>：<span class="inline-code">textures/Clothes/</span> 按部位分文件夹（Jacket、Hat、Shirt_Tshirt_Textures、Trousers_Mesh、Shoes_Socks_Textres、Dress_Textures、Shorts_Textures、Jewellery、Bag、Gloves…），另有少量散装 PNG（Bowtie_Gold.png、Male_Pants.png）。
+      来源：<span class="inline-code">ls MEDIA/textures/Clothes</span>（41 项）。
+    </div>
+
+    <h3>图标到底在哪：散装 PNG vs 贴图包</h3>
+    <div data-reveal>
+      <p>大部分图标是 <span class="inline-code">MEDIA/textures/*.png</span> 散装文件（实测 412 个 PNG），如 <span class="inline-code">Jacket_Blue.png</span>、<span class="inline-code">JacketChef.png</span>、<span class="inline-code">BeerCan.png</span>。
+      但<strong>并非所有 Icon 都能找到同名散装 PNG</strong>：<span class="inline-code">Icon = JacketSuitTux</span> 在 MEDIA 下 find 全盘 0 命中，而该字符串出现在 <span class="inline-code">MEDIA/texturepacks/UI2.pack</span> 内——
+      一部分图标被打进了 <span class="term" data-term="PZPK">.pack</span> 贴图包（自定义 PZPK 格式，非 zip，<span class="inline-code">file</span> 报 data，<span class="inline-code">unzip -l</span> 无法读）。</p>
+    </div>
+    <div class="warn">
+      <strong>给自己的物品/服装加图标就放散装 <span class="inline-code">media/textures/&lt;Icon名&gt;.png</span></strong>（模组目录同样生效，见 alpaca 样本），
+      <strong>不要去动 .pack</strong>。来源：<span class="inline-code">strings MEDIA/texturepacks/UI2.pack | grep SuitTux</span> 命中；模组样本 <span class="inline-code">bin2_blocky_alpaca/.../textures/CDBlockyHoof_96.png</span>（96×96，命名带 <span class="inline-code">_96</span> 后缀）。
+    </div>
+
+    <div class="card sum">
+      <h4>小结</h4>
+      <p>服装贴图与遮罩一律 256×256；物品图标 64/96/128 不等，给自己的物品放散装 PNG 即可，别碰 .pack。</p>
+    </div>
+  </section>
+
+  <!-- ════════ s3 最小步骤 ════════ -->
+  <section id="s3">
+    <h2 class="chap" data-num="叁">改一件衣服的最小步骤（15 分钟实验）</h2>
+    <div data-reveal>
+      <p>目标：把原版迷彩夹克的贴图复制一份、染成红色，作为新衣服出现在背包里并能穿上。
+      复用原版模型 <span class="inline-code">skinned\clothes\bob_jacket</span> 时<strong>不需要 3D 建模</strong>——这就是服装模组的入门甜点。</p>
+    </div>
+
+    <h3>五步</h3>
+    <ol>
+      <li><strong>复制 XML，换 GUID</strong>：复制 <span class="inline-code">MEDIA/clothing/clothingItems/Jacket_ArmyCamoGreen.xml</span> → 你的 mod <span class="inline-code">media/clothing/clothingItems/Jacket_MyCamo.xml</span>；
+        <strong>换一个新 GUID</strong>（原 GUID 冲突会顶替原版）；<span class="term" data-term="textureChoices">textureChoices</span> 改成 <span class="inline-code">clothes\jacket\jacket_mycamo</span>。</li>
+      <li><strong>贴图</strong>：把 256×256 PNG 放 <span class="inline-code">media/textures/Clothes/Jacket/Jacket_MyCamo.png</span>；把 <span class="inline-code">Masks/</span> 整个目录复制到 <span class="inline-code">media/textures/Clothes/Jacket/Masks/</span>（若只改一层，用原版遮罩目录即可，XML 里 <span class="inline-code">m_MasksFolder</span> 指原版路径）。</li>
+      <li><strong>物品脚本</strong>：在你的 <span class="inline-code">media/scripts/&lt;任意名&gt;.txt</span> 里加 item 块，<span class="inline-code">ItemType = base:clothing</span>、<span class="inline-code">BodyLocation = base:jacketsuit</span>、<span class="inline-code">ClothingItem = Jacket_MyCamo</span>、<span class="inline-code">Icon = Jacket_MyCamo</span>。</li>
+      <li><strong>显示名</strong>：<span class="inline-code">media/lua/shared/Translate/CN/ItemName.json</span> 加 <span class="inline-code">"Base.Jacket_MyCamo": "我的迷彩夹克"</span>（见肆章）。</li>
+      <li><strong>刷出与验证</strong>：先用 Debug 物品菜单给一件（最快）；要进僵尸/世界生成再改 <span class="inline-code">clothing.xml</span> outfit。进游戏穿上，看游戏内模型 + 背包图标 + 中文名。</li>
+    </ol>
+
+    <h3>命令（可直接执行）</h3>
+    <div data-reveal>
+      <div class="code-block"><pre><code># 1. 建模组目录骨架
+mkdir -p ~/Zomboid/mods/MyClothes/42/media/{clothing/clothingItems,textures/Clothes/Jacket/Masks,scripts,lua/shared/Translate/CN}
+
+# 2. 复制 XML（随后改 GUID + textureChoices）
+cp MEDIA/clothing/clothingItems/Jacket_ArmyCamoGreen.xml \
+   ~/Zomboid/mods/MyClothes/42/media/clothing/clothingItems/Jacket_MyCamo.xml
+
+# 3. 复制贴图与遮罩
+cp MEDIA/textures/Clothes/Jacket/Jacket_CamoGreen.png \
+   ~/Zomboid/mods/MyClothes/42/media/textures/Clothes/Jacket/Jacket_MyCamo.png
+cp -r MEDIA/textures/Clothes/Jacket/Masks \
+   ~/Zomboid/mods/MyClothes/42/media/textures/Clothes/Jacket/Masks
+
+# 4. 进游戏：-debug 启动 → 控制台 spawn → 穿上</code></pre></div>
+    </div>
+
+    <div class="card sum">
+      <h4>小结</h4>
+      <p>复用原版模型 + 遮蔽复制 = 零建模成本。真正的门槛只有三件事：GUID 唯一、贴图 256×256、三层文件配齐。</p>
+    </div>
+  </section>
+
+  <!-- ════════ s4 汉化 ════════ -->
+  <section id="s4">
+    <h2 class="chap" data-num="肆">显示名汉化</h2>
+    <div data-reveal>
+      <p>B42 物品/服装的显示名<strong>不写在 item 脚本里</strong>（clothing.txt 全文件 <span class="inline-code">grep -c DisplayName</span> = 0），而是
+      <span class="term" data-term="ItemName.json">ItemName.json</span>，键为 <span class="inline-code">Base.&lt;物品名&gt;</span>：</p>
+    </div>
+    <div class="code-block"><pre><code>// media/lua/shared/Translate/CN/ItemName.json
+{
+  "Base.Jacket_MyCamo": "我的迷彩夹克"
+}
+
+// 原版参照：EN 4892 条、CN 同结构
+{ "Base.WeddingJacket": "Formal Jacket" }
+{ "Base.223Box": ".223子弹(盒装)" }
+</code></pre></div>
+    <p style="font-size:13px;color:var(--muted)">来源：原版 <span class="inline-code">MEDIA/lua/shared/Translate/EN/ItemName.json</span>（4892 行）与 <span class="inline-code">.../CN/ItemName.json</span>；<span class="inline-code">MEDIA/scripts/generated/items/clothing.txt</span> 中 <span class="inline-code">grep -c DisplayName</span> = 0。</p>
+    <div class="tip">
+      键名必须逐字一致（<span class="inline-code">Base.Jacket_MyCamo</span> 大小写敏感），写错不报错、只是显示英文原名。
+      翻译类模组只允许发 <span class="inline-code">media/lua/shared/Translate/&lt;语言&gt;/*.json</span>（红线见 NPC 扩展模组文档）。
+    </div>
+
+    <div class="card sum">
+      <h4>小结</h4>
+      <p>显示名与物品脚本解耦：<span class="inline-code">Base.&lt;名&gt;</span> 一行 JSON 解决中文问题，脚本里永远不写 DisplayName。</p>
+    </div>
+  </section>
+
+  <!-- ════════ s5 排错 ════════ -->
+  <section id="s5">
+    <h2 class="chap" data-num="伍">排错与坑</h2>
+    <div data-reveal>
+      <ul>
+        <li><strong>GUID 必须唯一</strong>：outfit 与存档都按 GUID 认人，冲突会顶替原版。【推断依据：clothing.xml 全用 GUID 引用】</li>
+        <li><strong>textureChoices 用反斜杠 + 小写路径</strong>：<span class="inline-code">clothes\jacket\jacket_camogreen</span>，而实际文件叫 <span class="inline-code">Jacket_CamoGreen.png</span>（大小写不一致，说明引擎对贴图名做了归一化——此归一化行为未在官方文档证实，见捌章）。</li>
+        <li><strong>漏了 XML 里的 m_Masks 数字或 Masks 目录</strong>：穿模正常但血渍/破洞遮罩错。</li>
+        <li><strong>只加 item 脚本不加 clothingItems XML</strong>：物品能存在但穿上是空模型。</li>
+        <li><strong>Icon 名找不到贴图</strong>：背包里是空白/默认图标，<em>不报错</em>——这是最常见的「静默失败」。</li>
+      </ul>
+    </div>
+    <div class="warn">
+      <strong>静默失败三连</strong>：GUID 冲突、Icon 缺图、ItemName 键名写错——都不报错，只表现为「东西不对」。
+      排错顺序：先背包图标（脚本层）→ 再穿上模型（XML 层）→ 最后名字（翻译层），一层层排除。
+    </div>
+
+    <div class="card sum">
+      <h4>小结</h4>
+      <p>服装模组的坑几乎全是「不报错的静默失败」：按三层结构逐层排查，先图标、再模型、后名字。</p>
+    </div>
+  </section>
+
+  <!-- ════════ s6 测验 ════════ -->
+  <section id="s6">
+    <h2 class="chap" data-num="陆">随堂测验</h2>
+    <div data-reveal><p>六题，答完看得分。</p></div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">B42 服装系统的核心是几层结构？</p>
+      <button class="opt" data-ok="1">3 层：物品脚本 / clothingItems XML / 贴图与遮罩（另有刷装表附加）</button>
+      <button class="opt">1 层：都写在 clothing.txt 里</button>
+      <button class="opt">2 层：XML 定义 + 贴图</button>
+      <div class="exp">三层缺一不可：物品脚本定义「背包里的东西」，XML 定义「穿上的模型」，贴图+遮罩定义「皮肤」。刷装表（clothing.xml）按 GUID 组装成套服装，是第四张附加表。</div>
+      <div class="quiz-score"></div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">clothingItems XML 里的 GUID 与原版冲突会怎样？</p>
+      <button class="opt">顶替原版衣服，存档里的引用也跟着乱</button>
+      <button class="opt" data-ok="1">顶替原版（outfit 与存档都按 GUID 认人，必须换新 GUID）</button>
+      <button class="opt">游戏直接崩溃报错</button>
+      <div class="exp">clothing.xml 的 outfit 全按 &lt;itemGUID&gt; 引用衣服，GUID 冲突会顶替原版；换新 GUID 是复制 XML 的第一步。</div>
+      <div class="quiz-score"></div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">服装贴图与 Masks 遮罩的实测尺寸是？</p>
+      <button class="opt">128×128</button>
+      <button class="opt" data-ok="1">256×256（sips 逐个实测）</button>
+      <button class="opt">512×512</button>
+      <div class="exp">Clothes/Jacket/Jacket_Denim.png 与 Masks/*.png 均为 256×256；物品图标另说（64/96/128）。</div>
+      <div class="quiz-score"></div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">textureChoices 的路径写法应该是？</p>
+      <button class="opt">正斜杠大写：Clothes/Jacket/Jacket_CamoGreen</button>
+      <button class="opt" data-ok="1">反斜杠小写：clothes\jacket\jacket_camogreen（相对 media/textures）</button>
+      <button class="opt">绝对路径：MEDIA/textures/Clothes/…</button>
+      <div class="exp">XML 里 textureChoices 用反斜杠 + 小写路径，与磁盘上 Jacket_CamoGreen.png 的大小写不一致——引擎疑似做了归一化（未验证，见捌章）。</div>
+      <div class="quiz-score"></div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">只写 item 脚本、不加 clothingItems XML，会发生什么？</p>
+      <button class="opt" data-ok="1">物品能存在，但穿上是空模型</button>
+      <button class="opt">游戏加载时直接报错</button>
+      <button class="opt">什么都不会发生，脚本被忽略</button>
+      <div class="exp">物品脚本与 XML 分层独立：只有脚本时物品进背包，ClothingItem 指向的 XML 缺失 ⇒ 穿上无模型。</div>
+      <div class="quiz-score"></div>
+    </div>
+
+    <div class="quiz" data-quiz>
+      <p class="q">新衣服的中文显示名写在哪里？</p>
+      <button class="opt">item 脚本里的 DisplayName 字段</button>
+      <button class="opt">clothingItems XML 的 DisplayName 标签</button>
+      <button class="opt" data-ok="1">Translate/CN/ItemName.json，键 Base.&lt;物品名&gt;</button>
+      <div class="exp">B42 显示名统一走 Translate JSON：clothing.txt 与 normal.txt 里 grep DisplayName 均为 0；键 Base.WeddingJacket 这种形式，EN 4892 条、CN 同结构。</div>
+      <div class="quiz-score"></div>
+    </div>
+  </section>
+
+  <!-- ════════ s7 小结 ════════ -->
+  <section id="s7">
+    <h2 class="chap" data-num="柒">小结</h2>
+    <div data-reveal>
+      <div class="card gold">
+        <h4 style="font-family:'Songti SC',serif;letter-spacing:3px;margin-bottom:10px">服装模组心法</h4>
+        <ul>
+          <li><strong>三层配齐</strong>：脚本（背包）+ XML（模型）+ 贴图/遮罩（皮肤），缺一层就是静默失败。</li>
+          <li><strong>GUID 换新</strong>：复制 XML 的第一动作，冲突即顶替。</li>
+          <li><strong>256×256</strong>：贴图与遮罩的硬规格。</li>
+          <li><strong>散装 PNG</strong>：自己的图标放 media/textures/，别碰 .pack。</li>
+          <li><strong>Base.&lt;名&gt;</strong>：中文名一行 JSON，脚本里永远不写 DisplayName。</li>
+        </ul>
+      </div>
+      <p>难度定位：<strong>进阶</strong>——文件多、层数绕，但复用原版模型后零建模成本，是「文件最多、概念最少」的一类。</p>
+    </div>
+  </section>
+
+  <!-- ════════ s8 待验证 ════════ -->
+  <section id="s8">
+    <h2 class="chap" data-num="捌">待验证清单</h2>
+    <div data-reveal>
+      <p>以下事实本次调研<strong>未拿到权威证据</strong>，写教程不当事实用，实机或查官方文档后再确认：</p>
+    </div>
+    <div class="card">
+      <ul style="font-size:14px">
+        <li><span class="inline-code">&lt;m_Masks&gt;12&lt;/m_Masks&gt;</span> 这类<strong>数字的语义</strong>（遮罩图集索引？部位枚举？）——未找到文档。</li>
+        <li><span class="inline-code">textureChoices</span> 小写路径与磁盘大写文件名不一致，引擎是否大小写不敏感/归一化——未验证（Windows 不敏感、macOS 需实测）。</li>
+        <li><strong>Icon 查找优先级</strong>：散装 <span class="inline-code">media/textures/*.png</span> vs <span class="inline-code">texturepacks/*.pack</span>——哪些图标只在 pack 里、mod 能否覆盖 pack 内容。</li>
+        <li><span class="inline-code">.pack</span>（PZPK）格式是否可解包/重打包——未验证（unzip 读不出）。</li>
+        <li>模组服装能否<strong>完全复用原版模型</strong>（<span class="inline-code">skinned\clothes\bob_jacket</span>）而不新增 models_X——从样本推断可行，未实测。</li>
+        <li><span class="inline-code">clothing.xml</span> outfit 的完整字段（probability 之外）与「新衣服如何进僵尸刷新」的正式做法（loot 表 vs outfit）。</li>
+        <li>B42 是否仍加载旧式 <span class="inline-code">.txt</span> 翻译文件（<span class="inline-code">UI_CN = {…}</span>）——真实模组里 .txt 与 .json 并存，加载优先级未验证。</li>
+      </ul>
+    </div>
+  </section>
+</main>
+</div>
+<footer>PZ 模组教程站 · 服装模组 · 事实来源：research/series-mods.md（2026-12-17 调研）</footer>
+<script src="assets/app.js"></script>
+<style>
+/* 页内补充：图层预览器几何（只用色板） */
+.layer-stage { position: relative; width: 230px; height: 330px; margin: 20px auto 10px; }
+.layer-stage .fig i, .layer-stage .lyr-limbs i { position: absolute; }
+.layer-stage .fig i { background: #e9cba4; }
+.layer-stage .fig .head { width: 54px; height: 62px; left: 88px; top: 4px; border-radius: 45%; }
+.layer-stage .fig .torso { width: 78px; height: 96px; left: 76px; top: 66px; border-radius: 26px; }
+.layer-stage .fig .arm, .layer-stage .lyr-limbs .arm { width: 20px; height: 86px; top: 70px; border-radius: 10px; }
+.layer-stage .fig .arm-l, .layer-stage .lyr-limbs .arm-l { left: 52px; }
+.layer-stage .fig .arm-r, .layer-stage .lyr-limbs .arm-r { left: 158px; }
+.layer-stage .fig .leg, .layer-stage .lyr-limbs .leg { width: 24px; height: 100px; top: 158px; border-radius: 12px; }
+.layer-stage .fig .leg-l, .layer-stage .lyr-limbs .leg-l { left: 84px; }
+.layer-stage .fig .leg-r, .layer-stage .lyr-limbs .leg-r { left: 122px; }
+.layer-stage .lyr { position: absolute; transition: opacity .25s; }
+.layer-stage .lyr.off { opacity: 0; }
+.layer-stage .lyr-head { width: 62px; height: 30px; left: 84px; top: -6px; background: var(--zhu); border-radius: 30px 30px 6px 6px; }
+.layer-stage .lyr-torso { width: 94px; height: 110px; left: 68px; top: 60px; background: var(--dai); border-radius: 26px; }
+.layer-stage .lyr-limbs .arm, .layer-stage .lyr-limbs .leg { background: var(--zhu2); opacity: .92; }
+</style>
+<script>
+/* 页内交互：图层叠加预览器 */
+(function () {
+  var stage = document.getElementById("layer-stage");
+  var readout = document.getElementById("layer-readout");
+  var names = { "lyr-head": "头饰", "lyr-torso": "躯干", "lyr-limbs": "四肢" };
+  function render() {
+    var parts = [];
+    ["lyr-head", "lyr-torso", "lyr-limbs"].forEach(function (id) {
+      var el = document.getElementById(id);
+      var on = !el.classList.contains("off");
+      parts.push(names[id] + (on ? " ✓" : " ✗"));
+    });
+    readout.innerHTML = "当前：" + parts.join("　");
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("#layer-demo .layer-btn"), function (btn) {
+    btn.addEventListener("click", function () {
+      var el = document.getElementById(btn.getAttribute("data-layer"));
+      el.classList.toggle("off");
+      render();
+    });
+  });
+  document.getElementById("reset-layers").addEventListener("click", function () {
+    ["lyr-head", "lyr-torso", "lyr-limbs"].forEach(function (id) {
+      document.getElementById(id).classList.remove("off");
+    });
+    render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>
