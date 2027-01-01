@@ -43,6 +43,7 @@ bin2_workshop_upload_fix/                              ← 本工程；已软链
 ├── tools/
 │   ├── pz_fix_workshop_upload.py                      ← 等价的"直接改 projectzomboid.jar"方案
 │   ├── pz_workshop_probe/                             ← 上传前链路自检（初始化 Steam、不提交）
+│   ├── pz_workshop_publish/                           ← 程序化工坊更新（真提交，绕过游戏内向导）
 │   └── make_images.py                                 ← 用 Pillow 重新生成下面两张预览图
 ├── preview.png                                        ← 工坊物品预览图 256x256（游戏只收 256/512 的正方形）
 ├── docs/
@@ -119,6 +120,30 @@ tools/pz_workshop_probe/run.sh "" ~/Zomboid/Workshop/MyMod
 * **区分失败原因**：起 Steam 后逐个调用 `StartItemUpdate/SetItemTitle/SetItemDescription/
   SetItemVisibility/SetItemTags/SetItemContent/SetItemPreview`，唯独不调 `SubmitItemUpdate`
   （所以不会真的上传）。本机实测这些全部 `true` —— 说明失败的不是 Steam 侧，而是那个确认框。
+
+### 4. 无向导更新（pz_workshop_publish）
+
+向导之外，可以直接把 staging 目录提交为工坊更新 —— 不弹那个全屏/无边框时看不见的原生确认框：
+
+```bash
+tools/pz_workshop_publish/run.sh "" ~/Zomboid/Workshop/MyMod          # 真实提交
+tools/pz_workshop_publish/run.sh "" ~/Zomboid/Workshop/MyMod --dry    # 只校验链路，不提交
+```
+
+与 `pz_workshop_probe` 的差别只在最后一步：真的调 `n_SubmitItemUpdate`。调用顺序与游戏
+`SteamWorkshop.SubmitWorkshopItem()` 字节码一致，前面先跑 `readWorkshopTxt()` /
+`validateContents()` / 8000 字节检查 / `isValidSteamID`，任一步不过就中止（退出码见源码头注释）。
+
+三个要点（都实测踩过）：
+
+* **只做更新**：`workshop.txt` 里必须有有效 `id=`；首次上传仍走游戏内向导（新建物品的分支它没实现）；
+* **进程要活到上传结束**：Steam 的更新由本进程句柄驱动，提前退出会取消上传；
+* **成功判据不是 `n_GetItemUpdateProgress`**：程序化提交后它一律抛
+  `RuntimeException: item update wasn't submitted`（误报）。工具自己盯 Steam 客户端日志
+  `workshop_log.txt`（路径见源码 `workshopLogPath()`，可用 `PZ_WORKSHOP_LOG` 覆盖），
+  等到 `Upload finished for workshop item <id> : OK` 才退出 0，非 OK 状态退出 11。
+  也可上传后人工看日志的三行：`Upload starting …` → `Uploaded new content ( ManifestID … )`
+  → `Upload finished … : OK`。
 
 ---
 

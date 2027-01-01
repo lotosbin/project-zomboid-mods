@@ -508,6 +508,10 @@ link3 = 爱发电 = https://steamcommunity.com/linkfilter/?u=https://afdian.com/
    结论：`~/Zomboid/Workshop` 与 `~/Zomboid/mods` 下**只放真实目录**；每次改完仓库重跑上面的 `rsync`,
    staging 不会自动跟随仓库。本仓库 `bin2_ZVirusVaccine_extension/sync.sh` 就是把这三条命令固化成单命令的范例
    （`./sync.sh` 同步、`./sync.sh --check` 只核对，目标若是软链则直接报错退出）。
+   **多子模组工坊包**（一个物品里多个 `Contents/mods/<ModId>`）用
+   `bin2_b42/sync.sh`：它同步整层 staging，再把每个子模组目录逐个同步到 `~/Zomboid/mods/<目录名>`
+   ——注意不是 `~/Zomboid/mods/<物品名>`，物品根没有 `mod.info`，游戏不认；
+   它还会提醒物品根的遗留软链（游戏不加载却会触发 `Operation not permitted`）。
 9. 游戏内 **Mods** 启用模组（Java 模组还要在 ZombieBuddy 弹窗里允许加载），进主菜单确认无红字报错。
 10. 打开 **Workshop 上传向导** → 选 `~/Zomboid/Workshop/<item>` 这一层 → 走完向导。
     ⚠️ 向导里有原生确认弹窗，**全屏/无边框时可能看不见**，建议窗口化。
@@ -515,6 +519,10 @@ link3 = 爱发电 = https://steamcommunity.com/linkfilter/?u=https://afdian.com/
 11. 成功判据：向导日志出现 success；Steam 客户端 `logs/workshop_log.txt` 出现该物品的 update 记录；
     工坊页面体积不再是 `0.000 B`。
 12. 向导会把 `id=` 写回 `workshop.txt` ⇒ **提交进仓库**，下次即走"更新"分支。
+    已有 `id=` 的更新也可以不走向导：`bin2_workshop_upload_fix/tools/pz_workshop_publish/run.sh ""
+    ~/Zomboid/Workshop/<item>` 直接提交（先 `--dry` 校验链路），成功判据是它自己盯到的
+    `workshop_log.txt` 出现 `Upload finished for workshop item <id> : OK`
+    （详见 `bin2_workshop_upload_fix/README.md` §3.4）。
 13. **在工坊页面手工设置「必需物品 / Required Items」**（§3.6：`workshop.txt` 声明不了、API 也没有这个能力）。
     先用 `python3 bin2_workshop_upload_fix/tools/workshop_requires.py --item <物品>` 查出 id 清单再填。
     **每个物品只需要做一次**，之后更新内容不用重设；填完把该物品的 id 记进 `docs/`。

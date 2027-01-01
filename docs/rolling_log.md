@@ -6308,3 +6308,9 @@ bin2_b42/Contents/mods/bin2_ZVirusVaccine_SuBuffPotion/42/
 - §7 补 `PreviewFormat` 的双成因（真不是 PNG / 打不开文件），§9 表格新增 3 行（preview 误报、`readWorkshopTxt` 同报、`~/Zomboid/mods` 软链导致 `getAllModFolders` NPE），§10 的「软链即可」改为「真实目录」，自检清单加一条 `console.txt` 无 `Operation not permitted`。
 - 新增 `bin2_ZVirusVaccine_extension/sync.sh`：`./sync.sh` 同步 + `diff -r` 核对，`./sync.sh --check` 只核对；目标是软链则报错退出（不自动删除）。已实测两种模式。
 - `bin2_b42` 按新规则重建 staging（`~/Zomboid/Workshop/bin2_b42` 真实拷贝），游戏自带 `validateContents()` 返回 `null`。
+
+**后续（同日，晚）**：程序化更新工具入库 + bin2_b42 专用 sync.sh。
+- 把 /tmp 的 `WorkshopPublish.java` 收进仓库 `bin2_workshop_upload_fix/tools/pz_workshop_publish/`（Java + `run.sh`）：程序化调用 `SteamWorkshop` 的 `n_StartItemUpdate → … → n_SubmitItemUpdate` 八步更新工坊物品，绕过游戏内向导与原生确认框。相对 /tmp 版的改进：不再轮询必抛 `RuntimeException: item update wasn't submitted` 的 `n_GetItemUpdateProgress`，改为记录提交前 `workshop_log.txt` 长度、只盯新增行，等 `Upload finished for workshop item <id> : OK` 退出 0，非 OK 退出 11；日志路径可用 `PZ_WORKSHOP_LOG` 覆盖。只做更新不新建（无 `id=` 退出 6），支持 `--dry`。
+- 验证：对 `bin2_ZVirusVaccine_extension` staging 跑 `--dry`，Steam 初始化成功、`readWorkshopTxt` 通过、`validateContents=null`、前七步全 `true`、退出 0。
+- `bin2_workshop_upload_fix/README.md` 目录树加 `pz_workshop_publish/`，§3 后新增「### 4. 无向导更新」；`workshop_create.sop.md` §8 步骤 8 补多子模组范例 `bin2_b42/sync.sh`、步骤 12 补程序化更新选项。
+- 新增 `bin2_b42/sync.sh`（多子模组工坊包）：同步整层 staging 到 `~/Zomboid/Workshop/bin2_b42`，再把 4 个子模组（bin2_base / bin2_extension / bin2_modpack / Project Cook Controller Support）逐个同步到 `~/Zomboid/mods/<目录名>`——物品根没有 `mod.info`，游戏不认 `~/Zomboid/mods/bin2_b42`；`--check` 只核对，目标是软链则报错退出，并提醒物品根遗留软链。实测 sync 与 --check 均通过，顺带删除了遗留的 `~/Zomboid/mods/bin2_b42 -> /Volumes/…` 外置卷软链。
