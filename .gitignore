@@ -28,3 +28,7 @@ docs/xhs/笔记素材-五配方-1_7_4/
 docs/xhs/笔记素材-造纸-1_7_4/
 docs/xhs/笔记素材-纸甲-1_7_4/
 docs/xhs/笔记素材-征集建议-1_7_4/
+
+# ZBSeparateRust 构建产物（可由 ./build.sh 重新生成）
+bin2_separate_rust/build/
+bin2_separate_rust/rust/target/

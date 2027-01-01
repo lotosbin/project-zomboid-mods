@@ -1,0 +1,32 @@
+版本 0.1.0 (2026-12-09)
+- 初始版本（实验性）：把 zombie.iso.IsoMovingObject.separate() 的几何判定搬进原生 Rust 内核
+- 定位依据：javap -p -c 反汇编 B42.21 的 projectzomboid.jar，
+  separate() 由 IsoZombie.updateInternal() 每僵尸每帧调用一次，是碰撞判定的主要开销点
+- 设计取舍：javap 统计显示 vanilla separate() 的成本几乎全在 Java 虚方法读对象状态
+  （getNextX×3 / getNextY×3 / getZ×2 / tryCastTo×6 / getWidth），
+  纯浮点运算只有一次 sqrt 与一次 acos。
+  因此拍平（读对象）留在 Java，几何判定（算）搬到 Rust，游戏状态副作用（AddContact /
+  collideWith / 长矛冲刺事件）也留在 Java
+- Rust 侧与 vanilla 逐位一致，不是"数学上等价"：
+  * Vector2.getLength() 的平方和是 f32、sqrt 走 f64（f2d → sqrt → d2f）
+  * Vector2.normalize() 的 PZMath.equal(lenSq, 1e-5, 1e-5) 特判分支与零长度分支完整复刻
+  * vanilla 分支结构逐条对照字节码实现：AddContact 会 return 整个方法（偏移 368），
+    载具走跳过（偏移 369..374），碰撞阈值是 len < twidth（偏移 486）而非 twidth+武器射程，
+    武器射程只门控长矛冲刺检查（偏移 390..398）
+- 调用方式：Java 25 FFM（java.lang.foreign），一次 FFI 批量处理最多 64 个候选，
+  类型标志用位掩码传递（低位=自身是角色，第 16+i 位=候选是角色，第 32+i 位=候选是载具）
+- 补丁机制：用 ZombieBuddy 的 advice + skipOn（不是 delegation）——
+  separate() 返回 void，跳过原方法等价于整体替换；
+  且 ZombieBuddy 2.3.4 上 delegation 对实例方法绑定失败
+  （MethodDelegation 与 redefine 语义不兼容，抛 "None of [...] allows for delegation"，
+   只有 rebase 才能绑上，而 ZombieBuddy 用的是 redefine）。这一点有专门测试覆盖
+- 安全回退：原生库加载失败 / 候选超限 / 任何异常 → 放行原方法，行为与不装模组完全一致
+- 验证：
+  * test/run_differential_test.sh  30 万组随机输入差分回放，0 差异
+  * test/run_real_patch_test.sh    真实补丁类挂到真实游戏类 zombie.iso.IsoMovingObject
+  * test/run_delegation_test.sh    advice+skipOn 机制验证（顺带记录了 2.3.4 的 delegation 限制）
+  * rust 单元测试 8 项，覆盖 normalize 的两个边界分支与四种接触判定
+- 跨平台：仓库里带的是 macOS arm64 的 .dylib（当前开发机架构）；
+  其它平台需按 README 用 rustup target 自行构建，且产物必须去掉 "lib" 前缀
+  （SymbolLookup.libraryLookup 按名字找文件）。缺对应平台的库时自动回退 vanilla
+- 未做：真实场景下的 FPS 对比（需要真机 profile）。本模组只保证行为与原版一致，不保证 FPS 提升
