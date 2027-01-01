@@ -40,7 +40,7 @@
 bin2_ZVirusVaccine_extension/                 ← 工坊物品根（上传时选这一层）
 ├── workshop.txt                              # 工坊元数据（首次上传不写 id）
 ├── changelog.txt                             # 面向玩家的更新说明（不进工坊包）
-├── preview.png                               # 工坊预览图 512×512
+├── preview.png                               # 工坊预览图 256×256（上传向导硬要求）
 ├── README.md                                 # 本文件（不进工坊包）
 └── Contents/mods/bin2_ZVirusVaccine_SuBuffPotion/42/
     ├── mod.info                              # id=bin2_ZVirusVaccine_SuBuffPotion
@@ -125,10 +125,83 @@ craftRecipe SuChemNoxVaccine
 
 ## 7. 发布 / 维护
 
-1. 用 PZ 的「上传工坊物品」向导选择本目录（含 `workshop.txt` 的那一层）。
+### 7.1 上传前必须同步到游戏目录（真实拷贝，不能用软链）
+
+PZ 的上传向导只读 `~/Zomboid/Workshop/<物品文件夹>/`。这个文件夹**必须是真实目录**。
+它不能是指向仓库、也不能是指向外置卷的软链。
+
+原因：软链会让游戏进程去打开仓库所在的外置卷（例如 `/Volumes/StorageMacMini`）。
+游戏进程没有该卷的访问权限，`FileInputStream.open0` 抛出 `Operation not permitted`。
+`SteamWorkshopItem.validatePreviewImage` 把这个 IO 异常统一报成「preview.png 无法读取 / 格式错误」，
+同目录的 `readWorkshopTxt` 也会一起失败。**报错文案误导，真实原因是权限打不开。**
+
+改完仓库后，每次上传前先同步：
+
+```bash
+cd /Volumes/StorageMacMini/liubinbin/Github/lotosbin/project-zomboid-mods
+
+# 1) 工坊物品目录：上传向导从这里读
+rsync -a --delete bin2_ZVirusVaccine_extension/ \
+  ~/Zomboid/Workshop/bin2_ZVirusVaccine_extension/
+
+# 2) 本地测试用：让游戏主菜单的 Mods 列表能看到本模组
+rsync -a --delete \
+  bin2_ZVirusVaccine_extension/Contents/mods/bin2_ZVirusVaccine_SuBuffPotion/ \
+  ~/Zomboid/mods/bin2_ZVirusVaccine_SuBuffPotion/
+```
+
+`--delete` 让仓库里已删除的文件在 staging 里也不残留。同步后核对两边完全一致：
+
+```bash
+diff -r bin2_ZVirusVaccine_extension ~/Zomboid/Workshop/bin2_ZVirusVaccine_extension \
+  && echo "staging 与仓库一致"
+```
+
+staging 是真实拷贝，**不会自动跟随仓库**。所以每次改完仓库、上传之前，都要重跑上面的 `rsync`。
+
+### 7.2 上传
+
+1. 用 PZ 的「上传工坊物品」向导选择 `~/Zomboid/Workshop/` 下的本物品文件夹（含 `workshop.txt` 的那一层）。
 2. 首次上传前 `workshop.txt` **不要写 `id=`**；向导会创建新物品并把 id 写回，之后提交回仓库。
 3. 发布前把 `visibility` 改成 `public`（开发期可用 `private`）。
 4. 版本更新时同步改：`mod.info` 的 `modversion`、`workshop.txt` 描述里的版本、`changelog.txt`、`Contents/.../Changelog.txt`。
+
+### 7.3 上传前自检
+
+| 检查项 | 要求 | 怎么查 |
+| --- | --- | --- |
+| `preview.png` 存在 | 必须在物品根 | `ls` |
+| 尺寸 | 正方形，边长 256 或 512（本仓库统一 256） | `file preview.png` |
+| 体积 | 不超过 1000 KB | `ls -l` |
+| 可解码 | 能被游戏自带 `PNGDecoder` 读取 | 见下 |
+| `Contents/mods/<id>/mod.info` | 存在且 `id=` 正确 | `grep '^id='` |
+
+最可靠的判定是直接跑游戏自己的校验代码。用引擎 jar 里的 `SteamWorkshopItem.validateContents()`，
+返回 `null` 才算通过（返回字符串就是错误码，例如 `PreviewDimensions`、`PreviewFormat`）：
+
+```bash
+JAR="/Users/liubinbin/Library/Application Support/Steam/steamapps/common/ProjectZomboid/Project Zomboid.app/Contents/Java/projectzomboid.jar"
+mkdir -p /tmp/pzvalid && cd /tmp/pzvalid
+cat > TestValidate.java <<'EOF'
+import java.nio.file.*;
+import zombie.core.znet.SteamWorkshopItem;
+
+public class TestValidate {
+    public static void main(String[] args) throws Exception {
+        for (String folder : args) {
+            SteamWorkshopItem it = new SteamWorkshopItem(folder);
+            String err = it.validateContents();
+            System.out.println(folder + " -> " + err);
+        }
+    }
+}
+EOF
+javac -nowarn -cp "$JAR" -d . TestValidate.java
+java -cp "$JAR:/tmp/pzvalid" TestValidate \
+  "$HOME/Zomboid/Workshop/bin2_ZVirusVaccine_extension"
+```
+
+输出 `... -> null` 才算能上传。
 
 ---
 
