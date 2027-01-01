@@ -6153,3 +6153,105 @@ bin2_b42/Contents/mods/bin2_ZVirusVaccine_SuBuffPotion/42/
 **顺带发现（待办）**
 - 13 个已发布工坊物品里，**只有 3 个线上简介真的带 afdian 链接**（3628652563 / 3813914438 / 3813096783 命中 `afdian.com/a/bin_2`），其余 10 个（含 `bin2` 3479213779）本地 `workshop.txt` 有页脚但**线上已是旧版简介**——说明 10 月的页脚改动没有重新上传。要让「公开宣传」在 Steam 侧也生效，需逐个重新上传（游戏内 upload wizard）
 - `ifdian.net/setting/creator` 现有资料：昵称「Bin二次方」、slug `bin_2`、正在创作「Project Zomboid Mod Dev & Server Host」、创作分类「游戏/个人」、创作介绍「僵尸毁灭工程游戏 / 模组汉化 / 合集维护 / 服务器管理」——**无封面图**，认证通过后建议先补 800×400 以上封面
+
+---
+
+## 2026-12-16 PZ 地图模组 macOS 开发调研（只读调研任务）
+
+**任务**：调研在 macOS（Apple Silicon）上开发 PZ B42 地图模组（新城镇/新区域/interior）的完整方案，6 问：① J' PZ MAP STUDIO 的 Mac 支持 ② 官方 Java 版 Map Editor ③ Overwolf Map app ④ Mac 工作流 ⑤ Map 文件夹结构 ⑥ 调试与发布。交付 `outputs/PZ地图模组Mac开发调研.md`。
+
+**方法**：3 个子代理并行调研（工具链 / 工作流 / 调试发布），pzwiki 对 curl+WebFetch 返回 403，改用 magpie web_fetch；主代理另自查 GitHub README、SteamDB、Overwolf 官方页交叉验证。
+
+**关键结论（纠正任务 4 个错误前提）**：
+1. TrenchBroom 是 Quake 引擎关卡编辑器，与 PZ 无关（虽支持 macOS）。
+2. PZ 生态不存在 GenTool；真实工具是 TileZed + WorldEd。
+3. `.vbl/.rsg` 不是 PZ 格式；PZ 地图文件是 `.lotheader/.lotpack/chunkdata_*.bin`。
+4. 不存在「Steam 官方 Java 版 Map Editor」应用；官方工具面向 Windows，无 macOS 官方版，B42 官方工具未正式发布。
+5. Mac 唯一开箱即用：**J' PZ MAP STUDIO**（Python 3.12 + Rust，非 Java，`install.command`，仅 B42 42.21/42.22，v0.5.1）。
+6. Map 目录：`Contents/mods/<ModId>/common/media/maps/<MapName>/`，`common`/`maps` 必须小写（macOS 大小写敏感）；B42 cell 256×256（B41 300×300）。
+7. 调试：console 在 Debug mode 用 `~`；`/loadmap` 未经官方文档证实（pzwiki Admin commands 无此命令），官方路径是 Debug menu；发布经 `~/Zomboid/Workshop/` + 主菜单上传向导。
+
+**产出**：`outputs/PZ地图模组Mac开发调研.md`（268 行）；原始明细 `outputs/_research_tools.md`、`_research_workflow.md`、`_research_debug_publish.md`。
+
+**待办**：实装 J' PZ MAP STUDIO 冒烟验证；实机验证 `/loadmap` 语法；工具选型定稿；发布坑并入 `workshop_create.sop.md`。
+
+
+---
+
+## 2026-12-16 J' PZ MAP STUDIO 冒烟验证（实装实跑）
+
+**任务**：实装 J' PZ MAP STUDIO v0.5.1，跑通「画地图 → 导出 → 游戏加载」最小闭环。
+
+**完成情况**：
+
+1. **安装** ✅
+   - 下载 v0.5.1 zip（59.9M），SHA-256 `10028ea3…4663e` 与官方一致。
+   - 运行 `install.command`（静默模式 `PZMS_NO_LAUNCH=1`）→ 安装到 `~/Applications/J' PZ MAP STUDIO.app`。
+   - 安装器自动下载独立 Python 3.12.16（校验 SHA）→ 挂载 .app → `xattr -dr com.apple.quarantine` 去隔离 → 注册 LaunchServices。全程无需手装 JDK/Python。
+
+2. **启动与缓存构建** ✅
+   - `open -a` 启动 → `running.json` 显示 port=52745, version=0.5.1。
+   - `/api/state` 自动检测到游戏 media 路径：`~/Library/…/ProjectZomboid/Project Zomboid.app/Contents/Java/media`，版本 **42.23**。
+   - **注意**：工具 `supported` 列表仅 [42.21, 42.22]，本机 42.23 不在列表中（`supported: false`），但缓存构建仍成功（39328 sprites, 4s）。
+   - `/api/cache/build` → 缓存就绪，root=`~/Library/Application Support/jpzmapstudio/cache/42.23-c3`。
+
+3. **创建项目与绘制** ✅
+   - `POST /api/project/new` → 1×1 cell（cell 2,2），项目目录 `~/J' PZ MAP STUDIO Projects/SmokeTest/`。
+   - `POST /api/edit` 绘制 6×6 房子外墙（`carpentry_02_80` 墙 tile）+ Kitchen 房间（`/api/rooms/add`）。
+   - 验证 `/api/square?x=642&y=642` → tiles 含 `carpentry_02_80`（wall）+ `blends_natural_01_32`（floor），房间名 `Kitchen`。绘制与房间均落盘正确。
+
+4. **导出** ✅
+   - `POST /api/export`（modid=smoketest, mods_dir=~/Zomboid/mods）→ 0.2s 完成。
+   - 导出结构完整：`42/mod.info` + `42/poster.png` + `common/media/maps/smoketest/`（lotheader/lotpack/chunkdata/map.info/spawnpoints.lua/objects.lua/worldmap.xml/thumb.png）。
+   - **关键验证**：导出的 `2_2.lotheader` 含 `carpentry_02_80`（墙）和 `Kitchen`（房间）；`worldmap.xml` 含 cell(2,2) 的 Residential building feature；`spawnpoints.lua` 含 640,640 出生点（22 个职业）。导出内容与编辑一致。
+
+5. **游戏加载验证** ❌（受阻）
+   - 启动 Project Zomboid（直接 open .app）→ 游戏在启动阶段崩溃：`java.lang.NullPointerException at UnixPath.register` → `IsoPuddles.applyPuddlesQuality` → `RenderThread.renderLoop` → `MainScreenState.main`。
+   - 崩溃点在 `IsoPuddles`（水坑渲染），与我们的 mod 无关（日志中无 smoketest 相关错误）。游戏未到达主菜单，无法验证 mod 加载。
+   - 可能原因：42.23 游戏版本 + 环境兼容问题，或既有 bug。需排查游戏能否正常启动（可能与 J' PZ 无关）。
+
+**结论**：
+- J' PZ MAP STUDIO 在 macOS（Apple Silicon）上**安装、启动、缓存、绘制、导出全链路通过**，导出文件结构完整且内容正确——「Mac 唯一开箱即用编辑器」结论成立。
+- 游戏内加载验证因游戏启动崩溃受阻，需先排除游戏本身能否正常启动（可能是 42.23 版本或环境问题）。
+- **API 驱动编辑可行**：`/api/edit` + `/api/rooms/add` + `/api/export` 可程序化完成「画图→导出」闭环，为后续自动化铺路。
+
+**产出**：
+- 冒烟项目：`~/J' PZ MAP STUDIO Projects/SmokeTest/`
+- 导出 mod：`~/Zomboid/mods/smoketest/`
+- 报告已更新：`outputs/PZ地图模组Mac开发调研.md` 第 8 节待办 1 标为「已验证通过（导出），游戏加载待排查」。
+
+**待办**：
+1. 排查 Project Zomboid 42.23 能否正常启动（排除环境问题后重试加载验证）。
+2. 若游戏可启动，在 Debug mode 下验证 smoketest mod 加载 + `/loadmap` 语法。
+3. 工具选型定稿（J' PZ vs Alree），写进 guides/。
+
+
+## 2026-12-16 游戏启动崩溃根因与修复（地图模组调研收尾）
+
+- 现象：PZ 42.23 启动卡在 "Loading Mods." 或 NPE 崩溃（UnixPath.register ← DebugFileWatcher.registerDir ← ZomboidFileSystem.getAllModFolders）。
+- 根因 1：~/Zomboid/mods/default.txt 被精简，引用 4 个磁盘不存在的 mod（42_VSGirlBodySFW、B42Trans_CN、Horse、ModManager）→ ActiveMods.checkMissingMods NPE。已移除缺失引用（备份 default.txt.bad-20261216）。
+- 根因 2：~/Zomboid/Workshop/bin2_b42.disabled 符号链接指向外置卷，Java 遍历报 FileSystemException: Operation not permitted。已 mv 到 ~/Zomboid/mods/bin2_b42。
+- 修复后游戏成功启动到主菜单（logs_2026-12-16_19-18，3434 行，仅翻译格式化 WARN 噪音）。
+- autosmoke 地图 mod 已重新导出并加入 default.txt，待创建存档选地图时验证加载。
+- 自动化脚本 scripts/jpzms_automation.py 端到端通过（create→draw→room→export→verify，导出 0.1-0.4s）。
+
+
+## 2027-01-01 · 拆分 bin2_ZVirusVaccine_SuBuffPotion 为独立工坊物品 bin2_ZVirusVaccine_extension
+
+**目标**（用户原话）：将 bin2_b42/Contents/mods/bin2_ZVirusVaccine_SuBuffPotion 拆分到独立的 bin2_ZVirusVaccine_extension，单独发布，注意补全需要的其他内容。
+
+**决策**（用户确认）：移出 bin2_b42；内部 mod id 保留 bin2_ZVirusVaccine_SuBuffPotion 不变。
+
+**改动**：
+- `git mv` 整个模组到 `bin2_ZVirusVaccine_extension/Contents/mods/bin2_ZVirusVaccine_SuBuffPotion/`（8 个文件，git 历史保留为 R）
+- 新增物品根四件：`workshop.txt`（首次上传不写 id，visibility=public，tags=Build 42;Items;Language/Translation;QoL）、`preview.png`（512×512，复制自 poster.png）、`changelog.txt`、`README.md`
+- `bin2_b42/workshop.txt`：从「独立模组」列表移除该条目，加一行说明已独立发布
+- `bin2_b42/Changelog.txt`：加 `[ 01/01/2027 ]` 拆分记录（本段不含「版本 x.y.z」，避免影响上传自检的版本四处一致）
+- 内容零改动：17 条 craftRecipe、4 个翻译文件、mod.info、poster.png 全部原样
+
+**验证**：
+- `git status` 显示 8 个文件为 rename（R=内容无改）
+- 新 `workshop.txt` 描述 3874 字节（按提交追加两行估算约 3938，< 8000 上限）
+- `recipe_probe` 因本机游戏 42.23 的 `RandStandard.API` 变更编译失败（探针与当前 jar 不匹配，与本次改动无关；配方文件逐字节未改）
+
+**发布提醒**：新工坊 item 尚未创建；首次上传时 `workshop.txt` 无 `id=` 会走「新建物品」分支，向导会写回 id 并提交回仓库。

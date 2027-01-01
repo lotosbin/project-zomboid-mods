@@ -1,0 +1,61 @@
+version=1
+title=实验室药剂配方桥接 (bin2_ZVirusVaccine_extension) - 僵尸病毒疫苗 × 药剂buff · 17 种药剂配方 (Build 42)
+description=[h1]用「僵尸病毒疫苗」的实验室，做出「药剂buff」的 17 种药剂[/h1]
+description=把「药剂buff」(SuBuffPotion) 的 17 种药剂，接入「僵尸病毒疫苗」(ZVirusVaccine42BETA) 的实验室体系：
+description=7 种注射剂在[b]化学实验台[/b]合成，10 种常备药在[b]实验室工作台[/b]配制。不改动上游任何文件。
+description=
+description=[h2]它解决什么问题[/h2]
+description=「药剂buff」自带 17 种药剂，但只能靠搜刮或原配方拿到；「僵尸病毒疫苗」有一整套实验室工位
+description=（化学实验台 / 实验室工作台）却只做它自己的东西。本模组用上游注册好的工位标签，把两边接起来：
+description=[list]
+description=[*][b]化学实验台[/b]（7 条）：病毒抑制剂、诺克斯病毒疫苗、组织生长因子、脑脊液镇静剂、类固醇药剂、狂暴针剂、病毒共生血清
+description=[*][b]实验室工作台[/b]（10 条）：肾上腺素、麻黄素、吗啡注射剂、咖啡因注射剂、牛磺酸补充剂、γ-氨基丁酸、僵立停（单粒 / 整份）、吗丁啉、速效感冒药
+description=[/list]
+description=产出都是「药剂buff」原有的药剂物品，右键使用菜单照常可用；不新增物品、不覆盖物品名。
+description=
+description=[h2]依赖（必需，缺一不可）[/h2]
+description=[list]
+description=[*][b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3615135168]僵尸病毒疫苗 / ZVirusVaccine42BETA[/url][/b] —— 提供化学实验台、实验室工作台与实验原料链
+description=[*][b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3648911095]药剂buff / SuBuffPotion[/url][/b] —— 提供 17 种药剂物品与使用效果
+description=[/list]
+description=两个依赖都写在 mod.info 的 require 里；缺任意一个，本模组无法启用。
+description=
+description=[h2]怎么用[/h2]
+description=[list]
+description=[*]同时启用上面两个依赖与本模组，进入存档
+description=[*]走到「僵尸病毒疫苗」的[b]化学实验台[/b]或[b]实验室工作台[/b]前，打开制作菜单
+description=[*]在对应工位里找到分类为「化学制品 / 医疗」的这 17 条配方，备齐材料即可制作
+description=[*]材料门槛：抗体、白细胞、血浆、纯水、次氯酸钠、双氧水、硫酸铵等实验室原料本身要走完整实验链条才能凑齐
+description=[/list]
+description=说明：本模组的配方统一 [b]NeedToBeLearn = False[/b] —— 上游的研究书用物品定义里的 LearnedRecipes 字段，
+description=第三方无法把新配方追加进书里；这里改用「材料难度」当门槛。
+description=
+description=[h2]兼容与边界[/h2]
+description=[list]
+description=[*][b]不改上游文件[/b]：只在自有脚本里用 Tags 声明配方，依赖上游注册的工位标签 ZVirusVaccine42BETA:ChemistrySet / ZVirusVaccine42BETA:Workbench
+description=[*][b]不新增物品[/b]：产出全部是「药剂buff」原有药剂
+description=[*][b]与其它桥接模组[/b]：若另有模组也往同样工位追加配方，一般可共存；若定义了同名 craftRecipe 则会冲突
+description=[*][b]单人 / 联机[/b]：纯脚本配方，无自定义网络同步；联机时服务端与客户端都要安装依赖与本模组
+description=[/list]
+description=
+description=[h2]已知限制（诚实声明）[/h2]
+description=[list]
+description=[*]尚未在游戏内完整实测（开发机 media/scripts 环境不全），配方语法已用游戏解析器离线校验通过
+description=[*]17 条配方不含那 3 个急救包：急救包走 OnCreate 回调、不是独立合成链，不在本模组范围
+description=[/list]
+description=
+description=[h2]更新记录[/h2]
+description=[list]
+description=[*]v1.0.0（2026-12-02）—— 初始版本：17 条药剂配方接入实验室体系
+description=[*]2027-01-01 —— 从 bin2 的 B42 工坊合集拆分为独立工坊物品，内容不变
+description=[/list]
+description=
+description=[hr][/hr]
+description=[h2]链接 / Links[/h2]
+description=[list]
+description=[*][b]GitHub[/b] —— 源码、更新日志与问题反馈：[url=https://github.com/lotosbin/project-zomboid-mods]lotosbin/project-zomboid-mods[/url]
+description=[*][b]Ko-Fi[/b] —— 请作者喝杯咖啡：[url=https://ko-fi.com/lotosbin]ko-fi.com/lotosbin[/url]
+description=[*][b]爱发电[/b] —— 支持后续更新：[url=https://afdian.com/a/bin_2]afdian.com/a/bin_2[/url]
+description=[/list]
+tags=Build 42;Items;Language/Translation;QoL
+visibility=public

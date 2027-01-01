@@ -20,7 +20,7 @@
   · 1.7.4 修奶酪、造纸水量 1.0→0.5
         -> bin2_b42/Changelog.txt（[ 10/24/2026 ] 版本 1.7.4 段）
   · 药剂桥接 17 种
-        -> bin2_b42/Contents/mods/bin2_ZVirusVaccine_SuBuffPotion/42/{mod.info,media/scripts/*.txt}
+        -> bin2_ZVirusVaccine_extension/Contents/mods/bin2_ZVirusVaccine_SuBuffPotion/42/{mod.info,media/scripts/*.txt}
   · 已上线（1.7.4 全量）
         -> appworkshop_108600.acf 的 timeupdated=1796289024（2026-12-03 09:10:24 UTC）
   · 图标 -> docs/xhs/游戏图标素材/（manifest 只登记了 58 个 sprite，图片文件另有更多）
@@ -41,7 +41,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MOD_INFO = os.path.join(HERE, "..", "..", "bin2_b42", "Contents", "mods",
                         "bin2_extension", mod_version_dir(), "mod.info")
 RECIPE_PATH = "bin2_b42/Contents/mods/bin2_extension/%s" % mod_version_dir()
-BRIDGE_DIR = "bin2_b42/Contents/mods/bin2_ZVirusVaccine_SuBuffPotion/42"
+BRIDGE_DIR = "bin2_ZVirusVaccine_extension/Contents/mods/bin2_ZVirusVaccine_SuBuffPotion/42"
 
 
 def mod_version():

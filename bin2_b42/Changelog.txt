@@ -1,7 +1,13 @@
 [ ALERT_CONFIG ]
 link1 = GitHub = https://github.com/lotosbin/project-zomboid-mods,
 link2 = Ko-Fi = https://steamcommunity.com/linkfilter/?u=https://ko-fi.com/lotosbin,
+link3 = 爱发电 = https://steamcommunity.com/linkfilter/?u=https://afdian.com/a/bin_2,
 [ ------ ]
+
+[ 01/01/2027 ]
+- 拆分: bin2_ZVirusVaccine_SuBuffPotion 从本合集移出，改为独立工坊物品单独发布（内容不变）
+  - 合集内不再包含该子模组；已订阅玩家请单独订阅独立物品以继续使用这 17 条配方
+  - 独立物品目录: bin2_ZVirusVaccine_extension，mod id 保持 bin2_ZVirusVaccine_SuBuffPotion
 
 [ 12/02/2026 ]
 - 新增: bin2_ZVirusVaccine_SuBuffPotion —— 把「药剂buff」(SuBuffPotion) 的 17 种药剂接入「僵尸病毒疫苗」(ZVirusVaccine42BETA) 的实验室体系
