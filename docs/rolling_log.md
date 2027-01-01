@@ -6283,7 +6283,7 @@ bin2_b42/Contents/mods/bin2_ZVirusVaccine_SuBuffPotion/42/
 
 **改动**：
 - `git mv` 整个模组到 `bin2_ZVirusVaccine_extension/Contents/mods/bin2_ZVirusVaccine_SuBuffPotion/`（8 个文件，git 历史保留为 R）
-- 新增物品根四件：`workshop.txt`（首次上传不写 id，visibility=public，tags=Build 42;Items;Language/Translation;QoL）、`preview.png`（512×512，复制自 poster.png）、`changelog.txt`、`README.md`
+- 新增物品根四件：`workshop.txt`（首次上传不写 id，visibility=public，tags=Build 42;Items;Language/Translation;QoL）、`preview.png`（256×256，由 poster.png 重采样）、`changelog.txt`、`README.md`
 - `bin2_b42/workshop.txt`：从「独立模组」列表移除该条目，加一行说明已独立发布
 - `bin2_b42/Changelog.txt`：加 `[ 01/01/2027 ]` 拆分记录（本段不含「版本 x.y.z」，避免影响上传自检的版本四处一致）
 - 内容零改动：17 条 craftRecipe、4 个翻译文件、mod.info、poster.png 全部原样
@@ -6294,3 +6294,11 @@ bin2_b42/Contents/mods/bin2_ZVirusVaccine_SuBuffPotion/42/
 - `recipe_probe` 因本机游戏 42.23 的 `RandStandard.API` 变更编译失败（探针与当前 jar 不匹配，与本次改动无关；配方文件逐字节未改）
 
 **发布提醒**：新工坊 item 尚未创建；首次上传时 `workshop.txt` 无 `id=` 会走「新建物品」分支，向导会写回 id 并提交回仓库。
+
+**上传前踩坑（2027-01-01 修复）**：
+- 现象：工坊上传向导报「preview.png 无法读取 / 格式错误」（`UI_WorkshopError_PreviewFormat`）。
+- 根因：`~/Zomboid/Workshop/bin2_ZVirusVaccine_extension` 是软链，指向外置卷 `/Volumes/StorageMacMini`。游戏进程无权访问该卷，`FileInputStream.open0` 抛 `Operation not permitted`，被 `SteamWorkshopItem.validatePreviewImage` 的 `catch (IOException)` 兜住后统一转成 `PreviewFormat`。同一路径的 `readWorkshopTxt` 也报同样错误。
+- 次因：`preview.png` 原为直接复制 poster 的 512×512。本版 jar 的校验实际接受 256 或 512（bytecode：`width==height && (width==256 || width==512)`），但 256 是 SOP 与参考模组的统一规格，故改为 256×256。
+- 校验方法：直接调用游戏自身 jar 的 `zombie.core.znet.SteamWorkshopItem.validateContents()`，返回 `null` 才算通过；比肉眼看图可靠。
+- 修复：删掉两条软链，改用 `rsync -a` 真实拷贝到 `~/Zomboid/Workshop/bin2_ZVirusVaccine_extension` 与 `~/Zomboid/mods/bin2_ZVirusVaccine_SuBuffPotion`。修复后 `validateContents -> null`。
+- 结论：`~/Zomboid/Workshop` 与 `~/Zomboid/mods` 不能放指向外置卷的软链，与 2026-12-16 `bin2_b42.disabled` 的 `FileSystemException: Operation not permitted` 属同类问题。
