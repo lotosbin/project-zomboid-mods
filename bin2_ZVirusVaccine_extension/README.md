@@ -159,6 +159,15 @@ diff -r bin2_ZVirusVaccine_extension ~/Zomboid/Workshop/bin2_ZVirusVaccine_exten
 
 staging 是真实拷贝，**不会自动跟随仓库**。所以每次改完仓库、上传之前，都要重跑上面的 `rsync`。
 
+本物品根有 `sync.sh`，把上面两条 `rsync` 与 `diff` 核对固化成单命令：
+
+```bash
+./sync.sh            # 同步 + 核对
+./sync.sh --check    # 只核对，不改动
+```
+
+目标若是软链，`sync.sh` 会直接报错退出，不做自动删除 —— 先看清它指向哪里，再手动 `rm`。
+
 ### 7.2 上传
 
 1. 用 PZ 的「上传工坊物品」向导选择 `~/Zomboid/Workshop/` 下的本物品文件夹（含 `workshop.txt` 的那一层）。

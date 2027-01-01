@@ -6302,3 +6302,9 @@ bin2_b42/Contents/mods/bin2_ZVirusVaccine_SuBuffPotion/42/
 - 校验方法：直接调用游戏自身 jar 的 `zombie.core.znet.SteamWorkshopItem.validateContents()`，返回 `null` 才算通过；比肉眼看图可靠。
 - 修复：删掉两条软链，改用 `rsync -a` 真实拷贝到 `~/Zomboid/Workshop/bin2_ZVirusVaccine_extension` 与 `~/Zomboid/mods/bin2_ZVirusVaccine_SuBuffPotion`。修复后 `validateContents -> null`。
 - 结论：`~/Zomboid/Workshop` 与 `~/Zomboid/mods` 不能放指向外置卷的软链，与 2026-12-16 `bin2_b42.disabled` 的 `FileSystemException: Operation not permitted` 属同类问题。
+
+**后续（同日）**：把这条踩坑升级为通用规则。
+- `workshop_create.sop.md` §8 步骤 8 从 `ln -sfn` 改为 `rsync -a --delete` 真实拷贝，并写明「软链能过 `getStageFolders` 与 `validatePrefix` 两道门槛，但指向外置卷时游戏进程读不到」。
+- §7 补 `PreviewFormat` 的双成因（真不是 PNG / 打不开文件），§9 表格新增 3 行（preview 误报、`readWorkshopTxt` 同报、`~/Zomboid/mods` 软链导致 `getAllModFolders` NPE），§10 的「软链即可」改为「真实目录」，自检清单加一条 `console.txt` 无 `Operation not permitted`。
+- 新增 `bin2_ZVirusVaccine_extension/sync.sh`：`./sync.sh` 同步 + `diff -r` 核对，`./sync.sh --check` 只核对；目标是软链则报错退出（不自动删除）。已实测两种模式。
+- `bin2_b42` 按新规则重建 staging（`~/Zomboid/Workshop/bin2_b42` 真实拷贝），游戏自带 `validateContents()` 返回 `null`。

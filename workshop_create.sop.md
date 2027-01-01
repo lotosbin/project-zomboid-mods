@@ -460,6 +460,15 @@ link3 = 爱发电 = https://steamcommunity.com/linkfilter/?u=https://afdian.com/
 
 ⇒ 用 **256x256**（或 512x512），不要用 1024 —— 已实测 1024 会被判 `PreviewDimensions`。
 
+> **`PreviewFormat` 有两种成因，别只怀疑格式**：① 文件真不是 PNG；② 游戏**打不开**这个文件
+> （外置卷没权限 / 断链软链 / 只读挂载）。
+> `validatePreviewImage` 用 `catch (IOException)` 把「打开失败」也归成 `PreviewFormat`，
+> 界面只说「preview.png 无法读取 / 格式错误」——文案误导，实际与 PNG 无关。
+>
+> 判断方法：看 `~/Zomboid/console.txt` 有没有
+> `java.io.FileNotFoundException: …/preview.png (Operation not permitted)`。
+> 有就是权限问题，按 §9 的 `Operation not permitted` 一行处理。
+
 生成方式要可复现，别手绘丢进来：本仓库 `bin2_workshop_upload_fix/tools/make_images.py` 是纯 Pillow
 绘制 + 断言尺寸 + 逐行检查文字溢出，`--check` 可打印现有尺寸与上面的规则表。256 与 512 需要**两套排版**
 （把 512 的设计直接缩小会让 10px 字变 7px）。
@@ -475,18 +484,30 @@ link3 = 爱发电 = https://steamcommunity.com/linkfilter/?u=https://afdian.com/
 5. 写 `workshop.txt`（§3）。**首次上传前不要写 `id=`**，`visibility=private`。
 6. 生成 `preview.png`（256²）与版本目录的 `poster.png`（512²）。
 7. **本地上传链路自检**（§10），必须 `readWorkshopTxt=true` 且 `validatePreviewImage=OK`。
-8. 挂 staging 软链并本地加载：
+8. 把物品同步进游戏目录（**真实拷贝，不要用指向外置卷的软链**）：
 
    ```bash
-   ln -sfn "$PWD/<item>" ~/Zomboid/Workshop/<item>                  # 上传向导可见
-   ln -sfn "$PWD/<item>/Contents/mods/<ModId>" ~/Zomboid/mods/<ModId>   # 本地加载
+   rsync -a --delete "$PWD/<item>/" ~/Zomboid/Workshop/<item>/                      # 上传向导从这里读
+   rsync -a --delete "$PWD/<item>/Contents/mods/<ModId>/" ~/Zomboid/mods/<ModId>/    # 本地加载
+   diff -r "$PWD/<item>" ~/Zomboid/Workshop/<item> && echo 一致                       # 核对
    ```
 
-   软链是安全的，两条独立证据：`SteamWorkshop.getStageFolders()` 里的
-   `Files.isDirectory(path, new LinkOption[0])` **不带** `NOFOLLOW_LINKS` ⇒ 软链目录会出现在上传向导列表里；
-   `ZomboidFileSystem.validatePrefix()` 只是 `normalizeToPath()` 后做 `Path.startsWith(白名单)`，
-   不解析软链 ⇒ **实测**把物品软链到本仓库路径后，探针依旧 `readWorkshopTxt=true`
-   （若它解析了软链，就会抛 `IllegalArgumentException: Invalid prefix found for: /Volumes/…`）。
+   **为什么不用 `ln -s`**：软链本身能通过两道门槛 —— `SteamWorkshop.getStageFolders()` 的
+   `Files.isDirectory(path, new LinkOption[0])` 不带 `NOFOLLOW_LINKS`（软链目录会进向导列表），
+   `ZomboidFileSystem.validatePrefix()` 也不解析软链（探针实测 `readWorkshopTxt=true`）。
+   但**当软链指向外置卷（本仓库在 `/Volumes/…`）**时，游戏进程没有该卷读权限，实测报：
+
+   ```
+   java.io.FileNotFoundException: ~/Zomboid/Workshop/<item>/preview.png (Operation not permitted)
+   java.nio.file.FileSystemException: ~/Zomboid/mods/<ModId>: Operation not permitted
+   ```
+
+   前者被 `validatePreviewImage` 的 `catch (IOException)` 报成 `PreviewFormat`（界面只说「格式错误」）；
+   后者让 `DebugFileWatcher.registerDir` 抛异常、连带 `getAllModFolders` 抛 NPE（见 `console.txt`）。
+
+   结论：`~/Zomboid/Workshop` 与 `~/Zomboid/mods` 下**只放真实目录**；每次改完仓库重跑上面的 `rsync`,
+   staging 不会自动跟随仓库。本仓库 `bin2_ZVirusVaccine_extension/sync.sh` 就是把这三条命令固化成单命令的范例
+   （`./sync.sh` 同步、`./sync.sh --check` 只核对，目标若是软链则直接报错退出）。
 9. 游戏内 **Mods** 启用模组（Java 模组还要在 ZombieBuddy 弹窗里允许加载），进主菜单确认无红字报错。
 10. 打开 **Workshop 上传向导** → 选 `~/Zomboid/Workshop/<item>` 这一层 → 走完向导。
     ⚠️ 向导里有原生确认弹窗，**全屏/无边框时可能看不见**，建议窗口化。
@@ -525,7 +546,10 @@ link3 = 爱发电 = https://steamcommunity.com/linkfilter/?u=https://afdian.com/
 | `PreviewFileSize` | PNG 超过 1024000 字节 | 压到 1 MB 以内 |
 | 向导里看不到物品 | 上传目录不是 `<item>` 这一层（选进了 `Contents`） | 选含 `workshop.txt` 的那一层 |
 | 在 `Contents/mods/<ModId>/` 里另放了一份 `workshop.txt` 却毫无作用 | 游戏只在**物品根**读 `workshop.txt`（本仓库 `bin2/Contents/mods/Respawn2/workshop.txt` 就是这种历史遗留，它只会作为模组内容被打包上传） | 只保留物品根那一份 |
-| `IllegalArgumentException: Invalid prefix found for: …` | 把**仓库路径**直接喂给 `SteamWorkshopItem` | 校验/上传都必须走 `~/Zomboid/Workshop/` 下的 staging 软链 |
+| `IllegalArgumentException: Invalid prefix found for: …` | 把**仓库路径**直接喂给 `SteamWorkshopItem` | 校验/上传都必须走 `~/Zomboid/Workshop/` 下的 staging 目录（真实拷贝） |
+| 向导报「preview.png 无法读取 / 格式错误」，但 PNG 明明是好的 | `~/Zomboid/Workshop/<item>` 是指向**外置卷**（`/Volumes/…`）的软链，游戏进程无权读该卷，`FileInputStream.open0` 抛 `Operation not permitted`，被 `catch (IOException)` 归成 `PreviewFormat` | 删软链，改用 `rsync -a` 真实拷贝（§8 步骤 8）；`console.txt` 搜 `Operation not permitted` 可确诊 |
+| 同一物品连 `workshop.txt` 都读不到（`readWorkshopTxt` 抛 `FileNotFoundException … Operation not permitted`） | 同上，整个 staging 目录是外置卷软链 | 同上 |
+| `console.txt` 出现 `FileSystemException: ~/Zomboid/mods/<ModId>: Operation not permitted` 与 `getAllModFolders` 的 NPE | 本地加载目录是外置卷软链，Java 的目录监视线程打不开它 | 同样改真实拷贝（§8 步骤 8）；与 2026-12-16 `bin2_b42.disabled` 属同类问题 |
 | NPE 在 `isValidSteamID(null)` | 工具代码没判 `workshop.txt` 里没有 `id=` 的情况 | 自己写工具时先判空 |
 | 更新了模组但玩家看到的是旧描述 | 只改了 `Contents/` 里的内容没更新 `workshop.txt` 的 `description` | 两者一起改 |
 
@@ -560,10 +584,14 @@ cd "$JAVA_DIR" && "$JAVA" -Djava.awt.headless=true -cp /tmp/bbprobe:projectzombo
   WorkshopTxtProbe "$HOME/Zomboid/Workshop/<item>"
 ```
 
-⚠️ 参数只能传 `~/Zomboid/Workshop/<item>` 这类白名单路径（软链即可）；传仓库路径会抛
+⚠️ 参数只能传 `~/Zomboid/Workshop/<item>` 这类白名单路径（**真实目录**）；传仓库路径会抛
 `IllegalArgumentException: Invalid prefix found for: …`（§9）。
+软链能过白名单校验，但若指向外置卷，游戏进程依然读不到 —— 见 §9 的 `Operation not permitted`。
 
 **一次校验仓库里所有 `workshop.txt`**（编译一次 → **整个物品目录**软链进白名单 staging → 跑完自动清理）：
+
+> 这里的「软链」只用于**探针**，不用于**游戏**。探针是你 shell 里的普通 JVM，能读外置卷；
+> 游戏进程读不到（§8 步骤 8）。两者不要混为一谈。
 
 ```bash
 bin2_workshop_upload_fix/tools/pz_workshop_probe/check_all.sh              # 扫仓库根
@@ -595,7 +623,8 @@ bin2_workshop_upload_fix/tools/pz_workshop_probe/check_all.sh <仓库根>     # 
 - [ ] `poster.png` 在版本目录里且 `mod.info` 的 `poster=` 指对了
 - [ ] 物品根 `changelog.txt` 首行是 `版本 X.Y.Z (日期)`
 - [ ] 探针输出：`readWorkshopTxt=true`、`validatePreviewImage=OK`、`contentFolder exists=true`
-- [ ] staging 软链就位，游戏 Mods 里已启用且主菜单无报错
+- [ ] staging 为**真实目录**（`rsync` 已同步，不是外置卷软链）；游戏 Mods 里已启用且主菜单无报错
+- [ ] `console.txt` 搜 `Operation not permitted` 无本物品的命中
 - [ ] 上传后：`id=` 写回并提交进仓库
 
 ### 想自己复查本文的结论（复用同一套反汇编）
