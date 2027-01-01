@@ -3,7 +3,7 @@
 > **实验室药剂配方桥接** —— 把「药剂buff」(SuBuffPotion) 的 17 种药剂，接入「僵尸病毒疫苗」(ZVirusVaccine42BETA) 的实验室体系。
 >
 > Mod ID：`bin2_ZVirusVaccine_SuBuffPotion`（保持不变）｜ 工坊物品目录：`bin2_ZVirusVaccine_extension`
-> 工坊 id：**待上传后回填**（首次上传前 workshop.txt 不写 `id=`，向导会创建新物品并写回）
+> 工坊 id：[3867750437](https://steamcommunity.com/sharedfiles/filedetails/?id=3867750437)（2027-01-01 首次上传，已回填到 workshop.txt）
 > 归属：`bin2` 系列 ｜ 版本：1.0.0 ｜ 最低游戏版本：Build 42.14
 > 登记：2026-12-02 首次创建；2027-01-01 从 bin2 的 B42 工坊合集拆分为独立物品
 
@@ -162,7 +162,7 @@ staging 是真实拷贝，**不会自动跟随仓库**。所以每次改完仓�
 ### 7.2 上传
 
 1. 用 PZ 的「上传工坊物品」向导选择 `~/Zomboid/Workshop/` 下的本物品文件夹（含 `workshop.txt` 的那一层）。
-2. 首次上传前 `workshop.txt` **不要写 `id=`**；向导会创建新物品并把 id 写回，之后提交回仓库。
+2. `workshop.txt` 的 `id=` 由向导在首次上传时写回（本物品已回填为 `3867750437`），之后提交回仓库。
 3. 发布前把 `visibility` 改成 `public`（开发期可用 `private`）。
 4. 版本更新时同步改：`mod.info` 的 `modversion`、`workshop.txt` 描述里的版本、`changelog.txt`、`Contents/.../Changelog.txt`。
 
@@ -207,6 +207,7 @@ java -cp "$JAR:/tmp/pzvalid" TestValidate \
 
 ## 8. 参考
 
+- 本模组工坊页：https://steamcommunity.com/sharedfiles/filedetails/?id=3867750437
 - 工坊物品创建 SOP（本仓库）：`workshop_create.sop.md`
 - 开发日志：`docs/develop_log_2026-12-02.md`
 - ZVirusVaccine42BETA 工坊页：https://steamcommunity.com/sharedfiles/filedetails/?id=3615135168

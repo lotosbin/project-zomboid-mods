@@ -1,4 +1,5 @@
 version=1
+id=3867750437
 title=实验室药剂配方桥接 (bin2_ZVirusVaccine_extension) - 僵尸病毒疫苗 × 药剂buff · 17 种药剂配方 (Build 42)
 description=[h1]用「僵尸病毒疫苗」的实验室，做出「药剂buff」的 17 种药剂[/h1]
 description=把「药剂buff」(SuBuffPotion) 的 17 种药剂，接入「僵尸病毒疫苗」(ZVirusVaccine42BETA) 的实验室体系：
